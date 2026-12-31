@@ -6,6 +6,7 @@
     from tests.support.session_login import login_new_user as _login   # 기본(ADMIN · CS 팀) 그대로
 """
 
+import time
 
 from db import db_session
 from models import User
@@ -13,11 +14,16 @@ from tests.support.users import create_user
 
 
 def login_user(client, user) -> None:
-    """이미 만든 사용자(user.id · username · role)를 세션에 로그인시킨다."""
+    """이미 만든 사용자(user.id · username · role)를 세션에 로그인시킨다.
+
+    접속 시각은 방금 적은 것으로 해 둔다. 안 그러면 요청이 끝날 때 사용자 표를 한 번 더 고쳐, 무엇을 어떤
+    차례로 저장했는지 보는 시험에 섞인다.
+    """
     with client.session_transaction() as sess:
         sess["user_id"] = user.id
         sess["username"] = user.username
         sess["role"] = user.role
+        sess["last_seen_touch_ts"] = time.time()
 
 
 def login_new_user(

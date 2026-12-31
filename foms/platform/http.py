@@ -22,7 +22,7 @@ from foms.services.datetime_kst import get_today_kst
 from foms.services.error_logging import install_protected_logging
 from foms.services.production.home_access import PRODUCTION_VIEW_PATH_PREFIXES
 from foms.services.security.session_guard import impersonator_ok, session_is_current
-from foms.services.user_activity import touch_last_seen
+from foms.services.user_activity import touch_last_seen, write_last_seen
 
 from flask import Flask, current_app, g, jsonify, redirect, request, session, url_for
 
@@ -263,7 +263,8 @@ def register_http_bootstrap(
 
         Sessions are permanent and refresh on every request, so the login route
         alone leaves the admin user list months stale. Writes are throttled per
-        session, and static assets never trigger one.
+        session, and static assets never trigger one. This only marks the
+        request; `write_last_seen` writes once its DB connection is free again.
         """
         path = request.path or ""
         if path.startswith("/static/") or request.method == "OPTIONS":
@@ -466,6 +467,8 @@ def register_http_bootstrap(
             }
         )
 
+    # 정리 함수는 등록한 차례의 거꾸로 돈다. 접속 시각은 close_db 가 연결을 돌려준 뒤에 적어야 하므로 맨 먼저 등록한다.
+    app.teardown_appcontext(write_last_seen)
     app.teardown_appcontext(close_db)
     app.teardown_appcontext(close_wdcalculator_db)
     register_context_processors(app)
