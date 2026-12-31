@@ -1219,6 +1219,8 @@ def _clear_wdc_estimate_meta_link(foms_db, order, estimate_id=None):
     """
     from sqlalchemy.orm.attributes import flag_modified
 
+    # 주문을 읽은 뒤에 다른 사람이 저장했을 수 있다. 옛 문서로 덮어쓰지 않게 잠그고 다시 읽는다.
+    foms_db.refresh(order, with_for_update=True)
     sd = copy.deepcopy(order.structured_data or {})
     meta = sd.get('meta')
     if not isinstance(meta, dict):

@@ -24,6 +24,7 @@ from foms.services.erp_policy import (
 )
 from foms.services.erp_display import (
     _ensure_dict,
+    _erp_coerce_item_price_krw,
     _erp_get_stage,
     _erp_alerts,
     _erp_has_media,  # noqa: F401  # foms/web/orders/__init__.py 가 다시 내보낸다
@@ -270,11 +271,8 @@ def _sort_dashboard_rows(filtered, f_sort, f_sort_dir, f_risk, f_hold='') -> lis
             for it in sd.get('items') or []:
                 if not isinstance(it, dict):
                     continue
-                raw = it.get('price') or it.get('amount') or 0
-                try:
-                    total += int(str(raw).replace(',', '').strip() or 0)
-                except (TypeError, ValueError):
-                    continue
+                # 휴대폰에서 넣은 주문은 금액이 '1,200,000원' 같은 글이다.
+                total += _erp_coerce_item_price_krw({'price': it.get('price') or it.get('amount')})
             return total
 
         filtered.sort(key=_amount_sort_key, reverse=True)

@@ -444,7 +444,9 @@ def api_cash_receipt_issue(order_id):
             return jsonify({"success": False, "error": "시공팀은 현금영수증을 발행할 수 없습니다."}), 403
 
         db = get_db()
-        order = db.query(Order).filter(Order.id == order_id, Order.active_filter()).first()
+        # 다른 사람이 저장하는 중이면 끝나기를 기다린다. 먼저 읽으면 그 사람이 적은 돈과 입금 확인을 옛 값으로 덮어쓴다.
+        order = (db.query(Order).filter(Order.id == order_id, Order.active_filter())
+                 .populate_existing().with_for_update().first())
         if not order:
             return jsonify({"success": False, "error": "주문을 찾을 수 없습니다."}), 404
         if order.status not in TARGET_STATUSES:

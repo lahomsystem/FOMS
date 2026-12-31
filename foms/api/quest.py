@@ -147,7 +147,7 @@ def api_order_quest_create(order_id):
     """Quest 생성 (현재 단계 기준)"""
     try:
         db = get_db()
-        order = db.query(Order).filter(Order.id == order_id).first()
+        order = lock_order_row(db, order_id)
         if not order:
             return jsonify({'success': False, 'message': '주문을 찾을 수 없습니다.'}), 404
 
@@ -922,7 +922,7 @@ def api_order_quest_update_status(order_id):
     """Quest 상태 수동 업데이트 (OPEN, IN_PROGRESS, COMPLETED)"""
     try:
         db = get_db()
-        order = db.query(Order).filter(Order.id == order_id).first()
+        order = lock_order_row(db, order_id)
         if not order:
             return jsonify({'success': False, 'message': '주문을 찾을 수 없습니다.'}), 404
 

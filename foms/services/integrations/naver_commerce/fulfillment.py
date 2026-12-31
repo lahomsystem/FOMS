@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import copy
 import logging
+from collections.abc import Container
 from datetime import datetime, timedelta, timezone
 from typing import Any, NoReturn, Optional
 
@@ -729,7 +730,8 @@ def _dispatch_timestamp(now: datetime) -> str:
     return kst.strftime("%Y-%m-%dT%H:%M:%S.") + f"{kst.microsecond // 1000:03d}" + kst.strftime("%z")[:3] + ":" + kst.strftime("%z")[3:]
 
 
-def _split_result(payload: Any, ids: list[str]) -> tuple[list[str], dict[str, str]]:
+def _split_result(payload: Any, ids: list[str], *,
+                  known: Optional[Container[str]] = None) -> tuple[list[str], dict[str, str]]:
     """네이버 200 응답을 **건별 성공/실패**로 가른다.
 
     커머스API 는 HTTP 200 을 주면서 body 안에 건별 실패를 담는다
@@ -742,6 +744,8 @@ def _split_result(payload: Any, ids: list[str]) -> tuple[list[str], dict[str, st
     Args:
         payload: 클라이언트가 돌려준 응답 payload.
         ids: 이번 호출로 보낸 상품주문번호 목록.
+        known: 우리가 아는 상품주문번호. 주면 그 밖의 번호로 온 거절은 번호 없이 온 거절처럼 센다.
+            누구의 거절인지 알 수 없어, 성공이라고 적혀 오지 않은 건은 성공으로 치지 않는다.
 
     Returns:
         ``(성공한 id 목록, {실패한 id: 사유})``.
@@ -754,12 +758,16 @@ def _split_result(payload: Any, ids: list[str]) -> tuple[list[str], dict[str, st
     #: 상품주문번호가 없어 어느 건인지 모르는 실패 항목의 사유. 버리면 "실패 목록이 없다"가
     #: 되어 전부 성공 도장이 찍히고, 멱등 규칙 때문에 영영 재발송되지 않는다.
     unattributed: list[str] = []
+    whose = "상품주문번호가 없습니다"
     for row in (data.get("failProductOrderInfos") or []):
         if not isinstance(row, dict):
             continue
         reason = str(row.get("message") or row.get("failMessage")
                      or row.get("reason") or "네이버가 실패로 처리했습니다.")[:500]
         pid = str(row.get("productOrderId") or "").strip()
+        if pid and known is not None and pid not in known:
+            logger.warning("[NAVER] 우리 주문에 없는 번호를 거절했다는 답이 옴 pid=%s: %s", pid, reason)
+            whose, pid = "우리 주문에 없는 번호입니다", ""
         if not pid:
             unattributed.append(reason)
             continue
@@ -789,7 +797,7 @@ def _split_result(payload: Any, ids: list[str]) -> tuple[list[str], dict[str, st
         detail = "; ".join(unattributed)[:400]
         for pid in ids:
             if pid not in failures:
-                failures[pid] = (f"네이버가 실패를 알렸으나 상품주문번호가 없습니다: {detail} "
+                failures[pid] = (f"네이버가 실패를 알렸으나 {whose}: {detail} "
                                  "— 다시 보내기 전에 판매자센터에서 처리 상태를 확인하세요.")
     elif not failures:
         # **모양 미상**(성공 목록 키도 실패 목록 키도 없는 body). 단건 API 는 200 이 곧
@@ -2288,10 +2296,10 @@ def _approve_returns(client: Any, by_id: dict[str, ExternalOrderLink],
             logger.error("[NAVER] 반품 승인 실패 link=%s pid=%s: %s", link_id, pid, exc,
                          exc_info=True)
             continue
-        ok, fails = _split_result(response, [pid])
+        # 우리 주문에 없는 번호의 거절로 멈추면 앞에서 환불된 제품의 승인 기록까지 사라진다.
+        ok, fails = _split_result(response, [pid], known=by_id)
         if ok:
-            _write_return_state(row, {"approved_at": stamp.isoformat(),
-                                      "approved_by": actor_user_id,
+            _write_return_state(row, {"approved_at": stamp.isoformat(), "approved_by": actor_user_id,
                                       "approve_skipped_reason": ""})
             approved.extend(ok)
         for failed_pid, why in fails.items():
@@ -3090,7 +3098,7 @@ def approve_cancel(session: Session, client: Any, *, link_id: int,
             logger.error("[NAVER] 취소 승인 실패 link=%s pid=%s: %s", link_id, pid, exc,
                          exc_info=True)
             continue
-        ok, fails = _split_result(response, [pid])
+        ok, fails = _split_result(response, [pid], known=by_id)
         ok_ids.extend(ok)
         failures.update(fails)
 
