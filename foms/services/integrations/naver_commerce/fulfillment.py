@@ -3106,8 +3106,10 @@ def approve_cancel(session: Session, client: Any, *, link_id: int,
                                                approve_action="cancel-approve", stamp=stamp)
     if failures:
         for pid, why in failures.items():
-            _write_cancel_axis_state(by_id[pid],
-                                     {"approve_skipped_reason": f"승인 실패: {why}"[:500]})
+            # 그사이 상태가 바뀐 제품은 위에서 까닭을 적고 뺐다. 여기서 멈추면 이미 환불된 제품의 승인 기록까지 사라진다.
+            if pid in by_id:
+                _write_cancel_axis_state(by_id[pid],
+                                         {"approve_skipped_reason": f"승인 실패: {why}"[:500]})
         # fulfillment 축에도 남긴다 — 화면의 실패 띠(last_error)가 이 축만 읽는다.
         _mark_failures(by_id, failures, action="cancel-approve", stamp=stamp)
     session.flush()
