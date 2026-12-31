@@ -163,3 +163,9 @@ def test_휴대폰_검색은_시공일_없는_주문을_맨_뒤에_보인다(pho
     body = _body(phone, f"q={NAME}")
     assert [int(n) for n in re.findall(r'data-ship-ph-row="(\d+)"', body)] == [dated, undated]
     assert "시공일 미정" in body
+
+
+def test_휴대폰_검색도_오래전_주문과_먼_주문까지_찾는다(phone) -> None:
+    old, far, near = _order("옛", -1200), _order("먼", 1200), _order("가", 5)
+    body = _body(phone, f"q={NAME}")
+    assert [int(n) for n in re.findall(r'data-ship-ph-row="(\d+)"', body)] == [near, far, old]

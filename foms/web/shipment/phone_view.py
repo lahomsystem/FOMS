@@ -8,7 +8,7 @@
 - '내 주문' 2주(④): 라우트가 기간 보기(오늘 ~ 패널 끝)로 14일 패널에서 뽑은 내 줄을 날마다 한 줄로 펴서 날짜 머리로
   묶는다(쿼리 0 — '내 주문' 거르기는 라우트 패널에서 한 번만, 여기서 다시 거르지 않는다).
 - 검색(사장님 답 15 "날짜별로 모두"): 맞는 주문의 시공 · AS 방문 일정 가운데 가까운 날부터 50짝을 **쿼리 한 번**으로 고른다
-  (범위는 지금 폰 검색이 날을 고르던 오늘 앞뒤 ``SHIPMENT_SEARCH_FOCUS_SCHEDULE_HALF_RANGE_DAYS`` 일 그대로).
+  (PC 검색처럼 전체 기간에서 찾는다).
 """
 from __future__ import annotations
 
@@ -19,7 +19,6 @@ from sqlalchemy import case, or_
 from sqlalchemy.orm import load_only
 
 from models import Order, OrderScheduleDate
-from foms.services.erp_dashboard_search import SHIPMENT_SEARCH_FOCUS_SCHEDULE_HALF_RANGE_DAYS
 from foms.services.erp_permissions import is_order_related_to_user
 from foms.services.erp_shipment_settings import normalize_separate_installers
 from foms.services.shipment.packing_factory import packing_glance
@@ -45,15 +44,12 @@ def search_pairs(scoped_query: Any, *, today: datetime.date, columns: tuple, lim
     Returns:
         ``[(Order, 'YYYY-MM-DD')]`` 가까운 날부터. 나갈 날이 없으면 날짜가 ``''`` 다.
     """
-    half = datetime.timedelta(days=SHIPMENT_SEARCH_FOCUS_SCHEDULE_HALF_RANGE_DAYS)
     today_iso = today.isoformat()
     sub = (
         scoped_query.join(OrderScheduleDate, Order.id == OrderScheduleDate.order_id)
         .filter(
             or_(shipment_as_visit_condition(OrderScheduleDate.kind),
                 OrderScheduleDate.kind == 'construction'),
-            OrderScheduleDate.date >= (today - half).isoformat(),
-            OrderScheduleDate.date <= (today + half).isoformat(),
         )
         .with_entities(OrderScheduleDate.order_id.label('oid'), OrderScheduleDate.date.label('day'))
         .distinct()
