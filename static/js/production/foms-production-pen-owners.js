@@ -2,7 +2,8 @@
  * 시안 tablet-pen-final-multi-3 · 4 · 5). 스위치(FOMS_PRODUCTION_PEN_RECORD) 켬일 때만 싣는다(home_scripts.html).
  * 카드의 data-notes(그 장 기록 목록 — 늦게 저장한 순, {id, owner_id, version, by, at, view_url})로 머리 줄 [원본 · 이름…]을 그린다.
  * 보기 JS(foms-production-parts-viewer.js)는 고르기 · 그림 주소 · 다시 그리기를 window.FomsPenOwners 에 묻는다(없으면 옛 [생산 기록 | 원본]).
- * 고름(state.show) = 'orig' 또는 기록 주인 번호(owner_id 글). 처음 고름: '생산 기록 먼저 보기' 켠 사람은 내 기록, 없으면 가장 늦은 기록 · 끈 사람은 원본.
+ * 바뀌기 전 도면에 쓴 기록(카드 data-notes-old — 같은 꼴)은 그 옆 [이전 이름] 단추 — 합친 그림만 보여 주고, 쓴 사람 칸이 "바뀌기 전 도면 · 이름 시각"(2026-12-31).
+ * 고름(state.show) = 'orig' · 기록 주인 번호(owner_id 글) · 'old:기록 번호'. 처음 고름: '생산 기록 먼저 보기' 켠 사람은 내 기록, 없으면 가장 늦은 기록 · 끈 사람은 원본.
  * [내 기록 쓰기]/[내 기록 고치기]는 내 기록이 있는지로 글만 바꾼다(여는 길은 보기 JS 그대로). [도면팀에 수정 요청]은 내 기록을 골랐고
  * 그 장 카드에 수정 요청 표(data-pp-req)가 숨지 않았을 때만 — 누르면 수정 요청 창(foms-production-drawing-request.js)을 열고, 창에 내 펜 기록 줄을 보인다.
  * 보낼 때 몸에 pen_note: {note_id} 를 더한다(drawing-request.js body() 가 penNote 를 부른다). 아래 줄 [도면 수정 요청]으로 열면 펜 기록 줄은 늘 숨긴다.
@@ -16,7 +17,8 @@
   if (bound.owners === root) { return; }
   bound.owners = root;
 
-  var TEXT = { write: '내 기록 쓰기', edit: '내 기록 고치기', orig: '원본', tag: '생산 기록', attached: '펜 기록 붙음' };
+  var TEXT = { write: '내 기록 쓰기', edit: '내 기록 고치기', orig: '원본', tag: '생산 기록', attached: '펜 기록 붙음',
+    old: '이전', oldAt: '바뀌기 전 도면', oldHint: '도면이 바뀌었어요 · 앞 기록은 [이전] 단추로 보세요' };
   var KEYS = ['data-note-id', 'data-note-v', 'data-note-by', 'data-note-at', 'data-note-url'];
 
   function toArr(list) { return [].slice.call(list || []); }
@@ -25,9 +27,14 @@
     try { var text = String(value || '').trim(); return text ? JSON.parse(text) : fallback; } catch (e) { return fallback; }
   }
   function me() { var b = window.FomsPartsBoard; return String(((b && b.cfg) || {}).me_id); }
-  function notes(card) { var list = safeJsonParse(attr(card, 'data-notes'), []); return Array.isArray(list) ? list : []; }
+  function listOf(card, name) { var list = safeJsonParse(attr(card, name), []); return Array.isArray(list) ? list : []; }
+  function notes(card) { return listOf(card, 'data-notes'); }
   function seen(card) { return notes(card).filter(function (n) { return n && n.view_url; }); } // 합친 그림이 첨부에서 지워진 기록은 이름 단추 없음
   function owner(list, show) { return list.filter(function (n) { return String(n.owner_id) === String(show); })[0] || null; }
+  function oldSeen(card) { return listOf(card, 'data-notes-old').filter(function (n) { return n && n.view_url; }); }
+  function oldKey(n) { return 'old:' + n.id; }
+  function oldOf(list, show) { return list.filter(function (n) { return oldKey(n) === show; })[0] || null; }
+  function sign(n) { return ((n.by || '') + ' ' + (n.at || '')).trim(); }
   function mineOf(card) { return owner(notes(card), me()); }
   function sameCards(card) {
     var c = window.FomsPartsCards;
@@ -44,7 +51,7 @@
     return mine ? me() : list.length ? String(list[0].owner_id) : 'orig';
   }
   function src(card, show) {
-    var pick = show === 'orig' ? null : owner(seen(card), show);
+    var pick = show === 'orig' ? null : owner(seen(card), show) || oldOf(oldSeen(card), show);
     return pick ? pick.view_url : attr(card, 'data-view-url');
   }
   function button(show, text, on) {
@@ -56,23 +63,49 @@
     b.textContent = text;
     return b;
   }
+  function named(text) { // 영어 화면: 사람 이름은 그대로
+    var s = document.createElement('span');
+    s.setAttribute('translate', 'no');
+    s.textContent = text;
+    return s;
+  }
+  // [이전 이름] — 같은 사람의 이전 기록이 여럿이면 쓴 때까지 적어 가른다
+  function oldButton(n, olds, on) {
+    var b = button(oldKey(n), TEXT.old, on);
+    var many = olds.filter(function (o) { return o.owner_id === n.owner_id; }).length > 1;
+    b.removeAttribute('translate');
+    b.appendChild(named(' ' + (many ? sign(n) : n.by || '')));
+    return b;
+  }
   function render(pbar, card, show, isImage) {
     var list = seen(card);
     var pick = show === 'orig' ? null : owner(list, show);
+    var olds = isImage ? oldSeen(card) : []; // 지금 도면이 그림이 아니면(PDF) 그림 칸이 없어 못 보인다
+    var past = pick ? null : oldOf(olds, show);
     var box = pbar.querySelector('[data-pp-pshow]');
     if (box) {
+      var at = box.scrollLeft; // 30초마다 다시 그려도 옆으로 밀어 둔 자리 그대로
       box.textContent = '';
-      box.appendChild(button('orig', TEXT.orig, !pick));
+      box.appendChild(button('orig', TEXT.orig, !pick && !past));
       list.forEach(function (n) { box.appendChild(button(String(n.owner_id), n.by || '', !!pick && pick === n)); });
-      box.hidden = !list.length;
+      olds.forEach(function (n) { box.appendChild(oldButton(n, olds, past === n)); });
+      box.hidden = !list.length && !olds.length;
+      box.scrollLeft = at;
     }
     var meta = pbar.querySelector('[data-pp-pmeta]');
     if (meta && pick) {
       meta.hidden = false;
       meta.classList.remove('is-old');
       meta.setAttribute('translate', 'no');
-      meta.textContent = ((pick.by || '') + ' ' + (pick.at || '')).trim();
-    } else if (meta && list.length) { meta.hidden = true; } // 원본을 고르면 쓴 사람 칸 숨김(기록이 없는 장은 보기 JS 그대로 — 바뀌기 전 기록 글)
+      meta.textContent = sign(pick);
+    } else if (meta && past) { // 지금 도면이 아니라는 것을 굵은 갈색 글로
+      meta.hidden = false;
+      meta.classList.add('is-old');
+      meta.removeAttribute('translate');
+      meta.textContent = TEXT.oldAt;
+      meta.appendChild(named(' · ' + sign(past)));
+    } else if (meta && !list.length && olds.length) { meta.textContent = TEXT.oldHint; } // 칸은 보기 JS 가 이미 보였다(data-note-old)
+    else if (meta && list.length) { meta.hidden = true; } // 원본을 고르면 쓴 사람 칸 숨김(기록이 없는 장은 보기 JS 그대로 — 바뀌기 전 기록 글)
     var mine = mineOf(card);
     var write = pbar.querySelector('[data-pp-pen-open]');
     if (write) { write.hidden = !isImage; write.textContent = mine ? TEXT.edit : TEXT.write; }
@@ -151,7 +184,7 @@
     box.hidden = !got;
     if (!got) { return; }
     var cap = box.querySelector('[data-pp-rq-pen-cap]'); // 그림은 위 큰 칸(rq-image.js) — 여기는 글 한 줄
-    if (cap) { cap.textContent = TEXT.attached + ' · 도면 ' + got.no + ' · ' + ((got.note.by || '') + ' ' + (got.note.at || '')).trim(); }
+    if (cap) { cap.textContent = TEXT.attached + ' · 도면 ' + got.no + ' · ' + sign(got.note); }
   }
   // 수정 요청 창의 큰 그림(rq-image.js)이 묻는다 — 위쪽 [도면팀에 수정 요청]으로 열었고 그 도면에 내 기록(그림 있는 것)이 있으면 합친 그림 주소
   function penUrl(st, opt) {
