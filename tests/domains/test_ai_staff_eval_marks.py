@@ -136,7 +136,9 @@ def who(app, monkeypatch):
         monkeypatch.delenv(f"{env}_COHORT", raising=False)
     monkeypatch.setenv("FOMS_GRAFT_BRAIN_UI_ENABLED", "1")
     monkeypatch.setenv("FOMS_GRAFT_BRAIN_UI_COHORT", "all")
-    return {name: user.id for name, user in people(db_session).items()}
+    ids = {name: user.id for name, user in people(db_session).items()}
+    db_session.commit()
+    return ids
 
 
 def _mark(run_id, code, n, *, days=0, reason=None, answer=None, by=None, turn=True):

@@ -20,6 +20,7 @@ def test_system_accounts_group_as_other_without_changing_teams(client, db):
     bot = _mk_user('naver_ingest_bot', '네이버 수집봇', team='CS')
     owner = _mk_user('naver_unassigned', '미배정 (네이버 수집)', team='SALES')
     staff = _mk_user('multi_staff', '실제 직원', team='SALES')
+    db.commit()
     _login(client, caller)
     rows = {u['id']: u for u in client.get('/erp/api/urgent-targets').get_json()['targets']}
     for u in (bot, owner):

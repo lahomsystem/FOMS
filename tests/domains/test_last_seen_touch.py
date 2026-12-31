@@ -5,7 +5,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from foms.services.user_activity import touch_last_seen, touch_interval_seconds
+from foms.services.user_activity import touch_last_seen, touch_interval_seconds, write_last_seen
 
 
 def _stale():
@@ -43,10 +43,19 @@ def _stored_last_login(user_id):
     return db_session.query(User).filter_by(id=user_id).one().last_login
 
 
-def test_touch_writes_current_time_on_first_request(app_ctx):
+def _touch_and_write(user) -> bool:
+    """What one request does: mark during the request, write at its end."""
+    due = touch_last_seen(user)
+    write_last_seen()
+    return due
+
+
+def test_touch_writes_current_time_when_the_request_ends(app_ctx):
     user = _make_user("touch1", last_login=_stale())
 
     assert touch_last_seen(user) is True
+    assert _stored_last_login(user.id) == _stale()  # only marked so far
+    write_last_seen()
     stored = _stored_last_login(user.id)
     now = datetime.now(timezone.utc).replace(tzinfo=None)
     assert stored > _stale()
@@ -56,9 +65,9 @@ def test_touch_writes_current_time_on_first_request(app_ctx):
 def test_touch_is_throttled_within_window(app_ctx):
     user = _make_user("touch2")
 
-    assert touch_last_seen(user) is True
+    assert _touch_and_write(user) is True
     first = _stored_last_login(user.id)
-    assert touch_last_seen(user) is False
+    assert _touch_and_write(user) is False
     assert _stored_last_login(user.id) == first
 
 
@@ -66,15 +75,26 @@ def test_touch_writes_again_after_window(app_ctx, monkeypatch):
     monkeypatch.setenv("FOMS_LAST_SEEN_TOUCH_SECONDS", "0")
     user = _make_user("touch3")
 
-    assert touch_last_seen(user) is True
+    assert _touch_and_write(user) is True
     first = _stored_last_login(user.id)
     time.sleep(0.01)
-    assert touch_last_seen(user) is True
-    assert _stored_last_login(user.id) >= first
+    assert _touch_and_write(user) is True
+    assert _stored_last_login(user.id) > first
 
 
 def test_touch_skips_anonymous(app_ctx):
-    assert touch_last_seen(None) is False
+    assert _touch_and_write(None) is False
+
+
+def test_one_mark_is_written_only_once(app_ctx):
+    user = _make_user("touch6")
+    assert _touch_and_write(user) is True
+    user.last_login = _stale()
+    from db import db_session
+
+    db_session.commit()
+    write_last_seen()
+    assert _stored_last_login(user.id) == _stale()
 
 
 def test_touch_does_not_expire_request_session_objects(app_ctx):
@@ -85,22 +105,27 @@ def test_touch_does_not_expire_request_session_objects(app_ctx):
     user = _make_user("touch4")
     other = db_session.query(User).filter_by(username="touch4").one()
 
-    assert touch_last_seen(user) is True
+    assert _touch_and_write(user) is True
 
     db_session.close()  # teardown-equivalent: previously left the row detached
     assert other.username == "touch4"  # no refresh needed -> no DetachedInstanceError
 
 
-def test_touch_swallows_db_failure(app_ctx, monkeypatch):
+def test_write_failure_is_logged_and_never_breaks_the_request(app_ctx, monkeypatch):
     import foms.services.user_activity as mod
+
+    logged = []
 
     class _BoomEngine:
         def begin(self):
             raise RuntimeError("db down")
 
     monkeypatch.setattr("db.engine", _BoomEngine(), raising=True)
+    monkeypatch.setattr(mod, "log_handled_exception", logged.append)
     user = _make_user("touch5")
-    assert mod.touch_last_seen(user) is False
+    assert mod.touch_last_seen(user) is True
+    mod.write_last_seen()
+    assert logged == ["user_activity.write_last_seen"]
 
 
 def test_interval_defaults_to_five_minutes(monkeypatch):
@@ -140,3 +165,23 @@ def test_live_request_updates_stale_last_login(login, monkeypatch):
     assert _stored_last_login(user.id) > _stale()
     now = datetime.now(timezone.utc).replace(tzinfo=None)
     assert now - _stored_last_login(user.id) < timedelta(minutes=5)
+
+
+@pytest.mark.parametrize("url", ["/admin/users", "/erp/api/notifications/badge"])
+def test_write_starts_after_the_request_returned_its_connection(login, monkeypatch, url):
+    """A request must not ask for a second DB connection while it still holds the first."""
+    import db
+
+    monkeypatch.setenv("FOMS_LAST_SEEN_TOUCH_SECONDS", "0")
+    real_engine, held = db.engine, []
+
+    class _WatchedEngine:
+        def begin(self):
+            held.append(db.db_session.registry.has() and db.db_session().in_transaction())
+            return real_engine.begin()
+
+    monkeypatch.setattr(db, "engine", _WatchedEngine())
+    db.db_session.rollback()
+
+    assert login.get(url).status_code < 400
+    assert held == [False]
