@@ -265,7 +265,7 @@
    */
   function synced(btn, d) {
     var id = (btn.closest('[data-order-id]') || btn).getAttribute('data-order-id'), moved = d.item_refs || {};
-    document.querySelectorAll('[data-order-id="' + id + '"][data-version]').forEach(function (el) { if (d.version != null) el.setAttribute('data-version', String(d.version)); });
+    document.querySelectorAll('[data-order-id="' + id + '"][data-version]:not([data-names-old])').forEach(function (el) { if (d.version != null) el.setAttribute('data-version', String(d.version)); });
     fixRefs(id, moved);
     if (Object.keys(moved).length) document.dispatchEvent(new CustomEvent('foms:ship-refs-changed', { detail: { orderId: id, refs: moved } }));
   }

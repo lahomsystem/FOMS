@@ -103,12 +103,15 @@
     });
     all(sel(id, '[data-load-chips]')).forEach(function (el) { el.innerHTML = chipsHtml(places); });
     all(sel(id)).forEach(function (el) {
-      if (d.version != null && el.hasAttribute('data-version')) el.setAttribute('data-version', String(d.version));
+      if (d.version != null && el.hasAttribute('data-version') && !el.hasAttribute('data-names-old')) el.setAttribute('data-version', String(d.version));
       if (el.hasAttribute('data-load-places')) el.setAttribute('data-load-places', places.join(','));
       if (el.hasAttribute('data-load-n')) el.setAttribute('data-load-n', String(dayRefs.length));
     });
     all('[data-load-note]').forEach(function (n) { if (n.closest(sel(id))) n.hidden = true; });
   }
+
+  // 저장을 줄 세우는 도우미(ship-save-line.js). 배포 전에 받아 둔 화면에는 없을 수 있으니, 없으면 바로 보낸다.
+  function saves() { return window.FomsShipSaves || { line: function (id, send) { return send(false); }, saved: function () {} }; }
 
   /** 저장 한 번 — 성공하면 응답 data, 아니면 null(앞 저장 중이면 모아 두고 끝난 뒤 보낸다 — 빨리 두 번 누르면 두 번째가 사라지던 일). */
   function post(id, from, changes) {
@@ -117,25 +120,19 @@
       Object.keys(changes).forEach(function (k) { q.changes[k] = changes[k]; });
       q.from = from; return Promise.resolve(null);
     }
-    var body = { item_load: changes }, v = versionOf(from, id);
-    if (v != null) body.settings_version = v;
     busy[id] = true;
     all(sel(id, '[data-load-pick]') + ', ' + sel(id, '[data-load-both]') + ', ' + sel(id, '[data-load-all]')).forEach(function (b) { b.classList.add('is-busy'); });
     say(from, '');
-    return fetch('/api/erp/shipment/update/' + encodeURIComponent(id), {
-      method: 'POST', credentials: 'same-origin', body: JSON.stringify(body),
-      headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'Idempotency-Key': newKey() }
-    }).then(function (res) {
-      return res.json().catch(function () { return {}; }).then(function (data) { return { status: res.status, data: data || {} }; });
-    }).then(function (r) {
-      if (r.status === 409) { say(from, '다른 사람이 먼저 바꿨어요. 새로 고친 뒤 다시 골라 주세요.'); return null; }
-      if (r.status === 403) { say(from, '상차지를 바꿀 권한이 없어요.'); return null; }
-      if (!r.data.success) { say(from, '저장하지 못했어요. ' + (r.data.message || '잠시 뒤 다시 해 주세요.')); return null; }
-      var d = r.data.data || {};
-      repaint(id, d);
-      if (d.item_refs && Object.keys(d.item_refs).length) document.dispatchEvent(new CustomEvent('foms:ship-refs-changed', { detail: { orderId: id, refs: d.item_refs } }));
-      document.dispatchEvent(new CustomEvent('foms:ship-load-saved', { detail: { orderId: id, data: d } }));
-      return d;
+    // 같은 주문의 앞 저장(현장주소 덧글 · 시공자)이 끝난 뒤에 보내고, 판 번호도 그때 읽는다(ship-save-line.js).
+    return saves().line(id, function () {
+      var body = { item_load: changes }, v = versionOf(from, id);
+      if (v != null) body.settings_version = v;
+      return fetch('/api/erp/shipment/update/' + encodeURIComponent(id), {
+        method: 'POST', credentials: 'same-origin', body: JSON.stringify(body),
+        headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'Idempotency-Key': newKey() }
+      }).then(function (res) {
+        return res.json().catch(function () { return {}; }).then(function (data) { return { status: res.status, data: data || {} }; });
+      }).then(function (r) { return settle(id, from, r); });
     }).catch(function (err) {
       console.error('[ship-item-load] 저장 실패:', err);
       say(from, '연결이 끊겨 저장하지 못했어요. 연결을 확인하고 다시 눌러 주세요.');
@@ -147,6 +144,18 @@
       if (q && d) post(id, q.from, q.changes);
       return d;
     });
+  }
+  /** 답을 화면에 옮긴다 — 저장됐으면 응답 data, 아니면 까닭을 적고 null. */
+  function settle(id, from, r) {
+    if (r.status === 409) { say(from, '다른 사람이 먼저 바꿨어요. 새로 고친 뒤 다시 골라 주세요.'); return null; }
+    if (r.status === 403) { say(from, '상차지를 바꿀 권한이 없어요.'); return null; }
+    if (!r.data.success) { say(from, '저장하지 못했어요. ' + (r.data.message || '잠시 뒤 다시 해 주세요.')); return null; }
+    var d = r.data.data || {};
+    repaint(id, d);
+    saves().saved(id);
+    if (d.item_refs && Object.keys(d.item_refs).length) document.dispatchEvent(new CustomEvent('foms:ship-refs-changed', { detail: { orderId: id, refs: d.item_refs } }));
+    document.dispatchEvent(new CustomEvent('foms:ship-load-saved', { detail: { orderId: id, data: d } }));
+    return d;
   }
 
   /** 폰 시트 — 처음 바꾸기 전 제품 값(1|2|12)을 제품의 단추마다 적어 둔다(바뀐 뒤에도 저장 때 달라진 품목만 보낸다). */

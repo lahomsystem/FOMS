@@ -195,11 +195,17 @@
     window.location.reload();
   }
 
-  async function save(btn) {
+  function save(btn) {
+    // 같은 주문의 앞 저장이 끝난 뒤에 보낸다(ship-save-line.js). 기다리는 사이 창을 닫거나 다른 줄을 열 수 있으니 값은 누를 때 읽는다.
     var orderId = btn.getAttribute('data-order-id');
     var timeInput = body().querySelector('[data-tablet-assign-time]');
     var payload = { construction_time: timeInput ? timeInput.value.trim() : '' };
+    var saves = window.FomsShipSaves; // 배포 전에 받아 둔 화면에는 없을 수 있다. 없으면 바로 보낸다
     btn.disabled = true;
+    return saves ? saves.line(orderId, function () { return send(btn, orderId, payload); }) : send(btn, orderId, payload);
+  }
+
+  async function send(btn, orderId, payload) {
     try {
       var res = await fetch('/api/erp/shipment/update/' + encodeURIComponent(orderId), {
         method: 'POST',
