@@ -24,7 +24,14 @@
     try { var v = JSON.parse(raw || ''); return v == null ? fallback : v; } catch (e) { return fallback; }
   }
 
-  async function saveShipment(orderId, body) {
+  // 같은 주문의 앞 저장이 끝난 뒤에 보낸다(ship-save-line.js). 그 파일이 아직 안 실렸으면 바로 보낸다.
+  function saveShipment(orderId, body) {
+    var saves = window.FomsShipSaves;
+    var send = function () { return sendShipment(orderId, body); };
+    return saves ? saves.line(orderId, send) : send();
+  }
+
+  async function sendShipment(orderId, body) {
     try {
       var res = await fetch('/api/erp/shipment/update/' + encodeURIComponent(orderId), {
         method: 'POST',
@@ -36,6 +43,7 @@
       try { data = await res.json(); } catch (e) { data = null; }
       if (res.status === 403) return '고칠 권한이 없어요';
       if (!res.ok || !data || !data.success) return (data && (data.message || data.error)) || '저장하지 못했어요';
+      if (window.FomsShipSaves) window.FomsShipSaves.saved(orderId, data.data);
       return '';
     } catch (e) {
       return '인터넷 연결을 확인해 주세요';

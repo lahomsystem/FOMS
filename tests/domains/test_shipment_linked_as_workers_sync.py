@@ -106,3 +106,27 @@ def test_someone_elses_save_in_between_still_blocks_next_save(client) -> None:
         db_session, ship_order=db_session.get(Order, ship_id), actor_user_id=actor_id, saved_version=mine)
     assert (changed, version) == ([as_id], mine)
     assert _save_names(client, ship_id, ["강민경"], version).status_code == 409
+
+
+def test_save_without_version_tells_version_before_and_after(client) -> None:
+    """번호 없이 저장한 답도 이 저장 앞뒤의 판 번호를 알려, 화면이 제 번호를 올리고 이어서 저장할 수 있다."""
+    _login_cs_staff(client, "ship-base-version")
+    ship_id, _ = _make_ship_kst_today()
+    before = _version(ship_id)
+
+    saved = client.post(f"/api/erp/shipment/update/{ship_id}", json={"construction_time": "오후 1시"}).get_json()["data"]
+    assert (saved["base_version"], saved["version"]) == (before, before + 1)
+    assert _save_names(client, ship_id, ["김대수"], before).status_code == 409
+    assert _save_names(client, ship_id, ["김대수"], saved["version"]).status_code == 200
+
+
+def test_base_version_does_not_follow_linked_as(client) -> None:
+    """묶인 AS 를 맞추며 판 번호가 더 올라도 ``base_version`` 은 이 저장 바로 앞의 번호다."""
+    user = _login_cs_staff(client, "ship-base-version-linked")
+    ship_id, _ = _make_ship_kst_today()
+    _apply(client, ship_id, _make_as_order_with_cycle(user.id))
+    before = _version(ship_id)
+
+    saved = _save_names(client, ship_id, ["김대수"], before).get_json()["data"]
+    assert saved["base_version"] == before
+    assert saved["version"] == _version(ship_id) > before + 1

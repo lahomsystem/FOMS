@@ -317,6 +317,11 @@ function __shipDashCompareRowKeys(a, b) {
         return String(orderId) + '::' + String(field);
       }
 
+      // 같은 주문의 저장을 줄 세우고 판 번호를 맞추는 도우미(ship-save-line.js). 아직 안 실렸으면 바로 보낸다.
+      function shipSaves() {
+        return window.FomsShipSaves || { line: function (id, send) { return send(false); }, saved: function () {} };
+      }
+
       function runQueuedShipmentSave(orderId, field) {
         var queueKey = getShipmentSaveQueueKey(orderId, field);
         var state = shipmentSaveQueue[queueKey];
@@ -329,18 +334,22 @@ function __shipDashCompareRowKeys(a, b) {
         var value = state.value;
         payload[field] = value;
 
-        return fetch('/api/erp/shipment/update/' + orderId, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-          body: JSON.stringify(payload)
-        }).then(function (r) {
-          return r.json().catch(function () { return {}; }).then(function (data) {
-            if (!r.ok || !data || !data.success) {
-              throw new Error((data && data.message) || ('HTTP ' + r.status));
-            }
-            return data;
+        var isWorkers = field === 'construction_workers';
+        return shipSaves().line(orderId, function () {
+          return fetch('/api/erp/shipment/update/' + orderId, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+            body: JSON.stringify(payload)
+          }).then(function (r) {
+            return r.json().catch(function () { return {}; }).then(function (data) {
+              if (!r.ok || !data || !data.success) {
+                throw new Error((data && data.message) || ('HTTP ' + r.status));
+              }
+              shipSaves().saved(orderId, data.data, isWorkers);
+              return data;
+            });
           });
-        }).then(function (data) {
+        }, isWorkers).then(function (data) {
           if (state.version === version) {
             var key = document.querySelector('[data-order-id="' + orderId + '"][data-field="' + field + '"]');
             if (key && key.dataset.key) {
@@ -981,6 +990,7 @@ function __shipDashCompareRowKeys(a, b) {
       }
 
       function refreshShipmentFragment() {
+        if (window.FomsShipSaves) window.FomsShipSaves.forget(); // 다른 날 화면에 남은 옛 사본도 버린다
         var shell = window.FOMS_ERP_SHELL;
         if (shell && typeof shell.navigateByShell === 'function') {
           return shell.navigateByShell(

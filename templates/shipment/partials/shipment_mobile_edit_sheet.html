@@ -143,14 +143,19 @@
       setLoading(submitBtn, true);
       setError(errorEl, '');
       try {
-        var res = await fetch('/api/erp/shipment/update/' + orderId, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-          credentials: 'same-origin',
-          body: JSON.stringify(payload)
-        });
-        var data = await res.json().catch(function () { return {}; });
-        if (!res.ok || !data.success) {
+        var send = async function () {
+          var res = await fetch('/api/erp/shipment/update/' + orderId, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+            credentials: 'same-origin',
+            body: JSON.stringify(payload)
+          });
+          return { ok: res.ok, data: await res.json().catch(function () { return {}; }) };
+        };
+        // 같은 주문의 앞 저장이 끝난 뒤에 보낸다(ship-save-line.js).
+        var answer = await (window.FomsShipSaves ? window.FomsShipSaves.line(orderId, send, true) : send());
+        var data = answer.data;
+        if (!answer.ok || !data.success) {
           throw new Error(data.message || data.error || '저장에 실패했습니다.');
         }
         if (activeTrigger) {
