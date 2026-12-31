@@ -256,15 +256,16 @@ def _candidate_orders(db: Any, today: date) -> list[Order]:
 _KIND_ORDER = {"REFRESH": 0, "NEW": 1, "RETRY": 2}
 
 
-def pick_targets(db: Any, origin_key: str, today: date, limit: Optional[int] = None) -> tuple[list[MeasureTarget], int]:
+def pick_targets(db: Any, origin_key: str, today: date, limit: Optional[int] = None,
+                 orders: Optional[Iterable[Order]] = None) -> tuple[list[MeasureTarget], int]:
     """밤에 잴 주소를 고른다 → ``(잴 것 앞에서 limit 개, 잴 것 전체 수)``.
 
     조건: :func:`measure_window` 안에 시공일 · AS 방문일이 든 주문(휴지통 · 초안 · 취소 뺌)이고, 좌표 채우기가 success 이며 지금 주소의
     지문이 기억한 지문과 같은 것 가운데, ``(origin_key, address_hash)`` 행이 없거나 ``RETRY`` · ``REFRESH`` 인 것.
-    같은 주소의 주문은 한 번만 센다. 차례는 다시 재기를 누른 것 → 처음 재는 것 → 잠깐 실패한 것(같은 무리 안은 주문 번호순).
+    ``orders`` 를 주면 그 주문들에서 고른다(지사 거점). 같은 주소의 주문은 한 번만 센다. 차례는 다시 재기를 누른 것 → 처음 재는 것 → 잠깐 실패한 것(같은 무리 안은 주문 번호순).
     """
     by_hash: dict[str, Order] = {}
-    for order in _candidate_orders(db, today):
+    for order in _candidate_orders(db, today) if orders is None else orders:
         if _address_gate(order):
             continue  # 지금 주소가 기억한 주소와 다르면 아직 좌표를 채우는 중이라 잴 수 없다
         by_hash.setdefault(order.address_hash, order)
@@ -425,14 +426,23 @@ def run_nightly(
 ) -> dict[str, Any]:
     """밤 한 번의 거리 재기. 한 건마다 커밋해서 시간 제한에 걸려도 잰 만큼은 남는다.
 
-    본사 좌표가 설정에 없으면 아무것도 하지 않고 ``{"status": "no_origin"}`` 만 돌려준다.
+    본사에서 시공 · AS 집을 잰 다음, 지사 거점마다 그 지사가 실측한 집을 잰다(:mod:`branch_distance`). 수와 시간의 상한은 함께 쓴다.
+    좌표가 있는 곳이 하나도 없으면 아무것도 하지 않고 ``{"status": "no_origin"}`` 만 돌려준다.
     ``apply`` 가 거짓이면 잴 수만 세고 카카오를 부르지 않으며 아무것도 쓰지 않는다.
     """
+    from foms.services.installer_pay.branch_distance import branch_runs   # 그쪽이 이 파일을 읽는다(서로 부름)
+    today = today or get_today_kst()
     origin = origin_from_settings(settings)
-    if origin is None:
+    runs = [(origin, None)] if origin else []
+    runs += branch_runs(db, settings, today)
+    if not runs:
         return {"status": "no_origin", "pending": 0, "measured": 0}
-    origin_key, o_lat, o_lng = origin
-    targets, pending = pick_targets(db, origin_key, today or get_today_kst(), limit=max_per_night)
+    targets: list[tuple[tuple[str, float, float], MeasureTarget]] = []
+    pending = 0
+    for place, orders in runs:
+        found, total = pick_targets(db, place[0], today, limit=max_per_night - len(targets), orders=orders)
+        targets += [(place, t) for t in found]
+        pending += total
     summary: dict[str, Any] = {"status": "done", "pending": pending, "measured": 0, "ok": 0, "retry": 0,
                                "route_fail": 0, "skipped": 0, "left": pending, "applied": bool(apply)}
     if not apply or not targets:
@@ -440,7 +450,7 @@ def run_nightly(
     if converter is None:
         converter = FOMSAddressConverter()
     started = clock()
-    for target in targets:
+    for (origin_key, o_lat, o_lng), target in targets:
         if clock() - started >= time_budget_seconds:
             summary["status"] = "time_budget"
             break

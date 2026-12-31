@@ -5,7 +5,7 @@
 - ``code`` — 바뀌지 않는 영문 열쇠(화면 · 줄 입력 ``issue_kind`` 가 쓴다). ``reason`` — 화면 글.
 - ``left_out`` — 합계에서 무엇이 빠지는지(§5.7.3 '합계에서 빠지는지'):
   ``LINE`` 그 줄 금액 · ``ITEM`` 품목이 어느 줄에도 들지 않음 · ``FILL`` 그날 5자 채움 · ``FREIGHT`` 그날 운임 ·
-  ``OVERRIDE`` 고친 금액 · ``PAY`` 합계는 내지만 받을 돈(세금 뗀 돈)을 못 셈.
+  ``OVERRIDE`` 고친 금액 · ``MEASURE`` 실측비 · ``PAY`` 합계는 내지만 받을 돈(세금 뗀 돈)을 못 셈.
 - ``dismissable`` — [시공비 없음으로 확정]으로 닫을 수 있는 종류(줄이 없는 확인 필요만, §5.1.9).
 
 시안의 다섯 + 이 설계가 더한 셋(모두 여덟, :data:`CORE_CODES`)은 0 건이어도 늘 싣는다. 그 밖의 종류는 있을 때만 싣는다.
@@ -46,6 +46,8 @@ __all__ = [
     "DISMISS_CODES",
     "ISSUE_KINDS",
     "IssueKind",
+    "REASON_NO_BRANCH_DISTANCE",
+    "REASON_NO_BRANCH_ORIGIN",
     "SOURCE_DAY",
     "SOURCE_ITEM",
     "SOURCE_LINE",
@@ -54,6 +56,9 @@ __all__ = [
     "collect_issues",
     "reason_for_issue_kind",
 ]
+
+REASON_NO_BRANCH_ORIGIN = "거점 주소 없음"
+REASON_NO_BRANCH_DISTANCE = "실측 거리 못 잼"
 
 #: 확인 필요 한 건이 어디에 걸렸는가 — 제품 · AS 줄, 줄이 없는 품목 · 주문, 기사님 하루, 사람.
 SOURCE_LINE = "line"
@@ -115,6 +120,10 @@ ISSUE_KINDS: tuple[IssueKind, ...] = (
               "그날 다른 줄의 확인 필요를 먼저 풀면 5자 채움이 셈해져요."),
     IssueKind("FREIGHT_HELD", REASON_FREIGHT_HELD, "FREIGHT",
               "그날 누가 다녀왔는지 먼저 확인해 주세요."),
+    IssueKind("NO_BRANCH_ORIGIN", REASON_NO_BRANCH_ORIGIN, "MEASURE",
+              "시공비 설정에서 거점 주소를 넣어 주세요. 주소를 넣기 전에는 내역 창에서 집마다 금액을 직접 넣을 수 있습니다."),
+    IssueKind("NO_BRANCH_DISTANCE", REASON_NO_BRANCH_DISTANCE, "MEASURE",
+              "내역 창에서 이 집의 거리나 금액을 직접 넣어 주세요. 거리는 밤마다 한 번씩 다시 잽니다."),
 )
 
 #: §5.7.3 여덟 가지(시안 다섯 + 이 설계가 더한 셋).

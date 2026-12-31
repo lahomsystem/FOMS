@@ -1340,6 +1340,31 @@
       "policy_id": "INSTALLER_PAY_WRITE",
       "rule": "/api/installer-pay/manual-lines"
     },
+    "installer_pay_api.save_branch_measure": {
+      "mode": "guard",
+      "policy_id": "INSTALLER_PAY_WRITE",
+      "rule": "/api/installer-pay/branch/measures"
+    },
+    "installer_pay_api.save_branch_monthly": {
+      "mode": "guard",
+      "policy_id": "INSTALLER_PAY_WRITE",
+      "rule": "/api/installer-pay/branch/monthly"
+    },
+    "installer_pay_api.void_branch_entry": {
+      "mode": "guard",
+      "policy_id": "INSTALLER_PAY_WRITE",
+      "rule": "/api/installer-pay/branch/entries/<int:entry_id>/void"
+    },
+    "installer_pay_api.measure_branch_distances": {
+      "mode": "guard",
+      "policy_id": "INSTALLER_PAY_WRITE",
+      "rule": "/api/installer-pay/branch/distances"
+    },
+    "installer_pay_api.branch_fee_preview": {
+      "mode": "guard",
+      "policy_id": "INSTALLER_PAY_WRITE",
+      "rule": "/api/installer-pay/branch/fee-preview"
+    },
     "installer_pay_api.void_manual_line": {
       "mode": "guard",
       "policy_id": "INSTALLER_PAY_WRITE",
