@@ -51,10 +51,14 @@
     <div class="foms-ship-sheet__k">접수 내용</div>
     <div class="foms-ship-sheet__text">{{ as_content or '적힌 내용이 없어요' }}</div>
     <div class="foms-ship-sheet__k">AS 탭 기록</div>
+    {% if in_as_tab %}
     <div class="foms-ship-sheet__aslog" data-ship-as-log-url="{{ url_for('erp_as_page.erp_as_timeline', order_id=order.id) }}?readonly=1" aria-live="polite">
       <p class="foms-ship-sheet__muted">AS 기록을 불러오는 중이에요…</p>
     </div>
     <a class="foms-ship-sheet__btn foms-ship-sheet__btn--wide" href="{{ url_for('erp_as_page.erp_as_dashboard') }}?focus_order={{ order.id }}" data-foms-erp-no-shell="1">AS 탭에서 열기</a>
+    {% else %}
+    <p class="foms-ship-sheet__muted">AS 탭에 없는 주문이라 여기서는 기록을 볼 수 없어요</p>
+    {% endif %}
   </section>
   {# AS 회차 기록 모양(as-rchart-*) — 출고 화면은 foms-as-timeline.css 만 싣는다. AS 탭 · 지도와 같은 파일 · 같은 핀. #}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-as-round-chart.css') }}?v=20261216a">

@@ -15,7 +15,7 @@ from __future__ import annotations
 import copy
 import logging
 import uuid
-from typing import Any, List, Optional
+from typing import Any, List, Optional, Tuple
 
 from sqlalchemy.orm import Session
 
@@ -42,28 +42,28 @@ def _names(raw: Optional[List[Any]]) -> List[str]:
     return clean_names(raw) if isinstance(raw, list) else []
 
 
-def _sync_one(session: Session, ship_id: int, as_id: int, actor_user_id: Any) -> bool:
-    """AS 하나를 출고 시공자에 맞춘다(한 tx, 커밋까지). 바꿨으면 True."""
+def _sync_one(session: Session, ship_id: int, as_id: int, actor_user_id: Any) -> Optional[int]:
+    """AS 하나를 출고 시공자에 맞춘다(한 tx, 커밋까지). 바꿨으면 출고 주문의 새 판 번호, 안 바꿨으면 None."""
     ship, as_order = _lock_pair(session, ship_id, as_id)
     rec = next((r for r in _read_snapshots(ship) if _safe_int(r.get("as_order_id")) == as_id), None)
     if rec is None:
-        return False
+        return None
     link = read_link(as_order.structured_data or {}) or {}
     if link.get("source") != SOURCE_SHIPMENT or _safe_int(link.get("ref_order_id")) != ship.id:
-        return False
+        return None
     try:
         _require_open_cycle(as_order, None)
     except ASRecommendationError:
-        return False
+        return None
     remembered = rec.get("applied_names")
     if remembered is None:
         remembered = rec.get("previous_names")
     current = _names(_shipment_names(as_order))
     if current != _names(remembered):
-        return False  # 넣은 뒤 AS 시공자를 손으로 바꿨다 — 그대로 둔다.
+        return None  # 넣은 뒤 AS 시공자를 손으로 바꿨다 — 그대로 둔다.
     ship_names = order_names(ship.structured_data or {})
     if current == ship_names:
-        return False
+        return None
     snapshot = copy.deepcopy(rec)
     snapshot["applied_names"] = list(ship_names)
     log_text = (f"출고 #{ship.id} 시공자 따라 바꿈: {', '.join(ship_names)}" if ship_names
@@ -91,32 +91,41 @@ def _sync_one(session: Session, ship_id: int, as_id: int, actor_user_id: Any) ->
         detail={"change_set": change_set_id, "change_count": change_count,
                 "shipment_order_id": ship.id, "as_order_id": as_order.id},
     ))
+    resulting_version = int(ship.mutation_version)
     session.commit()
-    return True
+    return resulting_version
 
 
-def sync_linked_as_workers(session: Session, *, ship_order: Order, actor_user_id: Any) -> List[int]:
+def sync_linked_as_workers(
+    session: Session, *, ship_order: Order, actor_user_id: Any, saved_version: Optional[int] = None,
+) -> Tuple[List[int], Optional[int]]:
     """출고 주문에 묶인 AS 들의 시공자를 출고 시공자와 같게 맞춘다(출고 저장 커밋 **뒤** 부른다).
 
     Args:
         session: 요청 세션(출고 저장은 이미 커밋됨).
         ship_order: 시공자를 막 저장한 출고 주문.
         actor_user_id: 저장한 사람.
+        saved_version: 방금 끝난 출고 저장의 판 번호.
 
     Returns:
-        시공자를 바꾼 AS 주문 id 목록.
+        ``(시공자를 바꾼 AS 주문 id 목록, 화면에 줄 판 번호)``. AS 를 맞출 때도 출고 주문의 판 번호가 하나씩 오른다. 저장한 판에서
+        우리가 올린 만큼만 따라간다. 그사이 남이 저장했으면 거기서 멈춰, 화면의 다음 저장이 409 로 막히게 둔다.
     """
     ship_id = int(ship_order.id)
     as_ids = [i for i in (_safe_int(r.get("as_order_id")) for r in _read_snapshots(ship_order)) if i]
     changed: List[int] = []
     for as_id in as_ids:
         try:
-            if _sync_one(session, ship_id, as_id, actor_user_id):
-                changed.append(as_id)
+            resulting = _sync_one(session, ship_id, as_id, actor_user_id)
+            if resulting is None:
+                continue
+            changed.append(as_id)
+            if saved_version is not None and resulting == saved_version + 1:
+                saved_version = resulting
         except Exception:  # noqa: BLE001 - 출고 저장은 이미 끝났다. AS 하나 실패가 다른 AS 를 막지 않는다.
             session.rollback()
             logger.warning("[AS-REC] 묶인 AS 시공자 맞추기 실패 ship=%s as=%s", ship_id, as_id, exc_info=True)
-    return changed
+    return changed, saved_version
 
 
 __all__ = ["sync_linked_as_workers"]

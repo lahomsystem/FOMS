@@ -1120,6 +1120,8 @@ def erp_shipment_tablet_sheet(order_id):
         construction_date=target_date,
         is_as=row_is_as(order),
         has_as_info=is_as_order(order),
+        # 상태만 AS 로 바꾼 주문은 AS 탭에 없다(erp_as_scope_condition). 그 기록 주소를 부르면 404 다.
+        in_as_tab=order.as_axis_status is not None,
         as_content=shipment_as_content_text(sd) if is_as_order(order) else '',
         sheet_can_ack=sheet_can_ack,
         # 시간 · 메모 입력 · [저장] — 저장 API 문지기와 같은 함수(D31, 영업팀 · 시공팀은 보기만).
