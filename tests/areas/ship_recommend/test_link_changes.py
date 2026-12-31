@@ -325,23 +325,28 @@ SYNC_CASES = {
 }
 
 
+@pytest.mark.parametrize("behind", [0, 1], ids=["남이 저장하지 않음", "그사이 남이 저장함"])
 @pytest.mark.parametrize("name", SYNC_CASES)
-def test_sync_is_same(bench, client, name: str) -> None:
-    """출고 시공자를 바꾼 뒤 붙여 둔 AS 를 맞추는 일도 같다."""
+def test_sync_is_same(bench, client, name: str, behind: int) -> None:
+    """출고 시공자를 바꾼 뒤 붙여 둔 AS 를 맞추는 일도 같다. 남이 그사이 저장했으면 판 번호를 따라 올리지 않는다."""
+    saved: list[int] = []
 
     def prepare() -> Case:
         case = Case(client, applied=True)
         SYNC_CASES[name](case)
+        saved.append(db_session.get(Order, case.ship).mutation_version - behind)
         return case
 
     result = bench.both(
         prepare,
         lambda case, mode: SYNC[mode].sync_linked_as_workers(
-            db_session, ship_order=db_session.get(Order, case.ship), actor_user_id=case.actor
+            db_session, ship_order=db_session.get(Order, case.ship), actor_user_id=case.actor, saved_version=saved[-1]
         ),
     )
     moves = name in ("이름이 바뀜", "이름을 비움", "이전 이름만 적힌 기록", "없는 AS 가 섞임")
-    assert bool(result["answer"]) is moves
+    changed, version = result["answer"]
+    assert bool(changed) is moves
+    assert version == saved[-1] + (1 if moves and not behind else 0)
 
 
 def test_new_code_answers_when_switched_on(bench, client, monkeypatch) -> None:

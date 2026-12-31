@@ -218,7 +218,7 @@ def _sheet_values(**more):
     order = _order(7, phone="01000000000", as_received_date="2026-11-01", **more.pop("order", {}))
     base = {
         "order": order, "customer_name": "홍길동", "is_as": False, "construction_date": "2026-11-13", "load_text": "",
-        "sheet_can_ack": True, "can_edit_shipment": True, "phone_digits": "01000000000", "has_as_info": False,
+        "sheet_can_ack": True, "can_edit_shipment": True, "phone_digits": "01000000000", "has_as_info": False, "in_as_tab": True,
         "as_content": "", "items": ITEMS, "units": 10, "units_note": "", "our_units": "", "item_factory": None,
         "item_workers": None, "workers": ["홍길동", "김철수"], "load_lines": [], "load_edit": False, "load_size": "tab",
         "construction_time": "오전 8시", "plan_time": "", "site_memo": "문 앞 <주차>", "construction_note": "",
@@ -230,6 +230,7 @@ def _sheet_values(**more):
 SHEETS = {
     "보통": ({}, ["홍길동, 김철수", "11/13 출고", "문 앞 &lt;주차&gt;", "전화 걸기", "지도"]),
     "AS": ({"is_as": True, "has_as_info": True, "as_content": "레일 교체"}, ["AS 방문", "레일 교체", "?readonly=1"]),
+    "AS 탭에 없는 AS": ({"is_as": True, "has_as_info": True, "in_as_tab": False}, ["AS 탭에 없는 주문이라 여기서는 기록을 볼 수 없어요"]),
     "시공 줄의 AS 내용": ({"has_as_info": True}, ["11/13 출고", "적힌 내용이 없어요"]),
     "두 공장 상차 글": ({"load_text": "상차 1공장 2장(제작 중) · 2공장 1장"}, ["data-ship-load", "foms-fac-seg"]),
     "상차 단추": ({"load_lines": LOAD_LINES, "load_edit": True}, ['data-load-mode="instant"', "data-load-both", 'data-version="3"']),

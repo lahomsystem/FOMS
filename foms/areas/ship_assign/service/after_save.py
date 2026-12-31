@@ -52,14 +52,16 @@ def _invalidate_shipment_after_workers(order: Order) -> None:
         logger.warning("[ERP_SHIPMENT] shipment cache invalidate failed", exc_info=True)
 
 
-def _sync_linked_as_workers(db: Any, order: Order, actor_id: Any) -> None:
-    """이 출고 주문에 묶인 AS 의 시공자도 같게 맞춘다."""
+def _sync_linked_as_workers(db: Any, order: Order, actor_id: Any, version: int | None) -> int | None:
+    """이 출고 주문에 묶인 AS 의 시공자도 같게 맞추고, 화면에 줄 판 번호를 준다."""
     try:
-        if sync_linked_as_workers(db, ship_order=order, actor_user_id=actor_id):
+        changed, version = sync_linked_as_workers(db, ship_order=order, actor_user_id=actor_id, saved_version=version)
+        if changed:
             invalidate_after_as_recommendation_commit("shipment_workers_sync_linked_as")
     except Exception:
         db.rollback()
         logger.warning("[ERP_SHIPMENT] 묶인 AS 시공자 맞추기 실패 order=%s", getattr(order, "id", None), exc_info=True)
+    return version
 
 
 def _notify_load_change(db: Any, order: Order, changes: dict, actor_id: Any, actor_name: str) -> list[str]:
@@ -75,15 +77,22 @@ def _notify_load_change(db: Any, order: Order, changes: dict, actor_id: Any, act
         return []
 
 
-def run_after_save(db: Any, order: Order, request: SaveRequest, saved: SavedChanges) -> None:
-    """묶인 AS 맞추기 → 캐시 비우기 → 새로 넣은 시공자에게 알림. 다시 보낸 요청이면 부르지 않는다."""
+def run_after_save(
+    db: Any, order: Order, request: SaveRequest, saved: SavedChanges, version: int | None,
+) -> int | None:
+    """묶인 AS 맞추기 → 캐시 비우기 → 새로 넣은 시공자에게 알림. 다시 보낸 요청이면 부르지 않는다.
+
+    Returns:
+        화면에 줄 판 번호. 묶인 AS 를 맞추느라 오른 만큼 ``version`` 보다 높다.
+    """
     workers_changed = bool(request.worker_keys) and not request.main_row
     if workers_changed:
-        _sync_linked_as_workers(db, order, request.actor_id)
+        version = _sync_linked_as_workers(db, order, request.actor_id, version)
     if request.worker_keys or saved.load or {"as_note", "as_seq"} & set(request.payload):
         _invalidate_shipment_after_workers(order)
     if workers_changed and saved.names:
         notify_installer_assigned(db, order, added_names(*saved.names), actor_user_id=request.actor_id)
+    return version
 
 
 def _workers_data(order: Order, request: SaveRequest) -> dict[str, Any]:

@@ -179,6 +179,8 @@ def _document_part(day: SheetDay) -> dict[str, Any]:
         'site_memo': ' / '.join(sheet_site_extra(shipment)),
         'construction_note': str(_ensure_dict(day.sd.get('notes')).get('construction_note') or '').strip(),
         'has_as_info': has_as_info,
+        # 상태만 AS 로 바꾼 주문은 AS 탭에 없다. 그 기록 주소를 부르면 404 다.
+        'in_as_tab': day.order.as_axis_status is not None,
         'as_content': shipment_as_content_text(day.sd) if has_as_info else '',
     }
 

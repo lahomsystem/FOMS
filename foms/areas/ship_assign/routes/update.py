@@ -30,11 +30,10 @@ def _refuse(status: int, message: str, code: str):
     return jsonify({"success": False, "data": None, "error": message, "message": message, "code": code}), status
 
 
-def _saved_answer(result: Any, details: dict[str, Any]):
+def _saved_answer(result: Any, version: int | None, details: dict[str, Any]):
     """저장 성공 답. 새 판 번호와 영수증 뒤에 ``details`` 를 잇는다."""
-    resource = (result.body.get("resources") or [{}])[0]
     resp = jsonify({"success": True, "data": {
-        "version": resource.get("resulting_version"),
+        "version": version,
         "mutation_receipt": result.read_receipt_id,
         **details,
     }})
@@ -99,9 +98,10 @@ def api_erp_shipment_update(order_id: int):
         logger.exception("[ERP_SHIPMENT] 업데이트 오류: %s", exc)
         return jsonify({"success": False, "message": str(exc)}), 500
 
+    version = (result.body.get("resources") or [{}])[0].get("resulting_version")
     if not result.replayed:
-        run_after_save(db, order, save, saved)
-    return _saved_answer(result, answer_data(db, order, save, saved, replayed=result.replayed))
+        version = run_after_save(db, order, save, saved, version)
+    return _saved_answer(result, version, answer_data(db, order, save, saved, replayed=result.replayed))
 
 
 #: 옛 주소 이름마다 부를 새 함수.

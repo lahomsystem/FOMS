@@ -41,7 +41,7 @@ CREW = (OURS, "STAFF", "CONSTRUCTION")
 FACES = ["", "face=pc", "face=phone"]
 DRAWN = ["load_places", "load_refs", "load_lines", "load_edit", "load_size", "customer_name", "units", "units_note", "our_units",
          "item_workers", "phone_digits", "items", "workers", "construction_time", "plan_time", "site_memo", "construction_note",
-         "has_as_info", "as_content", "construction_date", "is_as", "sheet_can_ack", "can_edit_shipment", "load_text",
+         "has_as_info", "in_as_tab", "as_content", "construction_date", "is_as", "sheet_can_ack", "can_edit_shipment", "load_text",
          "item_factory"]
 
 
@@ -229,6 +229,21 @@ def test_기기와_사람마다_같은_창(sheet, seed, face, who) -> None:
 @pytest.mark.parametrize("face", FACES)
 def test_비거나_별도인_주문도_같다(sheet, seed, face) -> None:
     assert sheet(seed, face)[0] == 200
+
+
+def _status_only_as() -> int:
+    """상태만 AS 로 바뀌어 AS 탭에는 없는 주문."""
+    order_id = _as_order()
+    db_session.get(Order, order_id).as_axis_status = None
+    db_session.commit()
+    return order_id
+
+
+@pytest.mark.parametrize("face", ["", "face=pc"])
+@pytest.mark.parametrize("seed, asks_log", [(_as_order, True), (_status_only_as, False)])
+def test_AS_탭에_있는_주문만_기록을_부른다(sheet, seed, asks_log, face) -> None:
+    _status, text = sheet(seed, face)
+    assert ("data-ship-as-log-url" in text) is asks_log
 
 
 @pytest.mark.parametrize("asked, both_items", [
