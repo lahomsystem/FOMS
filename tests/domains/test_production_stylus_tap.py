@@ -3,7 +3,7 @@
 안드로이드 크롬에서 닿은 펜은 터치 길로 가고 click 은 GestureTap 이 만든다: 닿은 채 펜 slop(12dp) 넘게 움직이거나(펜 끝 떨림 · 떠 있다 닿는 사이)
 500ms 넘게 대면 click 이 안 나고, 끌기 허용 칸이면 pointercancel 로 끝난다. 펜 끝이 단추 사이 틈에 떨어지면 아무것도 안 눌린다.
 고침 = 펜이면 뗀 때(pointerup · 끌기로 끝났으면 touchend) 같은 단추 안이면 바로 그 단추를 누르고, 뒤따라 오는 브라우저 click 은 한 번 막는다.
-손가락 · 마우스는 지금 그대로(대조군). Node 작은 가짜 화면(tests/support/production_stylus_tap_checks.js) — 브라우저 click 이 오는지는 case 마다 정한다.
+마우스와 목록의 한 손가락은 지금 그대로(대조군). 창 안 단추와 손이 둘 이상 닿은 때는 손가락도 뗀 때 바로 누른다(2026-12-31). Node 작은 가짜 화면(tests/support/production_stylus_tap_checks.js) — 브라우저 click 이 오는지는 case 마다 정한다.
 """
 from __future__ import annotations
 
@@ -231,5 +231,21 @@ def test_크게_보기_수정_요청은_뜬_채_멀리서_온_펜도_눌리고_�
                 {"name": "finger", "scene": "viewer", "target": "req", "way": "touch", "slop": True, "jitter": 40},
                 {"name": "inner", "scene": "viewer", "target": "inner", "slop": True, "jitter": 40}])
     assert out["req"]["fired"] == {"req": 1} and not out["req"]["scrolled"], out["req"]
-    assert out["finger"]["scrolled"]  # 손가락은 그대로 브라우저 몫
+    assert not out["finger"]["scrolled"] and out["finger"]["fired"] == {}  # 굴러갈 것이 없는 창 단추 — 40px 민 손가락은 누름도 아니다
     assert out["inner"]["scrolled"] and out["inner"]["fired"] == {}
+
+
+def test_창_안_단추는_손가락이_미끄러지거나_오래_대거나_손바닥이_닿아_있어도_눌린다_1231():
+    """12-31 사장님 "펜이나 손가락으로 내 기록 쓰기, 닫기 등 버튼이 눌려지질 않아. 간헐적으로" — 이럴 때 브라우저가 click 을 안 낸다."""
+    base = {"scene": "viewer", "target": "req", "way": "touch"}
+    cases = [{**base, "name": "slip20", "jitter": 20}, {**base, "name": "hold700", "dur": 700}, {**base, "name": "palm", "palm": True},
+             {**base, "name": "with_click", "jitter": 5, "click": True},
+             {"name": "palm_card", "scene": "cards", "target": "take", "way": "touch", "palm": True}]
+    out = _run(cases)
+    for c in cases:
+        assert out[c["name"]]["fired"] == {c["target"]: 1}, (c["name"], out[c["name"]]["fired"])  # 브라우저 click 이 또 와도 한 번
+    old = _run(cases, load=False)
+    assert [old[c["name"]]["fired"] for c in cases] == [{}, {}, {}, {"req": 1}, {}]  # 옛 코드는 안 눌렸다
+    idle = _run([{**base, "name": "hold1500", "dur": 1500}, {**base, "name": "swipe", "jitter": 30},
+                 {**base, "name": "inner_roll", "target": "inner", "slop": True, "jitter": 40}])
+    assert all(o["fired"] == {} for o in idle.values()) and idle["inner_roll"]["scrolled"]  # 대조군: 오래 댐 · 밀기 · 넘치는 칸 굴리기
