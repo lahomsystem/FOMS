@@ -50,7 +50,8 @@
       opts.headers['Content-Type'] = 'application/json';
       opts.body = JSON.stringify(body || {});
     }
-    var res = await doFetch('/api/erp/shipment/packing/' + encodeURIComponent(st.id), opts);
+    var res = await doFetch('/api/erp/shipment/packing/' + encodeURIComponent(st.id), opts)
+      .catch(function () { throw new Error('연결이 끊겼어요. 다시 연결되면 한 번 더 눌러 주세요.'); });
     var data = await res.json().catch(function () { return {}; });
     if (!res.ok || !data.success) throw new Error(data.error || data.message || '요청에 실패했습니다.');
     return data.data || {};

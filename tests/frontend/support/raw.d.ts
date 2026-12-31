@@ -3,3 +3,9 @@ declare module '*.html?raw' {
   const text: string;
   export default text;
 }
+
+/** 옛 화면 스크립트의 원문. */
+declare module '*.js?raw' {
+  const text: string;
+  export default text;
+}

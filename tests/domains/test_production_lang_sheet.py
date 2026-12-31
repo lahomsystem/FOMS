@@ -193,6 +193,7 @@ PACKING = [
      "Factory 1 rows are checked at Factory 1. You can check only your factory (Factory 2) rows."),
     (f"2공장 {complete_words.COMPLETE} 뒤에 상차 완료할 수 있어요.", "Factory 2 can mark loading done only after it is Complete."),
     ("출고 패킹 수정 권한이 없습니다.", "You cannot change the shipping packing."),
+    ("연결이 끊겼어요. 다시 연결되면 한 번 더 눌러 주세요.", "Connection lost. Tap again once you are back online."),
 ]
 
 
