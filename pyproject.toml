@@ -20,7 +20,7 @@ dependencies = [
     "flask-socketio==5.7.0",
     "folium==0.20.0",
     "gevent==25.4.2",
-    "gunicorn==26.2.0",
+    "gunicorn==27.0.1",
     "holidays==0.42",
     "httpx2==2.18.1",
     "itsdangerous==2.2.0",
