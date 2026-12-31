@@ -234,6 +234,7 @@
 
   // 쓰는 상태 열기 — ctx = {viewer, img, card, done(show)}. 원본 위에 쓴다(합친 그림이 아니라). 기록을 받기 전에는 쓰지 못한다
   function start(ctx) {
+    if (cur && ctx && cur.viewer !== ctx.viewer) { cur.ink.destroy(); cur = null; } // 쓰던 창이 셸 조각 교체로 사라졌다 — 남은 판이 새 창의 [내 기록 쓰기]를 막지 않게
     if (cur || !window.FomsPenInk || !ctx || !ctx.card || !ctx.viewer || !q(ctx.viewer, '[data-pp-pedit]')) { return false; }
     var v = ctx.viewer;
     var card = ctx.card;

@@ -255,8 +255,9 @@ def test_펜_마우스는_쓰고_손가락은_안_쓴다_되돌리기_저장_잠
                       {"do": "pointer", "type": "mouse", "path": LINE_B}, {"do": "btn", "v": "undo"}, {"do": "btn", "v": "undo"},
                       {"do": "btn", "v": "redo"}, {"do": "btn", "v": "save"}])
     opened, editing, finger, pen, mouse, undo1, undo2, redo, saved = out
-    assert (opened["has_pen"], opened["loaded"], opened["write"]) == (False, [], {"hidden": False, "text": "내 기록 쓰기"})  # 첫 화면 값 0
-    assert editing["loaded"] == [_url(name) for name in (
+    # 크게 보기를 열 때 쓰기 JS 를 미리 받는다(2026-12-31 — 첫 누름이 받는 동안 멈춘 듯 보였다). 누를 때 또 받지 않는다
+    assert (opened["has_pen"], opened["write"]) == (True, {"hidden": False, "text": "내 기록 쓰기"})
+    assert opened["loaded"] == editing["loaded"] == [_url(name) for name in (
         "pen-live", "pen-erase", "pen-white", "pen-ink", "pen-touch", "pen-mag", "pen-mag-fwd", "pen")]
     assert (editing["editing"], editing["edit_cls"], editing["view_hidden"], editing["edit_hidden"], editing["vbot_hidden"]) == (True, True, True, False, True)
     assert editing["title"] == "도면 2/3 · 생산 기록" and editing["ink"] and editing["gets"][0]["url"].startswith("/api/production/drawing-notes?order_id=")

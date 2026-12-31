@@ -186,10 +186,7 @@
     if (pbar) { renderPen(card, isImage); }
   }
   // 그림 칸 확대(zoom 파일) — 장을 열 · 넘길 · 닫을 때 1배(reset), 같은 장을 다시 그린 뒤 경계만 다시(refit)
-  function zoomCall(name) {
-    var z = window.FomsPartsZoom;
-    if (z && typeof z[name] === 'function') { z[name](); }
-  }
+  function zoomCall(name) { var z = window.FomsPartsZoom; if (z && typeof z[name] === 'function') { z[name](); } }
   function openViewer(card, opener) {
     if (!viewer) { return; }
     state.list = window.FomsPartsSwipe.list(paneOf(card)); // 그날 판 전체(parts-swipe.js)
@@ -201,6 +198,8 @@
     render();
     var close = viewer.querySelector('[data-pp-v-close]');
     if (close) { close.focus(); }
+    var write = pbar && pbar.querySelector('[data-pp-pen-open]');
+    if (write && !write.hidden) { loadPen(write); }
   }
   function go(index) { var was = state.list[state.index]; state.index = index; pickShow(); zoomCall('reset'); render(); window.FomsPartsSwipe.moved(was, state.list[index]); } // ◀ ▶ · 머리 줄 장 묶음
   function closeViewer() {
@@ -224,23 +223,25 @@
       document.head.appendChild(tag);
     });
   }
+  function loadPen(btn) { // 크게 보기를 열 때 미리 받는다(2026-12-31 — 첫 누름이 받는 동안 멈춘 듯 보였다). 못 받으면 다음 누름에 다시
+    bound.penLoad = window.FomsPen ? Promise.resolve() : bound.penLoad || ['data-pp-pen-live', 'data-pp-pen-erase', 'data-pp-pen-white', 'data-pp-pen-ink', 'data-pp-pen-touch', 'data-pp-pen-mag', 'data-pp-pen-mag-fwd', 'data-pp-pen-js'].reduce(function (p, k) { return p.then(function () { return addScript(btn.getAttribute(k)); }); }, Promise.resolve());
+    bound.penLoad.then(null, function () { bound.penLoad = null; });
+    return bound.penLoad;
+  }
   function openPen(btn) {
     var card = state.list[state.index];
     if (!card || btn.disabled) { return; }
     btn.disabled = true;
-    bound.penLoad = window.FomsPen ? Promise.resolve() : bound.penLoad || ['data-pp-pen-live', 'data-pp-pen-erase', 'data-pp-pen-white', 'data-pp-pen-ink', 'data-pp-pen-touch', 'data-pp-pen-mag', 'data-pp-pen-mag-fwd', 'data-pp-pen-js'].reduce(function (p, k) { return p.then(function () { return addScript(btn.getAttribute(k)); }); }, Promise.resolve());
-    bound.penLoad.then(function () {
+    loadPen(btn).then(function () {
       btn.disabled = false;
       if (!window.FomsPen || viewer.hidden || state.list[state.index] !== card) { return; } // 받는 사이 닫거나 장을 넘김
       window.FomsPen.start({ viewer: viewer, img: vImg, card: card, done: function (show) { var o = window.FomsPenOwners; state.show = o ? o.done(card, show, state.show) : show || state.show; render(); } });
-    }, function () { bound.penLoad = null; btn.disabled = false; });
+    }, function () { btn.disabled = false; });
   }
   function proxy(btn) {
-    var card = state.list[state.index];
-    var real = card && card.querySelector('[data-pp-actbox] [data-pp-act="' + btn.getAttribute('data-pp-proxy') + '"]');
+    var card = state.list[state.index], real = card && card.querySelector('[data-pp-actbox] [data-pp-act="' + btn.getAttribute('data-pp-proxy') + '"]');
     if (real) { real.click(); }
   }
-
   root.addEventListener('click', function (e) {
     var t = e.target;
     if (!t || typeof t.closest !== 'function') { return; }
@@ -258,8 +259,7 @@
     if (t.closest('[data-pp-pen-open]')) { openPen(t.closest('[data-pp-pen-open]')); return; }
     if (t.closest('[data-pp-v-close]')) { closeViewer(); return; }
     if (t.closest('[data-pp-v-zoom]')) { openFile(); return; }
-    var px = t.closest('[data-pp-proxy]');
-    if (px) { proxy(px); }
+    if (t.closest('[data-pp-proxy]')) { proxy(t.closest('[data-pp-proxy]')); }
   });
   function onEscape() {
     var modal = root.querySelector('[data-pp-modal]');
