@@ -5,6 +5,7 @@
     "drawing-base-customer": "customer/main.ts",
     "drawing-base-fix-send": "fix/send-main.ts",
     "drawing-base-hotfix-factory-pick": "fix/hotfix-factory-pick-main.ts",
+    "drawing-base-item-pick": "item_pick/main.ts",
     "drawing-base-items": "items/main.ts",
     "drawing-base-pen-final": "fix/pen-final-main.ts",
     "drawing-base-sheet-factory": "fix/sheet-factory-main.ts"
@@ -15,6 +16,7 @@
   "styles": {
     "drawing-base-compare.css": "css/transfer-compare.css",
     "drawing-base-hotfix-factory-pick.css": "css/hotfix-factory-pick.css",
+    "drawing-base-item-pick.css": "css/item-pick.css",
     "drawing-base-sheet-factory.css": "css/sheet-factory.css",
     "drawing-base-workbench-as.css": "css/workbench-as.css",
     "drawing-base-workbench-final-handover.css": "css/workbench-final-handover.css",

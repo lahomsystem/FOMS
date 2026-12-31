@@ -1,5 +1,6 @@
 {#- 도면 파일을 그리는 매크로. 주문 번호를 함께 쓰므로 with context 로 부른다. -#}
 {% from 'drawing_detail/sheet_factory_macros.html' import sf_control -%}
+{% from 'drawing_base/item_pick.html' import item_tag -%}
 {% macro dw_target_chips(files, group_key) -%}
 {% set viewer = namespace(index=0) %}
 {% for t in files %}
@@ -12,7 +13,7 @@
 {%- else %}<span class="dw-target-chip me-1 mt-1"><span class="dw-target-chip-no">{{ t.no }}번 대상</span>{% if t.name %}<span class="dw-target-chip-name">· {{ t.name }}</span>{% endif %}</span>{% endif %}
 {% endfor %}
 {%- endmacro %}
-{% macro render_gateway_file_gallery(files, group_key, sf=none, removable=false, dl_glyph=false) -%}
+{% macro render_gateway_file_gallery(files, group_key, sf=none, removable=false, dl_glyph=false, tags=none) -%}
   {% if files %}
   <div class="d-flex flex-wrap mt-1">
     {% for f in files %}
@@ -54,6 +55,7 @@
       {% endif %}
       <div class="small text-truncate mt-1{% if is_pen %} dfr-pen-name{% endif %}" title="{{ pen_label if is_pen else fname }}">{{ pen_label if is_pen else fname }}</div>
       {%- if sf and fkey %}{{ sf_control(sf, sf.by_key.get(fkey, 1), key=fkey, label='도면 ' ~ loop.index ~ '/' ~ files|length ~ ' · ' ~ fname) }}{% endif %}
+      {{- item_tag(tags, order, fkey, loop.index) }}
       {% if download_url %}
       {#- dl_glyph 는 공장 요청 카드에서만 켠다. 아이콘 대신 "⤓" 글자를 쓴다. -#}
       {% if dl_glyph %}

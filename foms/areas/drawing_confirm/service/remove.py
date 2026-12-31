@@ -21,7 +21,7 @@ from foms.areas.drawing_base.service.file_removed import (
     send_drawing_room_message,
 )
 from foms.areas.drawing_base.service.key_safety import history_referenced_keys
-from foms.areas.drawing_confirm.queries.order_records import add_order_records
+from foms.areas.drawing_confirm.service.order_records import add_order_records
 from foms.areas.drawing_confirm.queries.remove import find_attachment
 from foms.areas.drawing_confirm.service.remove_one import (
     MSG_NOT_MY_ORDER,

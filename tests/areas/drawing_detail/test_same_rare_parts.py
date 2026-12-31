@@ -109,7 +109,7 @@ def test_the_download_mark_is_the_same(app: Flask, glyph: bool) -> None:
     source = app.jinja_env.loader.get_source(app.jinja_env, f"{OLD}/workbench_detail_body.html")[0]  # type: ignore[union-attr]
     start = source.index("{% macro render_gateway_file_gallery")
     end = source.index("endmacro", start)
-    old_macro = source[start:source.index("%}", end) + 2]
+    old_macro = "{% from 'drawing_base/item_pick.html' import item_tag %}" + source[start:source.index("%}", end) + 2]
     call = "{{ render_gateway_file_gallery(files, 'g', dl_glyph=glyph) }}"
     ready = "{% from 'drawing_detail/file_macros.html' import render_gateway_file_gallery with context %}"
     files = [{"key": "a/1.png", "filename": "가.png"}, {"key": "a/2.pdf", "filename": "나.pdf"}, {"filename": "주소 없음.png"}]

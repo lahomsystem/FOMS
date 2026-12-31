@@ -1569,6 +1569,10 @@
       "mode": "guard",
       "rule": "/api/shipment/dayoff/<int:request_id>/reject"
     },
+    "drawing_item_pick.pick": {
+      "mode": "guard",
+      "rule": "/api/orders/<int:order_id>/drawing/files/item"
+    },
     "order_hold.hold": {
       "mode": "guard",
       "rule": "/api/orders/<int:order_id>/hold"

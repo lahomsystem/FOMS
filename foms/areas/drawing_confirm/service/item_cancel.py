@@ -18,7 +18,7 @@ from foms.areas.drawing_base.service.confirm_partial import (
     plan_after_confirm_cancel,
 )
 from foms.areas.drawing_base.service.transfer import is_drawing_hotfix_stage
-from foms.areas.drawing_confirm.queries.order_records import add_order_records
+from foms.areas.drawing_confirm.service.order_records import add_order_records
 from foms.areas.drawing_confirm.service.partial_view import REASON_LABELS
 from foms.services.common.dashboard_cache import (
     DASHBOARD_FAMILY_CONSTRUCTION,

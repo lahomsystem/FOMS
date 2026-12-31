@@ -1950,6 +1950,11 @@
       "policy_id": "SHIPMENT_REFERENCE",
       "rule": "/api/shipment/dayoff/<int:request_id>/reject"
     },
+    "drawing_item_pick.pick": {
+      "mode": "guard",
+      "policy_id": "DRAWING_ITEM_PICK",
+      "rule": "/api/orders/<int:order_id>/drawing/files/item"
+    },
     "order_hold.hold": {
       "mode": "guard",
       "policy_id": "ORDER_HOLD",

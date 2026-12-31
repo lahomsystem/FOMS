@@ -3,6 +3,7 @@ import { html, setHtml } from '../../shell/html';
 import { showModal } from '../../shell/shared-scripts';
 import { attr, q, setDisabled, show, targetOf, typed } from '../customer/dom';
 import { changeOrder, lastVersion, reloadWithToast } from './change-order';
+import { modalRoot } from './modal-root';
 
 const MODAL_ID = 'dwRemoveOneModal';
 const REASON = '#dwRemoveOneReason';
@@ -32,18 +33,10 @@ function syncSubmit(root: ParentNode): void {
 }
 
 function ensureModal(): Element {
-  const found = document.getElementById(MODAL_ID);
-  if (found) return found;
-  const root = document.createElement('div');
-  root.className = 'modal fade';
-  root.id = MODAL_ID;
-  root.tabIndex = -1;
-  root.setAttribute('aria-hidden', 'true');
-  root.setAttribute('aria-labelledby', 'dwRemoveOneTitle');
-  setHtml(root, WINDOW);
-  document.body.append(root);
-  q(root, REASON)?.addEventListener('input', () => syncSubmit(root));
-  return root;
+  return modalRoot(MODAL_ID, 'dwRemoveOneTitle', (root) => {
+    setHtml(root, WINDOW);
+    q(root, REASON)?.addEventListener('input', () => syncSubmit(root));
+  });
 }
 
 async function submit(root: Element): Promise<void> {

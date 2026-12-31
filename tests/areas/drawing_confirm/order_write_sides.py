@@ -17,7 +17,7 @@ import foms.api.drawing.wizard as old_wizard
 import foms.areas.drawing_base.service.confirm_partial as new_partial
 import foms.areas.drawing_base.service.file_removed as new_removed
 import foms.areas.drawing_base.service.notice_rows as notice_rows
-import foms.areas.drawing_confirm.queries.order_records as new_records
+import foms.areas.drawing_confirm.service.order_records as new_records
 import foms.areas.drawing_confirm.queries.remove as new_queries
 import foms.areas.drawing_confirm.routes.item_cancel as new_cancel_routes
 import foms.areas.drawing_confirm.routes.order_write as new_write

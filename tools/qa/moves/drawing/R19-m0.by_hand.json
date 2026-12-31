@@ -612,7 +612,7 @@
   "test": "tests/areas/drawing_confirm/test_same_item_cancel.py::test_same_key_again"
  },
  "foms/api/drawing/erp_orders_item_cancel.py:_audit": {
-  "why": "주문 기록 줄과 보안 기록 줄을 함께 남기는 queries/order_records.py 의 add_order_records 로 합침. 남기는 줄은 같다.",
+  "why": "주문 기록 줄과 보안 기록 줄을 함께 남기는 service/order_records.py 의 add_order_records 로 합침. 남기는 줄은 같다.",
   "test": "tests/areas/drawing_confirm/test_same_item_cancel.py::test_what_is_saved"
  },
  "foms/api/drawing/erp_orders_item_cancel.py:_cancelled_item_names": {

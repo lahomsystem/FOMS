@@ -191,6 +191,9 @@ POLICY_REGISTRY: dict[str, Policy] = {
     # 컨펌 전 도면 한 장 빼기: 도면팀 · 영업 · 관리자(ADMIN · MANAGER).
     "DRAWING_REMOVE_ONE": _p("DRAWING_REMOVE_ONE", teams=("DRAWING", "SALES"),
                              description="컨펌 전 도면 한 장 빼기(drawing/files/remove) — DRAWING/SALES team-wide + ADMIN/MANAGER(2026-12-08)."),
+    # 지금 도면이 어느 제품 것인지 고르기: 도면팀 · 영업 · 관리자.
+    "DRAWING_ITEM_PICK": _p("DRAWING_ITEM_PICK", teams=("DRAWING", "SALES"),
+                            description="지금 도면의 제품 고르기(drawing/files/item) — DRAWING/SALES team-wide + ADMIN/MANAGER. 프리랜서 영업은 핸들러가 막는다."),
     # 고객컨펌 완료: 도면팀은 담당이 아니어도 모든 주문에서 할 수 있다. 나머지는 주소 함수가 본다.
     "DRAWING_RECEIPT": _p("DRAWING_RECEIPT", teams=("CS", "SALES", "DRAWING"),
                           description="고객컨펌 완료(confirm-drawing-receipt) — CS/SALES/DRAWING team-wide + ADMIN/MANAGER(2026-12-21)."),

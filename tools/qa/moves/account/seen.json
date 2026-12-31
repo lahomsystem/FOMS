@@ -43,7 +43,7 @@
   "foms/services/app_init.py": ["6111749350f6614e", "a602f9d5178a693c"],
   "foms/services/asset_urls.py": ["7792f226247eb9be", "9103c326f894d18b"],
   "foms/services/attachment_visibility.py": ["08b18dcfddce76e6", "1db1350ccb6707c8"],
-  "foms/services/audit_message_display.py": ["3a3ee51321c35416", "d168541b10e007c9"],
+  "foms/services/audit_message_display.py": ["ef4f1c748bafb350", "59b70613ea62b948"],
   "foms/services/audit_writer.py": ["c80693d5e45d0c4b", "3f7dfc9431ee7d55"],
   "foms/services/auth/__init__.py": ["acda71cb2b47f47d", "e3b0c44298fc1c14"],
   "foms/services/auth/freelancer_designation.py": ["eee6c82301c62460", "5fa621191a9d9b40"],

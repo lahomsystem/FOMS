@@ -1,5 +1,5 @@
 {# 휴대폰 상세에서 고른 도면 한 장과 제작 자료.
-#}    <section class="foms-drawing-handoff-detail" aria-labelledby="drawing-handoff-detail-title">
+#}{% from 'drawing_base/item_pick.html' import item_tag %}    <section class="foms-drawing-handoff-detail" aria-labelledby="drawing-handoff-detail-title">
       {% set selected = mobile_handoff_selected_file %}
       <div class="foms-drawing-sheet-pager">
         {% if mobile_handoff_prev_url %}
@@ -28,6 +28,7 @@
           <span>{% if selected %}{{ selected.no }}번 · {{ selected.filename }}{% else %}도면 없음{% endif %}</span>
           <span>원본 비율 유지 · 전체 보기</span>
         </div>
+        {{- item_tag(item_tags, order, selected.key, selected.no) if selected }}
         {% if selected and selected.view_url %}
         <div class="foms-drawing-viewer__stage">
           {% if selected.download_url %}
