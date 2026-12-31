@@ -21,6 +21,7 @@ from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any, Callable, Iterable, Mapping, Optional
 
+from foms.services.installer_pay.branch_pay import branch_counts
 from foms.services.installer_pay.days import DEFAULT_MIN_DAY_UNITS
 from foms.services.installer_pay.manual_lines import day_manuals, manual_units
 from foms.services.installer_pay.names import norm_name
@@ -110,6 +111,11 @@ def person_fingerprint(person: Mapping[str, Any]) -> str:
     if person.get("advances") or person.get("advance_carry_in"):   # 가불이 있을 때만 — 옛 지문이 흔들리지 않게
         payload.append([_sorted([a.get("id"), a.get("date"), a.get("amount")] for a in person.get("advances") or []),
                         person.get("advance_carry_in") or 0])
+    if isinstance(person.get("branch"), Mapping):   # 지사만 — 다른 분의 지문은 예전 그대로
+        cell = person["branch"]
+        payload.append(["branch", _sorted([m.get("day"), m.get("order_id"), m.get("amount"), m.get("status")]
+                                          for m in cell.get("measures") or [] if m.get("status") != "before"),
+                        (cell.get("monthly") or {}).get("amount")])
     raw = json.dumps(payload, ensure_ascii=False, sort_keys=True, default=str)
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
@@ -244,6 +250,8 @@ def summary_of(people: list[Mapping[str, Any]], checks_count: int) -> dict[str, 
     for g in groups.values():
         g["units_filled"] = _one_decimal(g["units_filled"])
     out.update(groups=groups, people=len(people), checks=int(checks_count))
+    if branch := branch_counts(people):   # 지사가 있는 달에만
+        out["branch"] = branch
     return out
 
 
