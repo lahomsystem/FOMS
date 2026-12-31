@@ -203,17 +203,18 @@ def test_old_drawing_key_and_bad_files_are_refused(client, storage):
 
 
 @pytest.mark.parametrize("name", ["IMG_1.HEIC", "IMG_1.jpg", "photo"])
-def test_heic_is_stored_as_full_size_jpeg(client, storage, name):
-    """이름이 아니라 내용으로 본다. 분쟁 때 쓸 사진이라 크기도 그대로다."""
+def test_heic_is_stored_as_shrunk_jpeg(client, storage, name):
+    """이름이 아니라 내용으로 본다. 태블릿이 못 줄이는 형식이라 서버가 다른 사진과 같은 크기로 줄인다."""
     order = _inspecting(1)
     _login(client, _person("이검수", part="inspect"))
     assert _add(client, order, data=_heic_bytes((2400, 1200)), name=name).status_code == 200
     key, data = next(iter(storage.objects.items()))
     image = Image.open(io.BytesIO(data))
-    assert key.endswith(".jpg") and (image.format, image.size) == ("JPEG", (2400, 1200))
+    assert key.endswith(".jpg") and (image.format, image.size) == ("JPEG", (1920, 960))
 
 
-def test_big_photo_is_kept_as_is(client, storage):
+def test_server_keeps_the_jpeg_it_got(client, storage):
+    """줄이기는 올리는 태블릿이 한다. 서버는 받은 JPEG 를 다시 줄이지 않는다."""
     raw = io.BytesIO()
     Image.new("RGB", (4000, 3000), (90, 120, 200)).save(raw, "JPEG")
     order = _inspecting(1)

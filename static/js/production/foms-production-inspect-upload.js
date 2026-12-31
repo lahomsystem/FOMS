@@ -25,13 +25,18 @@
     }, function () { throw new Error(OFFLINE); });
   }
   function newKey() { var c = window.crypto; return c && typeof c.randomUUID === 'function' ? c.randomUUID() : 'insp-' + Date.now() + '-' + Math.random().toString(16).slice(2); }
-  function upload(card, item) { // 분쟁 때 쓸 사진이라 줄이지 않고 그대로 보낸다. 다시 눌러도 같은 번호라 두 장이 되지 않는다
-    var form = new FormData();
+  function shrink(file) { // 다른 사진과 같은 규칙으로 줄여 올린다(긴 변 1920px, 큰 PNG 는 JPG). 줄이지 못하면 원본
+    return typeof window.compressImageFile !== 'function' ? Promise.resolve(file) : window.compressImageFile(file, { quality: 0.8, pngToJpeg: true }).catch(function () { return file; });
+  }
+  function upload(card, item) { // 다시 눌러도 같은 번호라 두 장이 되지 않는다
     item.key = item.key || newKey();
-    form.append('order_id', attr(card, 'data-order-id'));
-    form.append('drawing_key', attr(card, 'data-key'));
-    form.append('file', item.file, item.file.name);
-    return call(API, { method: 'POST', body: form, headers: { 'Idempotency-Key': item.key } }).then(function (data) { return data.photo; });
+    return shrink(item.file).then(function (file) {
+      var form = new FormData();
+      form.append('order_id', attr(card, 'data-order-id'));
+      form.append('drawing_key', attr(card, 'data-key'));
+      form.append('file', file, file.name);
+      return call(API, { method: 'POST', body: form, headers: { 'Idempotency-Key': item.key } });
+    }).then(function (data) { return data.photo; });
   }
   function erase(id) { // 그사이 누가 먼저 지웠으면 지운 것과 같다
     return call(API + '/' + encodeURIComponent(id), { method: 'DELETE' }).catch(function (e) { if (e.code !== 'NOT_FOUND') { throw e; } });

@@ -20,7 +20,7 @@ from PIL import Image, UnidentifiedImageError
 
 from foms.services.audit_message_display import describe_order_action
 from foms.services.datetime_kst import now_utc_naive
-from foms.services.files.heic_convert import full_size_jpeg_if_heic
+from foms.services.files.heic_convert import jpeg_if_heic_inside
 from foms.services.files.purge_policy import ATTACHMENT_PURGE_GRACE
 from foms.services.orders.audit_order_context import order_audit_context
 from foms.services.orders.drawing_factory import sheet_factory
@@ -111,7 +111,7 @@ def _image_ext(file: Any) -> str:
 def _store(job: PhotoJob) -> tuple[str, str, int]:
     """파일 검사 · HEIC 변환 · 저장소 올리기 — ``(저장 key, 원래 이름, 크기)``."""
     original = os.path.basename(str(job.file.filename or "").replace("\\", "/")) or "photo"
-    file, error = full_size_jpeg_if_heic(job.file)
+    file, error = jpeg_if_heic_inside(job.file)
     if error:
         raise MarkRefusal(400, "NOT_AN_IMAGE", error)
     ext = _image_ext(file)

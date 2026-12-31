@@ -131,6 +131,29 @@ def test_production_drawing_request_photo(browser, photos) -> None:
     _check(_drawing_request_screen(browser, photos))
 
 
+# ── 태블릿 생산 [검수 사진] 올리기 창(foms-production-inspect-upload · -photos) ──
+def test_production_inspect_photo(browser, photos) -> None:
+    text = (TPL / "production/partials/home_parts_overlays.html").read_text(encoding="utf-8")
+    window = re.search(r"^<div[^>]*data-pp-insp-up[ >].*?^</div>$", text, re.S | re.M).group(0)
+    assert "{%" not in window and "data-pp-insp-save" in window
+    state = '{"photos":[],"made":false,"can_add":true,"admin":false}'
+    body = ('<div data-foms-prod-home><div data-pp-card data-order-id="5" data-key="k1" data-no="1" data-state="need">'
+            f"<div class='pp-insp' data-pp-insp='{state}'></div></div>" + window + "</div>")
+    # 창 머리의 도면 줄은 확인 창 스크립트(parts-modal)가 그린다 — 그 몫만 흉내 낸다.
+    pre = "window.FomsPartsModal = { listItem: function () { return document.createElement('li'); } };"
+
+    def drive(page):
+        page.click("[data-pp-insp-add]")
+        page.set_input_files('[data-pp-insp-up] [data-pp-insp-file="gal"]', photos)
+        page.click("[data-pp-insp-save]")
+
+    photo = {"id": 1, "url": "/x.jpg", "thumb": "/x.jpg", "mid": "/x.jpg", "by": "가", "at": "12/28 10:00"}
+    api = [("GET", r"/production/inspect-photos", {"success": True, "data": {"photos": []}}),
+           ("POST", r"/production/inspect-photos$", {"success": True, "data": {"photo": photo}})]
+    scripts = [_UP, ("production/foms-production-inspect-upload.js", False), ("production/foms-production-inspect-photos.js", False)]
+    _check(_run_screen(browser, body, scripts, drive, api=api, pre_js=pre))
+
+
 # ── ④ 생산 불량 알리기(defect-report) — 사진 칸이 한 장만 받는다 ──────────
 @pytest.mark.parametrize("r2", _R2, ids=_R2_IDS)
 def test_production_defect_report_photo(browser, photos, r2) -> None:
