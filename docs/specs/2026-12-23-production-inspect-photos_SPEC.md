@@ -26,7 +26,7 @@
 | `deleted_by_user_id`, `deleted_by_name`, `deleted_at` | 누가 언제 지웠는지. 줄은 남는다 |
 
 - 색인은 (`order_id`, `drawing_ident`) 하나. 표를 더하기만 하므로 옛 코드와 함께 떠 있어도 된다. `downgrade()`는 표를 지운다.
-- 파일 자리는 `orders/<주문>/production/`이다. 아이폰 HEIC는 올릴 때 JPEG로 바꾼다(`full_size_jpeg_if_heic`. 이름이 `.jpg`여도 내용을 보고 판단한다). 분쟁 때 쓸 사진이라 크기를 줄이지 않고, 목록에는 기존 작은 그림(320px)을 쓴다.
+- 파일 자리는 `orders/<주문>/production/`이다. 아이폰 HEIC는 올릴 때 JPEG로 바꾼다(`jpeg_if_heic_inside`. 이름이 `.jpg`여도 내용을 보고 판단한다). 사진은 다른 사진과 같은 규칙으로 긴 변 1920px까지 줄여 저장한다(2026-12-28 사장님 지시, 앞서는 원본 그대로였다). 목록에는 기존 작은 그림(320px)을 쓴다.
 - 올리기와 지우기는 `OrderEvent`(`PRODUCTION_INSPECT_PHOTO_ADDED` · `_DELETED`)와 감사 기록에 남긴다.
 - 지운 사진은 화면에서 바로 사라지고 파일 주소로도 열리지 않는다. 파일은 다른 첨부와 같은 유예 기간이 지난 뒤 R2에서 지운다.
 
