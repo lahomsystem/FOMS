@@ -1,8 +1,8 @@
 {
   "shared": {
     "drawing-base-as-room-push": "fix/as-room-push-main.ts",
+    "drawing-base-compare": "compare/main.ts",
     "drawing-base-customer": "customer/main.ts",
-    "drawing-base-fix-picks": "fix/picks-main.ts",
     "drawing-base-fix-send": "fix/send-main.ts",
     "drawing-base-hotfix-factory-pick": "fix/hotfix-factory-pick-main.ts",
     "drawing-base-items": "items/main.ts",
@@ -13,6 +13,7 @@
     "drawing-base-request-drawer": "request_drawer/main.ts"
   },
   "styles": {
+    "drawing-base-compare.css": "css/transfer-compare.css",
     "drawing-base-hotfix-factory-pick.css": "css/hotfix-factory-pick.css",
     "drawing-base-sheet-factory.css": "css/sheet-factory.css",
     "drawing-base-workbench-as.css": "css/workbench-as.css",

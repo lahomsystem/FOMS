@@ -21,14 +21,16 @@ class SheetsToSend:
     stale_keys: list[str] = field(default_factory=list)
 
 
-def collect_sheets(order: Order, sheet_ids: list[str], manual_files: list[Any]) -> SheetsToSend | None:
+def collect_sheets(order: Order, sheet_ids: list[str], manual_files: list[Any], targets: Any = None) -> SheetsToSend | None:
     """고른 시트의 저장본을 앞에, 직접 올린 파일을 뒤에 놓는다. 빈 시트를 빼고 나서 보낼 것이 없으면 ``None``.
 
-    못 찾은 시트는 빈 시트로 치지 않는다.
+    못 찾은 시트는 빈 시트로 치지 않는다. ``targets`` 는 시트마다 고른 바꿀 도면 ``{시트: 도면 key 나 NEW}`` 다.
     """
     if not sheet_ids:
         return SheetsToSend(manual_files, sheet_ids)
-    sheets = [{'key': p['key'], 'filename': p['filename'], 'sheet_id': p['sheet_id'], 'sig': p['sig'] or ''}
+    chosen = targets if isinstance(targets, dict) else {}
+    sheets = [{'key': p['key'], 'filename': p['filename'], 'sheet_id': p['sheet_id'], 'sig': p['sig'] or '',
+               'replace_of': chosen.get(p['sheet_id'])}
               for p in materialize_pending_snapshot(order) if p['sheet_id'] in sheet_ids]
     blank = blank_sheet_ids(order.structured_data, [p['sheet_id'] for p in sheets])
     sheets = [p for p in sheets if p['sheet_id'] not in blank]

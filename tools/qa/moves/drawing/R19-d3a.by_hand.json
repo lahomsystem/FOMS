@@ -15,14 +15,6 @@
   "why": "짧은 꼴로 적었다. 그림만 모아 누른 것부터 여는 것도 같다",
   "test": "tests/frontend/drawing_detail/detail-look.test.ts::고르는 대로 바뀌고, 누르면 크게 열린다"
  },
- "templates/drawing/partials/workbench_detail_body.html#1:window.toggleDrawingTargetCard": {
-  "why": "고르고 푸는 일을 setChosen 으로 모았다",
-  "test": "tests/frontend/drawing_detail/detail-look.test.ts::바꿀 도면을 하나씩, 한꺼번에 고른다"
- },
- "templates/drawing/partials/workbench_detail_body.html#1:window.selectAllTargetCards": {
-  "why": "모두 고르기를 toggleAll 로 모았다. 다 골랐으면 푸는 것도 같다",
-  "test": "tests/frontend/drawing_detail/detail-look.test.ts::바꿀 도면을 하나씩, 한꺼번에 고른다"
- },
  "templates/drawing/partials/workbench_detail_body.html#1:window.toggleAllPendingCards": {
   "why": "고르고 단추 글을 바꾸는 일을 setPending 으로 모았다",
   "test": "tests/frontend/drawing_detail/detail-look.test.ts::전달 대기 도면은 창을 열 때마다 모두 골라진다"

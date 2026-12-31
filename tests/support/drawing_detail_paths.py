@@ -51,9 +51,6 @@ _FILES = {
         ("HANDOFF_SCRIPT", "foms/drawing-handoff", "drawing-detail-handoff"),
         ("AS_SCRIPT", "drawing/workbench-as", "drawing-detail-as"),
         ("ORDER_CHANGE_SCRIPT", "drawing/order-change-banner", "drawing-detail-order-change"),
-        ("FIX_PICKS_SCRIPT", "drawing/drawing-fix-picks", "drawing-base-fix-picks"),
-        ("TRANSFER_FIX_SCRIPT", "drawing/workbench-transfer-fix", "drawing-detail-transfer-fix"),
-        ("ITEM_LINK_SCRIPT", "drawing/drawing-item-link", "drawing-detail-item-link"),
         ("REMOVE_ONE_SCRIPT", "foms/drawing-remove-one", "drawing-base-items"),
         ("FACTORY_SCRIPT", "drawing/sheet-factory", "drawing-base-sheet-factory"),
         ("DETAIL_FACTORY_SCRIPT", "drawing/workbench-sheet-factory", "drawing-detail-sheet-factory"),
@@ -65,8 +62,12 @@ _FILES = {
         ("CANCEL_WARN_SCRIPT", "foms/drawing-cancel-warn-mobile", "drawing-detail-cancel-warn-mobile"),
         ("FINAL_PEN_SCRIPT", "drawing/foms-drawing-final-pen", "drawing-detail-final-pen"),
     )},
+    # 옛 화면도 새 묶음을 그대로 부른다.
+    **{name: (f"dist/{new}.js",) * 2 for name, new in (
+        ("COMPARE_SCRIPT", "drawing-base-compare"), ("TRANSFER_FIX_SCRIPT", "drawing-detail-transfer-fix"), ("ITEM_LINK_SCRIPT", "drawing-detail-item-link"),
+    )},
     "REMAKE_STYLE": (f"{_LINKS}/workbench-remake.css", "dist/drawing-base-workbench-remake.css"),
-    # 교체 대상 그림 모양을 적은 원본 파일. 저장소 맨 위에서 본 경로.
+    # 수정 요청 대상 그림 모양을 적은 원본 파일. 저장소 맨 위에서 본 경로.
     "ITEM_LINK_SOURCE": (f"static/{_LINKS}/drawing-item-link.css", "frontend/drawing_detail/css/item-link.css"),
     # 펜 최종 확인이 확대 · 기록 스크립트를 받는 자리. (파일, 그 안에 있어야 하는 글) 들.
     "PEN_ZOOM_LOAD": ((("templates/drawing/partials/workbench_final_pen.html", "data-js-zoom"),),

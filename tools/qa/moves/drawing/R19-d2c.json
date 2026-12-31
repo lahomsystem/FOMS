@@ -1,38 +1,5 @@
 {
  "moves": {
-  "frontend/drawing_detail/cards/transfer-fix-form.ts": {
-   "about": "도면 전달 창의 칸을 읽고 고친다.",
-   "from": [
-    "static/js/drawing/workbench-transfer-fix.js:modal as transferModal",
-    "static/js/drawing/workbench-transfer-fix.js:changedEl as changedLine",
-    "static/js/drawing/workbench-transfer-fix.js:cfg as config",
-    "static/js/drawing/workbench-transfer-fix.js:chosenFiles",
-    "static/js/drawing/workbench-transfer-fix.js:checkedValues",
-    "static/js/drawing/workbench-transfer-fix.js:pickWrap as inModal",
-    "static/js/drawing/workbench-transfer-fix.js:syncTargets as showTargets",
-    "static/js/drawing/workbench-transfer-fix.js:noteError as markNote"
-   ]
-  },
-  "frontend/drawing_detail/cards/transfer-fix.ts": {
-   "about": "생산으로 넘어간 주문의 도면을 고쳐 보내는 전달 창.",
-   "from": [
-    "static/js/drawing/workbench-transfer-fix.js:pickOrder",
-    "static/js/drawing/workbench-transfer-fix.js:timer",
-    "static/js/drawing/workbench-transfer-fix.js:sheetTaken",
-    "static/js/drawing/workbench-transfer-fix.js:active",
-    "static/js/drawing/workbench-transfer-fix.js:picks",
-    "static/js/drawing/workbench-transfer-fix.js:pickBox as currentPicks",
-    "static/js/drawing/workbench-transfer-fix.js:releaseSheet",
-    "static/js/drawing/workbench-transfer-fix.js:renderPicks",
-    "static/js/drawing/workbench-transfer-fix.js:sendPlan",
-    "static/js/drawing/workbench-transfer-fix.js:refresh",
-    "static/js/drawing/workbench-transfer-fix.js:check",
-    "static/js/drawing/workbench-transfer-fix.js:confirmSend",
-    "static/js/drawing/workbench-transfer-fix.js:picked",
-    "static/js/drawing/workbench-transfer-fix.js:attachPicks",
-    "static/js/drawing/workbench-transfer-fix.js:send as sendTransfer"
-   ]
-  },
   "frontend/drawing_detail/cards/fix.ts": {
    "about": "'공장 진행' 칸의 [수정 시작] · [수정 취소].",
    "from": [

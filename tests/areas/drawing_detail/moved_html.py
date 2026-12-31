@@ -14,11 +14,11 @@ _SAME_FILE = {
 }
 _SAME_SCRIPT = {
     "pen-final-ask": "drawing-base-pen-final",
-    "drawing-fix-send": "drawing-base-fix-send", "drawing-fix-picks": "drawing-base-fix-picks", "as-room-push": "drawing-base-as-room-push",
+    "drawing-fix-send": "drawing-base-fix-send", "as-room-push": "drawing-base-as-room-push",
     "hotfix-factory-pick": "drawing-base-hotfix-factory-pick", "sheet-factory": "drawing-base-sheet-factory",
     "drawing-customer-signal": "drawing-base-customer", "drawing-item-cancel": "drawing-base-items",
-    "workbench-request-drawer-dismiss": "drawing-base-request-drawer", "workbench-transfer-fix": "drawing-detail-transfer-fix",
-    "drawing-item-link": "drawing-detail-item-link", "order-change-banner": "drawing-detail-order-change",
+    "workbench-request-drawer-dismiss": "drawing-base-request-drawer",
+    "order-change-banner": "drawing-detail-order-change",
     "drawing-stray-files": "drawing-detail-stray-files", "workbench-as": "drawing-detail-as", "workbench-as-files": "drawing-detail-as-files",
     "workbench-sheet-factory": "drawing-detail-sheet-factory", "drawing-handoff": "drawing-detail-handoff",
     "drawing-cancel-warn-mobile": "drawing-detail-cancel-warn-mobile", "foms-drawing-final-pen": "drawing-detail-final-pen",
@@ -41,8 +41,8 @@ _BODY_SCRIPT = re.compile(r"<script[^>]*>\s*\(function \(\) \{\s*const _cfg = .*
 ACTS = {
     'onclick="openDrawingGatewayImageViewer(this.dataset.groupKey, Number(this.dataset.index))"': "open-picture",
     'onclick="openDetailAssignModal()"': "open-assign", 'onclick="toggleAllPendingCards()"': "toggle-all-pending",
-    'onchange="toggleTransferTargetCards()"': "choose-mode", 'onclick="toggleDrawingTargetCard(this)"': "toggle-target",
-    'onclick="selectAllTargetCards()"': "toggle-all-targets", 'onchange="handleTransferFilesChange(this)"': "choose-transfer-files",
+    'onchange="toggleTransferTargetCards()"': "choose-mode",
+    'onchange="handleTransferFilesChange(this)"': "choose-transfer-files",
     'onclick="toggleRevisionTargetCard(this)"': "toggle-revision-target", 'onclick="selectAllRevisionCards()"': "toggle-all-revision-targets",
     'onchange="handleRevisionFilesChange(this)"': "choose-revision-files",
 }
@@ -54,7 +54,6 @@ _LOOKS = (
     ('w-100"\nstyle="max-width: 18rem;">', 'w-100">'),
     ('<div class="erp-pro-card mb-3" style="overflow: visible;">\n<div class="card-body py-3" style="overflow: visible;">',
      '<div class="erp-pro-card mb-3 dw-order-head">\n<div class="card-body py-3">'),
-    (' id="dw-transfer-target-wrap" style="display: none;">', ' id="dw-transfer-target-wrap">'),
     ('mb-2"\nstyle="border-color: #adb5bd; cursor: pointer; transition: all 0.2s;" tabindex', 'mb-2 dw-dropzone" tabindex'),
     ('<div class="progress" style="height: 20px;">', '<div class="progress dw-progress">'),
     ('role="progressbar" style="width: 0%">', 'role="progressbar">'),

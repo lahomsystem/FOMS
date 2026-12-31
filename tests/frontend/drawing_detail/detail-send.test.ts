@@ -24,18 +24,14 @@ function payload(screen: DetailScreen): Record<string, unknown> {
   return JSON.parse(String(body ?? '{}')) as Record<string, unknown>;
 }
 
-async function pick(screen: DetailScreen, ...places: number[]): Promise<void> {
-  for (const at of places) await screen.press(`#dw-transfer-target-cards > div:nth-child(${at}) .drawing-target-card`);
-}
-
 /** 대기 도면 하나를 정해진 모드로 보내며 무엇을 묻는지 본다. */
 async function asked(given: Page, mode: string, ...places: number[]): Promise<string> {
   const said = await opened(async (screen) => {
     screen.agrees = false;
     await screen.mode(mode);
-    await pick(screen, ...places);
+    await screen.pick(...places);
     await screen.press(GO);
-    return [...screen.said(), screen.toast()];
+    return [...screen.said(), screen.toast(), document.querySelector('[data-dc-msg]')?.textContent];
   }, { pending: ['s1'], ...given });
   return String(said.find(Boolean));
 }
@@ -43,12 +39,15 @@ async function asked(given: Page, mode: string, ...places: number[]): Promise<st
 describe('보내기 전에 묻는 글', () => {
   it.each<[string, Page, string, number[], string]>([
     ['추가', {}, 'APPEND', [], '도면 1장을 전달합니다. 진행할까요?'],
-    ['고객 확인 전의 전체 교체', {}, 'REPLACE_ALL', [], '이전 도면 2장은 빠지고 새 도면 1장이 최신 도면으로 교체됩니다. 진행할까요?'],
-    ['그 밖의 전체 교체', { status: 'RETURNED' }, 'REPLACE_ALL', [], '기존 도면 2개를 전부 삭제하고 새 도면 1장으로 교체합니다. 진행할까요?'],
+    ['고객 확인 전의 전체 교체', {}, 'REPLACE_ALL', [1], '이전 도면 2장은 빠지고 새 도면 1장이 최신 도면으로 교체됩니다. 진행할까요?'],
+    ['그 밖의 전체 교체', { status: 'RETURNED' }, 'REPLACE_ALL', [1], '기존 도면 2개를 전부 삭제하고 새 도면 1장으로 교체합니다. 진행할까요?'],
     ['기존 유지', {}, 'KEEP', [], '지금 도면 2장을 그대로 최종 도면으로 올립니다. 진행할까요?'],
-    ['모두 교체', {}, 'REPLACE', [1, 2], '선택한 2개 도면을 새 도면 1장으로 교체합니다. 진행할까요?'],
-    ['고르지 않은 교체', {}, 'REPLACE', [], '교체 모드에서는 대상 도면을 선택해야 합니다.'],
-    ['도면이 없는 교체', { drawings: [] }, 'REPLACE', [], '선택한 0개 도면을 새 도면 1장으로 교체합니다. 진행할까요?'],
+    ['모두 교체', { pending: ['s1', 's2'] }, 'REPLACE', [1, 2], '1번 · 2번 도면을 새 도면으로 교체합니다. 진행할까요?'],
+    ['교체하면서 더하기', { pending: ['s1', 's2', 's3'] }, 'REPLACE', [2, 1, 3], '1번 · 2번 도면을 새 도면으로 교체하고 1장을 새로 더합니다. 진행할까요?'],
+    ['같은 시트로 저절로 교체', { drawings: [{ key: 'k/w', sheet_id: 's1' }] }, 'REPLACE', [], '1번 도면을 새 도면으로 교체합니다. 진행할까요?'],
+    ['고르지 않은 교체', {}, 'REPLACE', [], '아직 확인하지 않은 도면이 있습니다. 두 도면을 견줘 봐 주세요.'],
+    ['고르지 않은 전체 교체', {}, 'REPLACE_ALL', [], '아직 확인하지 않은 도면이 있습니다. 두 도면을 견줘 봐 주세요.'],
+    ['도면이 없는 교체', { drawings: [] }, 'REPLACE', [], '도면 1장을 새로 더합니다. 진행할까요?'],
     ['보낼 것이 없음', { pending: [] }, 'APPEND', [], '전달할 도면이 없습니다. 저장된 대기 도면을 선택하거나 파일을 추가해주세요.'],
     ['모드를 고르지 않음', {}, '', [], '전달 모드를 골라 주세요.'],
   ])('%s', async (_name, given, mode, places, text) => {
@@ -57,7 +56,7 @@ describe('보내기 전에 묻는 글', () => {
 
   it('바뀌지 않고 남는 도면을 알린다', async () => {
     const text = await asked({}, 'REPLACE', 2);
-    expect(text).toContain('2번 도면을 새 도면 1장으로 교체합니다.\n\n1번 도면(거실.png)은 바뀌지 않고');
+    expect(text).toContain('2번 도면을 새 도면으로 교체합니다.\n\n1번 도면(거실.png)은 바뀌지 않고');
   });
 
   it('남는 도면이 많으면 둘만 적고, 마법사 도면과 자리가 없는 도면은 세지 않는다', async () => {
@@ -93,33 +92,34 @@ describe('보내기', () => {
 
   it.each<[string, string, object]>([
     ['KEEP', 'TRANSFERRED', { mode: 'APPEND', keep_current: true, is_retransfer: false, pending_sheet_ids: null }],
-    ['REPLACE', 'TRANSFERRED', { mode: 'REPLACE', replace_target_keys: ['k/d1.png'], is_retransfer: true }],
-    ['REPLACE_ALL', 'TRANSFERRED', { mode: 'REPLACE_ALL', replace_target_keys: null, is_retransfer: true }],
+    ['REPLACE', 'TRANSFERRED', { mode: 'REPLACE', sheet_targets: { s1: 'k/d1.png' }, is_retransfer: true }],
+    ['REPLACE_ALL', 'TRANSFERRED', { mode: 'REPLACE_ALL', sheet_targets: { s1: 'k/d1.png' }, is_retransfer: true }],
     ['APPEND', 'RETURNED', { mode: 'APPEND', is_retransfer: true }],
   ])('%s 로 보낸다(%s)', async (mode, status, body) => {
     const sent = await opened(async (screen) => {
       await screen.mode(mode);
-      if (mode === 'REPLACE') await pick(screen, 1);
+      if (mode.startsWith('REPLACE')) await screen.pick(1);
       screen.replies.push(json({ success: true }));
       await screen.press(GO);
       return payload(screen);
     }, { status, pending: ['s1'] });
     expect(sent).toMatchObject(body);
+    expect(sent).not.toHaveProperty('replace_target_keys');
   });
 
   it.each(['KEEP', 'REPLACE_ALL'])('파일과 바꿀 도면을 고른 뒤 %s 로 바꾸면 그 모드에 맞는 것만 보낸다', async (mode) => {
     const { body, uploads } = await opened(async (screen) => {
       await screen.choose('transfer', '새.png');
       await screen.mode('REPLACE');
-      await pick(screen, 1);
+      await screen.pick(1);
       await screen.mode(mode);
-      need<HTMLInputElement>(document, '#dw-transfer-target-cards input').checked = true;
+      if (mode !== 'KEEP') await screen.pick(2);
       screen.uploads.push(stored('새.png'));
       screen.replies.push(json({ success: true }));
       await screen.press(GO);
       return { body: payload(screen), uploads: screen.count('올린다') };
     });
-    expect(body.replace_target_keys).toBeNull();
+    expect(body.files).toEqual(mode === 'KEEP' ? [] : [expect.objectContaining({ key: 'k/새.png', replace_of: 'k/d2.pdf' })]);
     expect(uploads).toBe(mode === 'KEEP' ? 0 : 1);
   });
 
@@ -182,9 +182,8 @@ describe('제품 · 옵션 · 공장', () => {
     const body = await opened(async (screen) => {
       let [knows, review] = [false, { ok: false, error: '옵션을 확인해 주세요.' } as object];
       hung.FomsItemLink = {
-        render: () => false,
         check: () => { screen.log.push(['제품을 살핀다']); return knows; },
-        links: (created: object[], files: File[]) => ({ 'k/새.png': created.map(() => files[0]?.name) }),
+        links: () => ({ 'k/d1.png': ['붙박이장'] }),
       };
       hung.FomsPartnerOptionReview = { collect: () => review };
       await screen.choose('transfer', '새.png');
@@ -197,7 +196,7 @@ describe('제품 · 옵션 · 공장', () => {
       await screen.press(GO);
       return payload(screen);
     });
-    expect(body).toMatchObject({ item_links: { 'k/새.png': ['새.png'] }, partner_options: { 손잡이: '있음' } });
+    expect(body).toMatchObject({ item_links: { 'k/d1.png': ['붙박이장'] }, partner_options: { 손잡이: '있음' } });
     expect(body).not.toHaveProperty('sheet_factories');
   });
 
@@ -209,9 +208,7 @@ describe('제품 · 옵션 · 공장', () => {
       hung.FomsWorkbenchFix = {
         active: () => true,
         check: (note: string) => { screen.log.push(['살핀다', note]); return refused; },
-        picked: () => ['k/d2.pdf'],
         confirmSend: async (...args: string[]) => { screen.log.push(['창에서 묻는다', ...args]); return verdict; },
-        attachPicks: (created: object[], files: File[]) => created.map((each) => ({ ...each, 바꿀: files.length })),
         send: async (url: string, body: Record<string, unknown>) => { screen.log.push(['창이 보낸다', url, JSON.stringify(body)]); bodies.push(body); return answer; },
       };
       hung.FomsHotfixFactory = { collect: (modal: Element, created: object[], files: File[]) => { screen.log.push(['공장', modal.id, created, files.length]); return factories; } };
@@ -221,6 +218,8 @@ describe('제품 · 옵션 · 공장', () => {
       await screen.press(GO);
       await screen.choose('transfer', '새.png');
       await screen.press(GO);
+      await screen.pick(2);
+      await screen.press(GO);
       verdict = { ok: true, ack: { idents: ['sheet:s1'], orderMade: true } };
       screen.uploads.push(stored('새.png'), stored('새.png'));
       await screen.press(GO);
@@ -228,20 +227,9 @@ describe('제품 · 옵션 · 공장', () => {
       await screen.press(GO);
       return { bodies, said: (screen.log as unknown[][]).find(([what]) => what === '창에서 묻는다') };
     }, { isHotfix: true });
-    expect(bodies[1]).toMatchObject({ ack_worked: ['sheet:s1'], ack_order_made: true, sheet_factories: ['공장'], files: [{ key: 'k/새.png', 바꿀: 1 }] });
+    expect(bodies[1]).toMatchObject({ ack_worked: ['sheet:s1'], ack_order_made: true, sheet_factories: ['공장'], files: [{ key: 'k/새.png', replace_of: 'k/d2.pdf' }] });
     expect(bodies[0]).not.toHaveProperty('sheet_factories');
     expect(said?.[1]).toContain('1번 도면(거실.png)은 바뀌지 않고');
-  });
-
-  it.each(['none', ''])('바꿀 도면을 고르는 칸이 %s 이면', async (display) => {
-    const count = await opened(async (screen) => {
-      hung.FomsWorkbenchFix = { active: () => true, check: () => '', picked: () => [], confirmSend: async () => { screen.log.push(['창에서 묻는다']); return { ok: false }; } };
-      await screen.mode('REPLACE');
-      need(document, '#dw-transfer-target-wrap').style.display = display;
-      await screen.press(GO);
-      return screen.count('창에서 묻는다');
-    }, { pending: ['s1'] });
-    expect(count).toBe(display ? 1 : 0);
   });
 
   it('쉬는 창은 끼어들지 않는다', async () => {
@@ -256,7 +244,7 @@ describe('제품 · 옵션 · 공장', () => {
 
   it('진짜 창과 맞물려도 모드를 바꿀 때 보이는 칸이 같다', async () => {
     await opened(async (screen) => {
-      await screen.run('drawing/drawing-fix-send', 'drawing/drawing-fix-picks', 'drawing/workbench-transfer-fix');
+      await screen.run('drawing/drawing-fix-send', 'drawing/workbench-transfer-fix');
       screen.replies.push(planned({}), planned({}), planned({}), planned({}));
       await screen.fire('#dwTransferModal', 'show.bs.modal');
       await screen.later(400);
@@ -275,15 +263,27 @@ describe('도면 올리기', () => {
     const files = await opened(async (screen) => {
       await screen.choose('transfer', '가.png', '나.pdf', '다.png');
       screen.write('transfer', '메모');
-      screen.uploads.push(stored('가.png'), uploaded({ success: true, attachment: { storage_key: 'k/나' } }), uploaded({ success: true, attachment: {} }));
+      screen.uploads.push(uploaded({ success: true, attachment: { ...attachment('가.png'), filename: '가.png' } }),
+        uploaded({ success: true, attachment: { storage_key: 'k/나' } }), uploaded({ success: true, attachment: {} }));
       screen.replies.push(json({ success: true }));
       await screen.press(GO);
       return payload(screen).files;
     });
     expect(files).toEqual([
-      { key: 'k/가.png', filename: '서버 가.png', view_url: '/v/가.png', download_url: '/d/가.png' },
-      { key: 'k/나', filename: '나.pdf', view_url: '/api/files/view/k/나', download_url: '/api/files/download/k/나' },
+      { key: 'k/가.png', filename: '가.png', view_url: '/v/가.png', download_url: '/d/가.png', replace_of: 'NEW' },
+      { key: 'k/나', filename: '나.pdf', view_url: '/api/files/view/k/나', download_url: '/api/files/download/k/나', replace_of: 'NEW' },
     ]);
+  });
+
+  it('빠진 파일이 있어 짝을 알 수 없으면 보내지 않는다', async () => {
+    const { toast, count } = await opened(async (screen) => {
+      await screen.choose('transfer', '가.png', '나.png');
+      screen.uploads.push(stored('가.png'), uploaded({ success: true, attachment: {} }));
+      await screen.press(GO);
+      return { toast: screen.toast(), count: screen.sent().length };
+    });
+    expect(toast).toBe('올리지 못한 도면이 있습니다. 그 파일을 빼고 다시 올려 주세요.');
+    expect(count).toBe(0);
   });
 
   it.each<[string, Uploading, string]>([

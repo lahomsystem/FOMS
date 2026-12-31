@@ -5,7 +5,7 @@ import { startActs } from './acts';
 import { openAssign, saveAssign } from './assign';
 import { cancelTransfer } from './cancel-transfer';
 import {
-  followMode, startTransferModal, toggleAllPending, toggleAllRevisionTargets, toggleAllTargets, toggleRevisionTarget, toggleTarget,
+  followMode, startTransferModal, toggleAllPending, toggleAllRevisionTargets, toggleRevisionTarget,
 } from './choose-cards';
 import { startValueCopy } from './copy-value';
 import { startDropzone } from './dropzone';
@@ -61,8 +61,6 @@ function listenToActs(detail: Detail): void {
   startActs({
     'open-picture': openPicture,
     'open-assign': () => { void openAssign(detail); },
-    'toggle-target': toggleTarget,
-    'toggle-all-targets': toggleAllTargets,
     'toggle-all-pending': toggleAllPending,
     'toggle-revision-target': toggleRevisionTarget,
     'toggle-all-revision-targets': toggleAllRevisionTargets,

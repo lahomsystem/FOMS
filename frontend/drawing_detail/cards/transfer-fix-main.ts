@@ -4,9 +4,9 @@
  * 옛 스크립트가 남은 탭에서는 그것이 새 화면의 창도 맡으므로 여기서는 쉰다.
  */
 import { offer } from '../../shell/hub';
-import { active, attachPicks, check, confirmSend, picked, refresh, sendTransfer, startTransferFix } from './transfer-fix';
+import { active, check, confirmSend, sendTransfer, startTransferFix } from './transfer-fix';
 
 if (!('FomsWorkbenchFix' in window)) {
   startTransferFix();
-  offer('FomsWorkbenchFix', { active, check, confirmSend, attachPicks, picked, send: sendTransfer, refresh }, { forOldScripts: true });
+  offer('FomsWorkbenchFix', { active, check, confirmSend, send: sendTransfer }, { forOldScripts: true });
 }

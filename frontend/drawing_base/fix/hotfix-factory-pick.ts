@@ -103,7 +103,7 @@ export function renderFiles(): void {
   if (!box || !rows) return;
   const files = [...(q<HTMLInputElement>(document, '#dw-transfer-files')?.files ?? [])];
   const byKey = readJson<Factories>(attr(box, 'data-by-key')) ?? {};
-  const targets = ask<{ picked?: () => string[] }>('FomsWorkbenchFix')?.picked?.() ?? [];
+  const targets = ask<{ picked(): string[] }>('FomsTransferCompare')?.picked() ?? [];
   const seen = new Map<string, number>();
   const kept = new Set<string>();
   rows.textContent = '';
@@ -211,15 +211,12 @@ export function wizardSent(picks?: SheetPick[] | null): void {
   rows.setAttribute('data-by-sheet', JSON.stringify(bySheet));
 }
 
-/** 끌어 놓기 · 붙여넣기 · 지우기와 바꿀 도면 고르기가 모두 줄을 새로 그리므로, 누름이 아니라 새로 그린 것을 본다. */
+/** 끌어 놓기 · 붙여넣기 · 지우기가 모두 파일 줄을 새로 그리므로, 누름이 아니라 새로 그린 것을 본다. */
 function watchFiles(): void {
   const preview = document.getElementById('dw-transfer-preview');
   if (!preview || !filesBox() || watched.has(preview)) return;
   watched.add(preview);
-  const redraw = new MutationObserver(() => renderFiles());
-  redraw.observe(preview, { childList: true });
-  const targets = document.querySelector('#dwTransferModal [data-dfx-pick-rows]');
-  if (targets) redraw.observe(targets, { childList: true });
+  new MutationObserver(() => renderFiles()).observe(preview, { childList: true });
 }
 
 /** 마법사 창과 그 안의 바로 반영 칸이 모두 보이게 될 때마다 줄을 그린다. */
@@ -258,9 +255,8 @@ export function startFactoryPick(): void {
     bind();
     renderFiles();
   });
-  document.addEventListener('change', (event) => {
-    if (targetOf(event)?.id === 'dw-transfer-mode') window.setTimeout(renderFiles, 0);
-  });
+  // 비교 칸이 바꿀 도면을 정하면 그 도면의 공장이 기본값이 된다.
+  document.addEventListener('foms:transfer-compare', renderFiles);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind);
   else bind();
 }

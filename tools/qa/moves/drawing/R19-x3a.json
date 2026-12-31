@@ -8,20 +8,6 @@
     "static/js/drawing/as-room-push.js:send"
    ]
   },
-  "frontend/drawing_base/fix/picks.ts": {
-   "about": "파일로 올린 도면마다 바꿀 도면을 고르는 칸.",
-   "from": [
-    "static/js/drawing/drawing-fix-picks.js:NEW",
-    "static/js/drawing/drawing-fix-picks.js:fileKeys",
-    "static/js/drawing/drawing-fix-picks.js:create"
-   ]
-  },
-  "frontend/drawing_base/fix/picks-thumb.ts": {
-   "about": "바꿀 도면 고르기에 보이는 작은 그림.",
-   "from": [
-    "static/js/drawing/drawing-fix-picks.js:IMAGE"
-   ]
-  },
   "frontend/drawing_base/fix/send.ts": {
    "about": "보내기 미리 보기와 보내기 전 확인 창.",
    "from": [

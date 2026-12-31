@@ -9,7 +9,8 @@ from tools.qa.behave.tab import Run, Tab
 
 OPEN, WINDOW = '[data-bs-target="#dwTransferModal"]', "#dwTransferModal"
 MODE, NOTE, FILES, GO = "#dw-transfer-mode", "#dw-transfer-note", "#dw-transfer-files", "#btn-submit-transfer"
-TARGET, ALL = "#dw-transfer-target-cards .drawing-target-card", "#dw-transfer-target-wrap > button"
+#: 비교 칸에서 바꿀 도면을 고르는 작은 그림(끝은 "새로 더하기")과 어느 제품 것인지 고르는 단추.
+OLD, ITEM = f"{WINDOW} .dc-old", f'{WINDOW} [data-dc="item"]'
 YES, NO = "dialog.dfx-dialog .dfx-btn--go", "dialog.dfx-dialog .dfx-btn--cancel"
 
 
@@ -60,16 +61,17 @@ def send_more(tab: Tab) -> None:
 
 
 def send_replace(tab: Tab) -> None:
-    """바꿀 도면을 고르고, 모두 고르고, 하나만 남겨 바꿔 보낸다."""
+    """바꿀 도면을 이것저것 골라 보고, 화면 가득 견주고, 둘째 장을 바꿔 보낸다."""
     desk = _window(tab, 18)
     desk.pick(MODE, "REPLACE")
     desk.click(GO, name="아무것도 없이 전달하기", ms=1500)
-    desk.click(ALL, name="모두 고르기")
-    desk.click(ALL, name="모두 풀기")
-    desk.click(TARGET, 1, name="둘째 도면 고르기")
-    desk.click(TARGET, 0, name="첫 도면도 고르기")
-    desk.click(TARGET, 0, name="첫 도면 풀기")
-    desk.put(FILES, picture("swap.png", 6))
+    desk.put(FILES, picture("wrong.png", 4), picture("swap.png", 6))
+    desk.click("#dw-transfer-preview [data-file-index]", 0, name="잘못 올린 첫 파일 빼기")
+    desk.click(OLD, 0, name="첫 도면 고르기")
+    desk.click(OLD, 2, name="새로 더하기")
+    desk.click(OLD, 1, name="둘째 도면 고르기")
+    desk.click(f'{WINDOW} .dc-view', 0, name="화면 가득 견주기", ms=1200)
+    desk.key("Escape", name="화면 가득 닫기", ms=900)
     desk.write(NOTE, "둘째 장을 바꿉니다")
     desk.click(GO, name="바꿔 전달하기", ms=5000)
 
@@ -77,23 +79,25 @@ def send_replace(tab: Tab) -> None:
 def send_confirmed(tab: Tab) -> None:
     """고객이 확정한 도면을 바꿔 보낸다. 한 번 더 묻는 창이 뜬다."""
     desk = _window(tab, 21)
-    desk.click(TARGET, 0, name="첫 도면 고르기")
     desk.put(FILES, picture("after.png", 7))
+    desk.click(OLD, 0, name="첫 도면 고르기")
     desk.write(NOTE, "확정한 뒤에 바꿉니다")
     desk.click(GO, name="전달하기", ms=5000)
     _confirm_if_asked(desk)
 
 
 def send_factory(tab: Tab) -> None:
-    """공장에 들어간 주문. 무엇이 바뀌었는지와 파일마다 공장을 골라 보낸다."""
+    """공장에 들어간 주문. 바꿀 도면과 파일마다 공장을 골라 보낸다."""
     desk = _window(tab, 23)
     desk.pick(MODE, "REPLACE")
     desk.put(FILES, picture("factory.png", 8))
-    for nth, name in enumerate(("첫 도면이 바뀜", "둘째 도면이 바뀜")):
-        desk.click(f"{WINDOW} .dfx-chip", nth, name=name)
+    for nth, name in enumerate(("첫 도면과 바꿈", "둘째 도면과 바꿈")):
+        desk.click(OLD, nth, name=name)
     desk.click(f"{WINDOW} .dsf-sel__b", 1, name="다른 공장 고르기")
     desk.click(GO, name="글 없이 전달하기", ms=1800)
     desk.write(NOTE, "손잡이 자리를 바꿨습니다")
+    desk.click(GO, name="제품 없이 전달하기", ms=1800)
+    desk.click(ITEM, 1, name="둘째 제품 고르기")
     desk.click(GO, name="전달하기", ms=5000)
     _confirm_if_asked(desk)
 
@@ -104,8 +108,9 @@ def send_changed(tab: Tab) -> None:
     options = tab.page.locator(f"{MODE} option").evaluate_all("all => all.map(one => one.value).filter(Boolean)")
     for mode in options:
         desk.pick(MODE, mode)
-    for nth in range(min(3, tab.visible(f"{WINDOW} .dfx-chip").count())):
-        desk.click(f"{WINDOW} .dfx-chip", nth, name=f"바뀐 도면 {nth + 1}")
+    desk.put(FILES, picture("look.png", 9))
+    for nth in range(min(3, tab.visible(OLD).count())):
+        desk.click(OLD, nth, name=f"바꿀 도면 {nth + 1}")
     desk.click(f"{WINDOW} [data-bs-dismiss=modal].btn-secondary", name="취소")
 
 
@@ -223,7 +228,7 @@ def send_factory_marks(tab: Tab) -> None:
 
 
 def send_item_link(tab: Tab) -> None:
-    """제품마다 시공일이 다른 주문. 도면이 어느 제품 것인지 고르고 보낸다."""
+    """제품마다 시공일이 다른 주문. 올린 파일이 어느 제품 것인지 고르고 보낸다. 목록의 앞 두 줄은 대기 시트다."""
     desk = Desk(tab)
     desk.open(33)
     desk.edit_order(33, second_day="2027-01-05")
@@ -231,9 +236,9 @@ def send_item_link(tab: Tab) -> None:
     desk.click(OPEN, name="전달 창", ms=1200)
     desk.put(FILES, picture("left.png", 11), picture("right.png", 12))
     desk.click(GO, name="제품 없이 전달하기", ms=1500)
-    chips = f"{WINDOW} #dw-transfer-preview .dip-chip"
-    for nth, name in ((0, "첫 도면은 첫 제품"), (0, "다시 눌러 풀기"), (0, "첫 제품 다시"), (3, "둘째 도면은 둘째 제품")):
-        desk.click(chips, nth, name=name)
+    for row, nth, name in ((2, 0, "첫 파일은 첫 제품"), (2, 1, "둘째 제품으로 바꿈"), (2, 0, "첫 제품 다시"), (3, 1, "둘째 파일은 둘째 제품")):
+        desk.click(f"{WINDOW} .dc-list button", row, name=f"{row + 1}번 도면 보기")
+        desk.click(ITEM, nth, name=name)
     desk.write(NOTE, "제품마다 나눠 보냅니다")
     desk.click(GO, name="전달하기", ms=5000)
 

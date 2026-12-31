@@ -44,14 +44,14 @@ def is_manual_file(entry: Any) -> bool:
 
 
 def _split(new_files: list[dict[str, Any]], picks: Optional[dict[str, str]]) -> tuple[list, list]:
-    """``picks`` 가 있으면 바꿀 도면을 고른 직접 올린 파일을 떼어 낸다 — (지금 규칙으로 갈 파일, 고른 파일).
+    """``picks`` 가 있으면 자리를 고른 파일을 떼어 낸다 — (지금 규칙으로 갈 파일, 고른 파일).
 
     생산 · 시공 단계는 앞 검사가 직접 올린 파일마다 고름을 요구하므로 직접 올린 파일이 모두 떨어진다. 고객컨펌 단계 최종 도면
     올림은 고름이 없는 파일도 받는다(그 파일은 지금 규칙으로 간다).
     """
     if picks is None:
         return list(new_files), []
-    chosen = [f for f in new_files if is_manual_file(f) and _key(f) in picks]
+    chosen = [f for f in new_files if _key(f) in picks]
     return [f for f in new_files if not any(f is c for c in chosen)], chosen
 
 
@@ -102,19 +102,18 @@ def _pick_refused(plan: FilePlan) -> None:
 
 
 def _apply_picks(plan: FilePlan, picked: list[dict[str, Any]], picks: dict[str, str], old_keys: list[str]) -> None:
-    """고른 파일 — 고른 도면 자리에서 바꾸고 '새 도면'은 끝에 더한다(전체 교체면 자리는 그대로 두고 짝만).
+    """고른 파일 — 고른 도면 자리에서 바꾸고 '새 도면'은 끝에 더한다(전체 교체면 이어받는 옛 도면의 번호 차례로 놓는다).
 
-    한 도면은 한 번만 바뀐다: 두 파일이 같은 도면을 고르거나, 이번 시트 새 판이 이미 바꾼(짝지은) 도면 · 빠지는 도면을 고르면
-    400 ``PICK_TARGET``(화면은 그 도면 단추를 끈다).
+    지금 없는 도면을 골랐거나 한 도면이 두 번 바뀌면(두 파일이 같은 도면을 고름 · 이번 시트 새 판이 이미 바꾼 도면을 고름) 400 ``PICK_TARGET``(화면은 그 도면 단추를 끈다).
     """
     targets = [picks.get(_key(nf)) for nf in picked if picks.get(_key(nf)) != NEW_TARGET]
-    if len(set(targets)) != len(targets) or set(targets) & set(plan.pairs.values()):
+    if len(set(targets)) != len(targets) or set(targets) & set(plan.pairs.values()) or not set(targets) <= set(old_keys):
         _pick_refused(plan)
         return
     if plan.mode == "REPLACE_ALL":
-        for nf in picked:
-            if picks.get(_key(nf)) in old_keys:
-                plan.pairs[_key(nf)] = picks[_key(nf)]
+        plan.pairs.update({_key(nf): picks[_key(nf)] for nf in picked if picks[_key(nf)] != NEW_TARGET})
+        order = {new: old_keys.index(old) for new, old in plan.pairs.items()}
+        plan.updated_files.sort(key=lambda f: order.get(_key(f), len(old_keys)))
         return
     added = []
     for nf in picked:
@@ -130,16 +129,17 @@ def _apply_picks(plan: FilePlan, picked: list[dict[str, Any]], picks: dict[str, 
         plan.pairs[_key(nf)] = target
         plan.replaced_numbers.append(old_keys.index(target) + 1)
     plan.updated_files += added
+    plan.replace_target_keys = [old_keys[number - 1] for number in sorted(set(plan.replaced_numbers))]
 
 
-def _place(plan: FilePlan, old_files: list, new_files: list, rest_new: list, sd: Any) -> None:
+def _place(plan: FilePlan, old_files: list, new_files: list, rest_new: list, sd: Any, kept: set[str]) -> None:
     """새 파일을 놓는다. 모두 바꾸기가 아니면 같은 시트의 옛 판부터 그 자리에서 바꾸고, 남은 파일만 자리를 따로 정한다."""
     if plan.mode == "REPLACE_ALL":
         plan.replaced_numbers = list(range(1, len(old_files) + 1))
         plan.updated_files = list(new_files)
         _pair_same_sheets(plan, old_files, new_files)
         return
-    base, rest, plan.sheet_replaced_numbers = replace_same_sheet_files(old_files, rest_new, sd)
+    base, rest, plan.sheet_replaced_numbers = replace_same_sheet_files(old_files, rest_new, sd, kept)
     plan.replaced_numbers.extend(plan.sheet_replaced_numbers)
     _pair_same_sheets(plan, old_files, rest_new)
     _place_rest(plan, base, rest)
@@ -159,7 +159,7 @@ def plan_transfer_files(old_files: list, new_files: list, sd: Any, *, drawing_st
         mode: 부른 쪽 방식(빈 글 · APPEND · REPLACE · REPLACE_ALL).
         replace_target_keys: 교체 대상으로 고른 옛 key(``replace_target_key`` 를 합친 것).
         is_retransfer: 부른 쪽이 수정본이라고 했는지.
-        picks: 생산 · 시공 단계의 파일 도면 고르기(새 key → 옛 key 또는 :data:`NEW_TARGET`, 검사를 마친 것). None 이면 지금 규칙만.
+        picks: 사람이 고른 자리(새 key → 옛 key 또는 :data:`NEW_TARGET`, ``manual_picks`` 를 거친 것). 고르지 않은 파일은 지금 규칙으로 간다.
 
     Returns:
         :class:`FilePlan`. ``error`` 가 있으면 부른 쪽이 400 으로 답한다.
@@ -184,7 +184,7 @@ def plan_transfer_files(old_files: list, new_files: list, sd: Any, *, drawing_st
         plan.error = NO_FILE_MESSAGE
     if plan.error or not new_files:
         return plan
-    _place(plan, old_files, new_files, rest_new, sd)
+    _place(plan, old_files, new_files, rest_new, sd, set((picks or {}).values()))
     if picked and not plan.error:
         _apply_picks(plan, picked, picks or {}, [_key(f) for f in old_files])
     plan.replaced_numbers = sorted(set(plan.replaced_numbers))

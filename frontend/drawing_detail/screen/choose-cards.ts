@@ -2,8 +2,6 @@
 import { all, byId } from './page';
 import { previewCard, previewFirstCard } from './revision-preview';
 
-const TARGET_CARDS = '#dw-transfer-target-cards .drawing-target-card';
-const TARGET_BOX = '.drawing-target-checkbox';
 const REVISION_CARDS = '#dw-revision-target-cards .drawing-target-card';
 const REVISION_BOX = '.revision-target-checkbox';
 const PENDING = '#dw-transfer-pending-cards .dw-pending-checkbox';
@@ -20,14 +18,6 @@ const isChosen = (card: Element, boxSelector: string): boolean => Boolean(card.q
 function toggleAll(cards: Element[], boxSelector: string): void {
   const isAllChosen = cards.every((card) => isChosen(card, boxSelector));
   cards.forEach((card) => setChosen(card, boxSelector, !isAllChosen));
-}
-
-export function toggleTarget(card: Element): void {
-  setChosen(card, TARGET_BOX, !isChosen(card, TARGET_BOX));
-}
-
-export function toggleAllTargets(): void {
-  toggleAll(all(TARGET_CARDS), TARGET_BOX);
 }
 
 export function toggleRevisionTarget(card: HTMLElement): void {
@@ -53,20 +43,10 @@ export function toggleAllPending(): void {
   setPending(() => isAnyLeft);
 }
 
-/** 전달 모드에 맞춰 창의 칸을 보이거나 감춘다. */
+/** 전달 모드에 맞춰 창의 칸을 보이거나 감춘다. '기존 유지' 는 새로 보내는 도면이 없다. */
 export function followMode(): void {
   const mode = byId<HTMLSelectElement>('dw-transfer-mode')?.value;
-  const wrap = byId('dw-transfer-target-wrap');
   all('#dwTransferModal [data-dw-keep-hide]').forEach((part) => { part.hidden = mode === 'KEEP'; });
-  if (wrap) wrap.style.display = mode === 'REPLACE' ? 'block' : 'none';
-  const cards = all(TARGET_CARDS);
-  if (mode !== 'REPLACE') {
-    cards.forEach((card) => setChosen(card, TARGET_BOX, false));
-    return;
-  }
-  // 도면이 한 장뿐이면 바꿀 것도 그 한 장이라 미리 골라 둔다.
-  const [only] = cards;
-  if (only && cards.length === 1 && !isChosen(only, TARGET_BOX)) setChosen(only, TARGET_BOX, true);
 }
 
 /**

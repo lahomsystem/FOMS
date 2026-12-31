@@ -175,11 +175,11 @@ def test_pc_gallery_and_chips_small_viewer_original(client, monkeypatch):
 
 
 def test_pc_modal_target_cards_keep_original_but_lazy(client, monkeypatch):
-    """전달 · 수정 창 대상 카드(폭 약 340px)는 320 으로 모자라 원본 — 닫힌 창이라 lazy 로 열 때만 받는다."""
+    """수정 창 대상 카드(폭 약 340px)는 320 으로 모자라 원본 — 닫힌 창이라 lazy 로 열 때만 받는다."""
     drafter = _user("wb_thumb_modal")
     oid, keys = _seed_order(drafter["id"])
     soup = _page(client, monkeypatch, drafter, oid, phone=False)
-    for wrap_id in ("dw-transfer-target-cards", "dw-revision-target-cards"):
+    for wrap_id in ("dw-revision-target-cards",):
         imgs = soup.select(f"#{wrap_id} .drawing-target-preview img")
         assert imgs, wrap_id
         for img in imgs:

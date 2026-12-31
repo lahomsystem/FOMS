@@ -18,8 +18,6 @@
   "frontend/drawing_detail/screen/choose-cards.ts": {
    "about": "전달 창과 수정 요청 창에서 도면을 고른다.",
    "from": [
-    "templates/drawing/partials/workbench_detail_body.html#1:window.toggleDrawingTargetCard as toggleTarget",
-    "templates/drawing/partials/workbench_detail_body.html#1:window.selectAllTargetCards as toggleAllTargets",
     "templates/drawing/partials/workbench_detail_body.html#1:window.toggleAllPendingCards as toggleAllPending",
     "templates/drawing/partials/workbench_detail_body.html#1:window.toggleRevisionTargetCard as toggleRevisionTarget",
     "templates/drawing/partials/workbench_detail_body.html#1:window.selectAllRevisionCards as toggleAllRevisionTargets",

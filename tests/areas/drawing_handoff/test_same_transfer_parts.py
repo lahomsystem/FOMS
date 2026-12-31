@@ -175,9 +175,11 @@ def _planned(module: Any, args: list[Any], options: dict[str, Any]) -> tuple[Any
     return plan, json.dumps([asdict(plan), args, options], ensure_ascii=False)
 
 
-def _old_mode(plan: Any, old_count: int) -> str:
+def _old_mode(plan: Any, old_count: int, picked: bool) -> str:
     """옛 함수 한가운데 있던 셈. 따로 부를 수 없어 그대로 옮겨 적었다."""
     mode, targets, sheets_changed = plan.mode, plan.replace_target_keys, plan.sheet_replaced_numbers
+    if picked and mode != "REPLACE_ALL":
+        return "REPLACE" if plan.replaced_numbers else "APPEND"
     appending = (mode or "APPEND").upper() == "APPEND"
     if (plan.is_retransfer and not plan.other_sheet_only and not targets and appending and old_count <= 1) or (
             sheets_changed and appending):
@@ -194,7 +196,8 @@ def test_places_of_random_transfers() -> None:
         assert got == _planned(old_plan, *case)[1], case
         errors.add(plan.error)
         for count in (len(case[0][0]), pick.randint(0, 2)):
-            assert new.shown_mode(plan, count) == _old_mode(plan, count), (plan, count)
+            for picked in (False, True):
+                assert new.shown_mode(plan, count, picked=picked) == _old_mode(plan, count, picked), (plan, count, picked)
     assert len(errors) == 6  # 거절 다섯 가지와 거절 없음이 모두 나왔다
 
 

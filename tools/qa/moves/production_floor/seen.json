@@ -55,7 +55,7 @@
   "foms/services/production/defect_board_read.py": ["242e707a728daad6", "08d72bf90467f68c"],
   "foms/services/production/defect_write.py": ["c7b54531269b3581", "9fb09916642f1512"],
   "foms/services/production/drawing_arrival.py": ["8072f9f58cd995c0", "0afd849b6d4ce9a1"],
-  "foms/services/production/drawing_item_link.py": ["5fbd95df1d951353", "79bd0a42eb828099"],
+  "foms/services/production/drawing_item_link.py": ["8e07d188b78e4742", "c053a7563de4dc5a"],
   "foms/services/production/drawing_note_write.py": ["8b216e37a9ab72df", "2f7494df95af61e5"],
   "foms/services/production/drawing_notes_read.py": ["8eda8f2ee9b68d58", "7e33e4d869c46b8b"],
   "foms/services/production/factory_chip.py": ["42c7012353d23693", "479a7e934db26c07"],

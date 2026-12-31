@@ -5,40 +5,21 @@ import { json } from '../support/server';
 import { calm, hung } from './document';
 import { sameDetail, TWO, typed } from './detail-screen';
 
-const ONE = TWO.slice(0, 1);
-const target = (at: number): string => `#dw-transfer-target-cards > div:nth-child(${at}) .drawing-target-card`;
 const revision = (at: number): string => `#dw-revision-target-cards > div:nth-child(${at}) .drawing-target-card`;
 
 describe('도면 카드', () => {
-  it('바꿀 도면을 하나씩, 한꺼번에 고른다', async () => {
-    const chosen = await sameDetail(async (screen) => {
-      await screen.open();
-      await screen.mode('REPLACE');
-      await screen.press(target(1));
-      await screen.press('#dw-transfer-target-wrap > button');
-      const all = document.querySelectorAll('#dw-transfer-target-cards .selected').length;
-      await screen.press('#dw-transfer-target-wrap > button');
-      await screen.press(`${target(2)} .fw-bold`);
-      await screen.press(target(2));
-      await screen.press(target(2));
-      await screen.mode('APPEND');
-      return all;
-    });
-    expect(chosen).toBe(2);
-  });
-
-  it('한 장뿐이면 미리 고르고, 기존 유지면 파일 칸을 감춘다', async () => {
+  it('기존 유지면 파일 칸과 비교 칸을 감춘다', async () => {
     const seen = await sameDetail(async (screen) => {
-      await screen.open({ drawings: ONE });
-      await screen.mode('REPLACE');
-      const chosen = document.querySelectorAll('#dw-transfer-target-cards input:checked').length;
-      await screen.mode('REPLACE');
+      await screen.open();
+      await screen.choose('transfer', '새.png');
+      const hidden = (): boolean[] => [need(document, '#dw-transfer-files').closest('[hidden]') !== null, need(document, '[data-dc-root]').hidden === true];
+      const before = hidden();
       await screen.mode('KEEP');
-      const hidden = document.querySelectorAll('#dwTransferModal [data-dw-keep-hide][hidden]').length;
+      const kept = hidden();
       await screen.mode('REPLACE_ALL');
-      return { chosen, isHidden: hidden > 0 };
+      return [before, kept, hidden()];
     });
-    expect(seen).toEqual({ chosen: 1, isHidden: true });
+    expect(seen).toEqual([[false, false], [true, true], [false, false]]);
   });
 
   it('전달 대기 도면은 창을 열 때마다 모두 골라진다', async () => {
@@ -101,21 +82,6 @@ describe('고른 파일', () => {
       return [before, screen.toast()];
     });
     expect(toast).toEqual(['', '참고 파일은 20개까지 올릴 수 있습니다. 지금 21개를 골랐습니다.']);
-  });
-
-  it('제품을 묻는 스크립트가 그리면 목록을 그리지 않는다', async () => {
-    const shown = await sameDetail(async (screen) => {
-      let draws = true;
-      hung.FomsItemLink = { render: (...args: unknown[]) => { screen.log.push(['제품 줄을 그린다', ...args]); return draws; } };
-      await screen.open();
-      await screen.choose('transfer', '새.png');
-      const count = document.querySelectorAll('#dw-transfer-preview [data-file-index]').length;
-      draws = false;
-      await screen.choose('transfer', '새.png');
-      await screen.choose('revision', '참고.png');
-      return count;
-    });
-    expect(shown).toBe(0);
   });
 
   it('다른 스크립트가 이름으로 불러 뺀다', async () => {

@@ -1,0 +1,418 @@
+/* 도면 전달 창에서 지금 도면과 새 도면을 크게 견주는 칸과 화면 가득 견줘 보기.
+   글자 크기에 --foms-fs 를 곱해, PC 의 80% 배율에서도 글자가 작아지지 않게 한다. */
+@import './transfer-compare-zoom.css';
+
+.dc-dialog {
+    max-width: 1140px;
+}
+
+.dc-dialog .modal-body {
+    padding: 18px 20px;
+    word-break: keep-all;
+}
+
+/* 전달 대기 도면도 자르지 않고 전체를 보인다. */
+.dc-dialog .dw-pending-card-preview img {
+    height: auto;
+    aspect-ratio: 1280 / 900;
+    object-fit: contain;
+}
+
+.dc-mode {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+.dc-mode label {
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.dc-mode select {
+    max-width: 300px;
+    font-size: calc(16px * var(--foms-fs, 1));
+}
+
+[data-dc-root] {
+    margin-bottom: 16px;
+}
+
+.dc-work {
+    display: grid;
+    gap: 16px;
+}
+
+.dc-work.has-list {
+    grid-template-columns: 212px minmax(0, 1fr);
+}
+
+/* 이번에 보내는 도면 목록 */
+.dc-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.dc-list button {
+    padding: 9px 11px;
+    border: 1px solid #c5d0dc;
+    border-radius: 8px;
+    background: #fff;
+    color: #24303d;
+    font-size: calc(14px * var(--foms-fs, 1));
+    line-height: 1.45;
+    text-align: left;
+}
+
+.dc-list button.on {
+    padding: 8px 10px;
+    border: 2px solid #1f6feb;
+    background: #f3f8ff;
+}
+
+.dc-list b {
+    display: block;
+    font-size: calc(15px * var(--foms-fs, 1));
+    overflow-wrap: anywhere;
+}
+
+.dc-tag {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-size: calc(13px * var(--foms-fs, 1));
+    font-weight: 700;
+}
+
+.dc-tag.todo,
+.dc-tag.old {
+    background: #fff1dc;
+    color: #8a4b00;
+}
+
+.dc-tag.ok,
+.dc-tag.stay {
+    background: #d2f8ea;
+    color: #027a51;
+}
+
+.dc-tag.new {
+    background: #dfeaff;
+    color: #0b4fbf;
+}
+
+.dc-tag.out {
+    background: #fdecec;
+    color: #a1262b;
+}
+
+/* 나란히 놓은 두 도면 */
+.dc-pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.dc-pic {
+    min-width: 0;
+    margin: 0;
+}
+
+.dc-pic figcaption {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 32px;
+    margin-bottom: 6px;
+    font-size: calc(16px * var(--foms-fs, 1));
+    font-weight: 700;
+}
+
+.dc-pic figcaption .dc-tag {
+    flex: none;
+}
+
+.dc-pic figcaption span:last-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.dc-view {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1280 / 900;
+    padding: 0;
+    overflow: hidden;
+    border: 2px solid #d9a04a;
+    border-radius: 8px;
+    background: #fff;
+    cursor: zoom-in;
+}
+
+.dc-pic.is-new .dc-view {
+    border-color: #5b93ee;
+}
+
+.dc-view img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.dc-view.is-empty,
+.dc-view.is-file {
+    display: grid;
+    place-items: center;
+    padding: 20px;
+    font-size: calc(17px * var(--foms-fs, 1));
+    font-weight: 700;
+    text-align: center;
+    cursor: default;
+}
+
+.dc-view.is-empty {
+    border-style: dashed;
+    background: #fffaf2;
+    color: #8a4b00;
+}
+
+.dc-view.is-file {
+    place-content: center;
+    gap: 14px;
+    overflow-wrap: anywhere;
+}
+
+/* 두 도면 아래: 크게 보기 · 제품 · [맞아요] */
+.dc-under {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 16px;
+    margin: 12px 0;
+}
+
+.dc-under .btn {
+    min-height: calc(42px / var(--foms-ui-zoom, 1));
+    font-size: calc(15px * var(--foms-fs, 1));
+    font-weight: 600;
+}
+
+/* 단추의 테두리는 바탕 모양이 늘 지우므로 안쪽 그림자로 그린다. */
+.dc-under .btn-outline-primary {
+    background: #fff;
+    box-shadow: inset 0 0 0 1px #1f6feb;
+}
+
+.dc-item {
+    color: #0b6b3a;
+    font-size: calc(15px * var(--foms-fs, 1));
+    font-weight: 600;
+}
+
+.dc-item.ask {
+    color: #7a4b00;
+}
+
+.dc-h {
+    margin: 0 0 8px;
+    font-size: calc(15px * var(--foms-fs, 1));
+    font-weight: 700;
+}
+
+/* 바꿀 도면 고르기 */
+.dc-olds {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+    gap: 10px;
+}
+
+.dc-old {
+    padding: 6px;
+    border: 1px solid #b8c4d2;
+    border-radius: 8px;
+    background: #fff;
+    color: #24303d;
+    font-size: calc(14px * var(--foms-fs, 1));
+    font-weight: 600;
+    line-height: 1.4;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+.dc-old img,
+.dc-old .dc-file {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1280 / 900;
+    margin-bottom: 4px;
+    object-fit: contain;
+}
+
+.dc-old .dc-file,
+.dc-after .dc-file {
+    display: grid;
+    place-items: center;
+    color: #5f6b7a;
+    font-size: calc(32px * var(--foms-fs, 1));
+}
+
+.dc-old.on {
+    padding: 5px;
+    border: 2px solid #1f6feb;
+    background: #e7f0ff;
+    color: #0b4fbf;
+}
+
+.dc-old:disabled {
+    border-style: dashed;
+    color: #5f6b7a;
+}
+
+.dc-old:disabled img {
+    opacity: 0.45;
+}
+
+.dc-old small {
+    display: block;
+    font-size: calc(13px * var(--foms-fs, 1));
+    font-weight: 600;
+}
+
+.dc-old.plus {
+    min-height: 130px;
+    font-size: calc(15px * var(--foms-fs, 1));
+}
+
+/* 보낸 뒤의 도면 */
+.dc-after {
+    margin-top: 18px;
+    padding-top: 14px;
+    border-top: 1px solid #dee5ec;
+}
+
+.dc-after ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.dc-after li {
+    min-width: 0;
+    font-size: calc(14px * var(--foms-fs, 1));
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.dc-after img {
+    display: block;
+}
+
+.dc-after img,
+.dc-after .dc-file {
+    width: 100%;
+    aspect-ratio: 1280 / 900;
+    margin-bottom: 6px;
+    border: 1px solid #d5dde6;
+    border-radius: 6px;
+    background: #fff;
+    object-fit: contain;
+}
+
+.dc-after li.out img,
+.dc-after li.out .dc-file {
+    border: 3px solid #e5484d;
+}
+
+.dc-gone {
+    margin-bottom: 12px;
+    padding: 10px 14px;
+    border: 1px solid #e5484d;
+    border-radius: 8px;
+    background: #fdecec;
+    color: #8f1d22;
+    font-size: calc(16px * var(--foms-fs, 1));
+    font-weight: 700;
+}
+
+.dc-warn {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+    margin-bottom: 12px;
+    padding: 10px 14px;
+    border: 1px solid #e0a040;
+    border-radius: 8px;
+    background: #fff6e5;
+    color: #6b3f00;
+    font-size: calc(15px * var(--foms-fs, 1));
+    font-weight: 600;
+}
+
+.dc-msg {
+    margin-right: auto;
+    color: #a1262b;
+    font-size: calc(15px * var(--foms-fs, 1));
+    font-weight: 600;
+}
+
+.dc-dialog button:focus-visible,
+.dc-dialog select:focus-visible {
+    outline: 3px solid #1f6feb;
+    outline-offset: 2px;
+}
+
+@media (max-width: 760px) {
+    .dc-dialog .modal-body {
+        padding: 14px 12px;
+    }
+
+    .dc-work.has-list {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .dc-list {
+        flex-direction: row;
+        padding-bottom: 4px;
+        overflow-x: auto;
+    }
+
+    .dc-list button {
+        flex: 0 0 168px;
+    }
+
+    .dc-pair {
+        grid-template-columns: 1fr;
+    }
+
+    .dc-under .btn {
+        flex: 1 1 100%;
+    }
+
+    .dc-olds,
+    .dc-after ul {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .dc-dialog .modal-footer {
+        position: sticky;
+        bottom: 0;
+        background: #fff;
+    }
+
+    .dc-msg {
+        flex: 1 1 100%;
+    }
+
+    .dc-dialog .modal-footer .btn {
+        flex: 1;
+        min-height: 46px;
+    }
+}

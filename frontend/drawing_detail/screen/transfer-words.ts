@@ -11,14 +11,15 @@ interface Chosen {
   mode: Mode;
   /** 새로 보내는 도면의 수. */
   added: number;
-  /** 바꾸려고 고른 지금 도면의 key. */
+  /** 새 도면이 들어와 바뀌는 지금 도면의 key. */
   targets: string[];
 }
 
 function replaceText({ added, targets }: Chosen, drawings: Drawing[]): string {
-  if (targets.length !== 1) return `선택한 ${targets.length}개 도면을 새 도면 ${added}장으로 교체합니다. 진행할까요?`;
-  const number = drawings.findIndex(({ key }) => key === targets[0]) + 1;
-  return `${number}번 도면을 새 도면 ${added}장으로 교체합니다. 진행할까요?`;
+  const numbers = drawings.flatMap(({ key }, index) => (key && targets.includes(key) ? [`${index + 1}번`] : []));
+  const more = added - targets.length;
+  if (!numbers.length) return `도면 ${added}장을 새로 더합니다. 진행할까요?`;
+  return `${numbers.join(' · ')} 도면을 새 도면으로 교체${more > 0 ? `하고 ${more}장을 새로 더` : ''}합니다. 진행할까요?`;
 }
 
 export function confirmText(chosen: Chosen, drawings: Drawing[], drawingStatus: string): string {

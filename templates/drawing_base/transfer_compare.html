@@ -1,0 +1,6 @@
+{#- 도면 전달 창의 비교 칸. 옛 화면과 새 화면이 함께 쓴다. 움직임은 frontend/drawing_base/compare/ 에 있다. 견줄 도면도 물을 제품도 없으면 그리지 않는다. -#}
+<link rel="stylesheet" href="{{ asset_url('dist/drawing-base-compare.css') }}">
+{% if drawing_files or item_link or drawing_hotfix_stage %}
+<script type="module" src="{{ asset_url('dist/drawing-base-compare.js') }}"></script>
+<div data-dc-root hidden></div>
+{% endif %}

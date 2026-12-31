@@ -17,6 +17,8 @@ const MOST_ASKS = 3;
 /** 이번에 보내려는 것. */
 export interface SendPlan {
   sheets?: string[];
+  /** 바꿀 도면을 직접 고른 시트. `시트 id:도면 key` 나 `시트 id:NEW` 다. */
+  sheetPicks?: string[];
   picks?: string[];
   targets?: string[];
   mode?: string;
@@ -36,6 +38,8 @@ export interface Warning {
 
 /** 서버가 미리 셈한 결과. */
 interface Preview {
+  /** 지금 도면의 번호로 적은, 이번에 바뀌고 빠지는 도면. */
+  changed?: { removed?: number[] } | null;
   changed_line?: string;
   warnings?: Warning[];
   error?: string | null;
@@ -69,9 +73,9 @@ interface PostAnswer {
 }
 
 /** 미리 보기 주소의 물음표 뒷부분. 보낼 것이 없어도 미리 보기를 받도록 빈 `sheet` 를 넣는다. */
-function query({ sheets, picks, targets, mode, retransfer }: SendPlan): string {
+function query({ sheets, sheetPicks, picks, targets, mode, retransfer }: SendPlan): string {
   const listed = (name: string, values?: string[] | null): string[] => (values || []).map((value) => `${name}=${encodeURIComponent(value || '')}`);
-  const parts = [...listed('sheet', sheets), ...listed('pick', picks), ...listed('target', targets)];
+  const parts = [...listed('sheet', sheets), ...listed('sheetpick', sheetPicks), ...listed('pick', picks), ...listed('target', targets)];
   if (mode) parts.push(`mode=${encodeURIComponent(mode)}`);
   if (retransfer) parts.push('retransfer=1');
   if (!sheets?.length && !picks?.length) parts.push('sheet=');

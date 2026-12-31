@@ -9,17 +9,17 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from foms.areas.drawing_base.service.confirm_cleanup import resolve_final_drawing_files
 from foms.areas.drawing_base.service.confirm_drawing_gate import effective_drawing_status
+from foms.areas.drawing_base.service.final_drawing_gate import is_final_upload
 from foms.areas.drawing_base.service.transfer import is_drawing_hotfix_stage
 from foms.areas.drawing_fix.queries.orders import read_active_order
 from foms.areas.drawing_fix.queries.transfer import load_marks
 from foms.areas.drawing_fix.service.progress import drawings_progress, order_made_warning, worked_warnings
-from foms.areas.drawing_fix.service.read import needs_targets, preview_files
-from foms.areas.drawing_fix.service.transfer import STAGE_CONSTRUCTION, STAGE_PRODUCTION
+from foms.areas.drawing_fix.service.read import preview_files
+from foms.areas.drawing_fix.service.transfer import STAGE_CONSTRUCTION, STAGE_PRODUCTION, manual_picks
 from foms.areas.drawing_handoff.service.transfer_plan import (
     changed_line,
     changed_numbers,
     changed_old_entries,
-    is_manual_file,
     plan_transfer_files,
 )
 from foms.core.db import get_db
@@ -41,16 +41,16 @@ def _arg_list(name: str) -> list[str]:
 
 def _plan(order: Order, sd: dict[str, Any], marks: list[Any], hotfix: bool) -> dict[str, Any]:
     """보내기 미리 보기 — 전달 API 와 같은 자리 계산 · 같은 경고."""
-    new_files, picks = preview_files(order, sd, _arg_list("sheet"), _arg_list("pick"))
+    new_files, picks = preview_files(order, sd, _arg_list("sheet"), _arg_list("pick"), _arg_list("sheetpick"))
     old_files = list(sd.get("drawing_current_files") or [])
+    status = effective_drawing_status(sd, default="PENDING")
+    final_upload = is_final_upload(order, sd, drawing_status=status, hotfix=hotfix)
     plan = plan_transfer_files(
-        old_files, new_files, sd, drawing_status=effective_drawing_status(sd, default="PENDING"), hotfix=hotfix,
+        old_files, new_files, sd, drawing_status=status, hotfix=hotfix or final_upload,
         mode=str(request.args.get("mode") or ""), replace_target_keys=_arg_list("target"),
-        is_retransfer=request.args.get("retransfer") == "1", picks=picks if hotfix else None)
-    targets_needed = needs_targets(sd, old_files, new_files, hotfix)
+        is_retransfer=request.args.get("retransfer") == "1", picks=manual_picks(new_files, picks, old_files))
     if plan.error:
-        return {"error": plan.error, "changed": None, "changed_line": "", "warnings": [], "order_made": False,
-                "sheet_taken": [], "targets_needed": targets_needed}
+        return {"error": plan.error, "changed": None, "changed_line": "", "warnings": [], "order_made": False}
     changed = changed_numbers(old_files, plan.updated_files, plan.pairs)
     stage = read_main_stage(order)
     warnings: list[dict[str, Any]] = []
@@ -59,22 +59,7 @@ def _plan(order: Order, sd: dict[str, Any], marks: list[Any], hotfix: bool) -> d
     elif stage == STAGE_PRODUCTION:
         warnings = worked_warnings(sd, marks, changed_old_entries(old_files, plan.updated_files))
     return {"error": None, "changed": changed, "changed_line": changed_line(changed), "warnings": warnings,
-            "order_made": stage == STAGE_CONSTRUCTION, "sheet_taken": _sheet_taken(sd, old_files, new_files, hotfix),
-            "targets_needed": targets_needed}
-
-
-def _sheet_taken(sd: dict[str, Any], old_files: list, new_files: list, hotfix: bool) -> list[str]:
-    """이번 시트 파일만으로 바뀌거나 빠지는 옛 도면 key — 파일 고르기가 그 도면 단추를 끈다(고르면 서버 400 PICK_TARGET, 셋째 판 4).
-
-    마법사에서 지운 시트의 옛 판(빠짐)도 들어간다. 직접 올린 파일은 빼고 같은 함수로 다시 계산한다(쿼리 0).
-    """
-    sheets_only = [f for f in new_files if not is_manual_file(f)]
-    plan = plan_transfer_files(old_files, sheets_only, sd, drawing_status=effective_drawing_status(sd, default="PENDING"),
-                               hotfix=hotfix, mode=str(request.args.get("mode") or ""), replace_target_keys=_arg_list("target"),
-                               is_retransfer=request.args.get("retransfer") == "1", picks={} if hotfix else None)
-    if plan.error or not sheets_only:
-        return []
-    return [str(f.get("key") or "") for _no, f in changed_old_entries(old_files, plan.updated_files)]
+            "order_made": stage == STAGE_CONSTRUCTION}
 
 
 def api_drawing_fix_progress(order_id: int):

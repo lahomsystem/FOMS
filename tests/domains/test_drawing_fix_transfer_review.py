@@ -6,7 +6,7 @@
 * F 손 처리 칸에 이름이 없으면 완료한 사람을 비워 둔다(보낸 도면팀원 아님) · 시각 = 칸 시각, 없으면 지금(대조: 이름 있는 칸).
 * G [반영 완료](``checked``)는 막힘을 안 푼다 — 보낼 수는 있고, 건드린 도면의 요청만 ``done``(대조: 체크 안 한 요청 400).
 * N 대상이 여러 장인 요청은 보낸 열쇠만 풀린다(``resolved``) — 막는 열쇠 = ``targets`` − ``resolved``, 모두 풀려야 ``done``.
-* 셋째 판 3 · 4 · 5: 이름 빈 옛 이벤트 기록은 전과 같음 · R1 ``sheet_taken``(지운 시트 옛 판 포함) · 관리 시트 막는 까닭 차례.
+* 셋째 판 3 · 4 · 5: 이름 빈 옛 이벤트 기록은 전과 같음 · 이번 시트가 바꾸거나 빼는 도면은 파일이 못 고름(지운 시트 옛 판 포함) · 관리 시트 막는 까닭 차례.
 * H 그 밖 단계 감사 줄에 ``changed`` 칸이 안 붙는다(대조: 생산 단계는 붙음).
 * I ``ack_worked`` = 물어본 도면 열쇠 목록 — 빠진 도면이 있으면 그 도면 글로 다시 409, 참 · 거짓은 받지 않는다.
 이름은 모두 지어낸 값이다.
@@ -178,17 +178,20 @@ def test_history_of_an_old_step_event_by_a_nameless_account_is_as_before(client,
     assert [(i["kind"], i["by_name"]) for i in items] == [("step_on", lead.username)]
 
 
-def test_preview_lists_drawings_this_transfers_sheets_take(client, quiet, team):
-    """셋째 판 4: R1 ``sheet_taken`` = 이번 시트가 바꾸는 도면 + 마법사에서 지운 시트의 옛 판 — 파일 고르기 단추가 끈다."""
+def test_a_file_takes_over_a_drawing_whose_sheet_was_deleted(client, quiet, team):
+    """마법사에서 지운 시트의 옛 판은 이번에 빠진다. 파일이 그 도면을 고르면 미리 보기도 서버도 그 자리를 이어받게 한다."""
     oid = make_order(assignees=(team.drawer.id,))
     wizard = dict(sd_of(oid)["drawing_wizard"])
     wizard["sheets"] = [s for s in wizard["sheets"] if s["id"] != "s2"]
     patch(oid, drawing_wizard=wizard)
     login(client, team.drawer)
     plan = client.get(f"/api/orders/{oid}/drawing/fix/progress?sheet=s1&mode=APPEND").get_json()["data"]["plan"]
-    assert sorted(plan["sheet_taken"]) == sorted([key(oid, "s1"), key(oid, "s2")])
+    assert plan["changed"] == {"replaced": [2], "added": [], "removed": [3]}
+    picked = client.get(f"/api/orders/{oid}/drawing/fix/progress", query_string={"sheet": "s1", "pick": key(oid, "s2"), "mode": "APPEND"})
+    assert picked.get_json()["data"]["plan"]["changed"] == {"replaced": [2, 3], "added": [], "removed": []}
     res = send(client, "drawing", oid, "s1", manual=[_upload(oid, "a", key(oid, "s2"))])
-    assert res.status_code == 400 and _code(res) == "PICK_TARGET"          # 그래도 고르면 서버가 막는다
+    assert res.status_code == 200, res.get_json()
+    assert [f["key"] for f in sd_of(oid)["drawing_current_files"]][2] == _upload(oid, "a", "")["key"]
 
 
 def test_tablet_sheet_reason_order_is_the_servers(client, quiet, team):
@@ -292,23 +295,3 @@ def test_ack_lists_only_the_asked_drawings_and_missing_ones_are_asked_again(clie
     assert send(client, "drawing", oid, "s1", "s2", ack_worked=True).status_code == 409   # 참 · 거짓은 받지 않음
     assert send(client, "drawing", oid, "s1", "s2", ack_worked=["sheet:s1", "sheet:s2"]).status_code == 200
     assert names(sd_of(oid)) == ["s0.png", "s1-v2.png", "s2-v2.png"]
-
-
-def test_preview_says_whether_the_replace_target_box_is_used(client, quiet, team):
-    """2026-12-15 사장님 "위에서 이미 고르는데 아래 단추는 왜 있냐": 생산 · 시공 단계 교체 대상 칸은 같은 시트 자리를 못 찾은 마법사
-    시트에만 쓰인다 — 미리 보기 ``targets_needed`` 가 거짓이면 작업실 창이 그 칸을 숨긴다. 대조: 새 시트는 참, 그 밖 단계는 늘 참."""
-    oid = make_order(n=2, assignees=(team.drawer.id,))
-    wizard = dict(sd_of(oid)["drawing_wizard"])
-    wizard["sheets"] = list(wizard["sheets"]) + [{"id": "s9", "name": "시트9", "form": {}, "objects": []}]
-    patch(oid, drawing_wizard=wizard)
-    login(client, team.drawer)
-
-    def needed(query: str) -> bool:
-        return client.get(f"/api/orders/{oid}/drawing/fix/progress?{query}").get_json()["data"]["plan"]["targets_needed"]
-
-    assert needed("sheet=s0&pick=NEW&mode=REPLACE&retransfer=1") is False   # 시트는 제 자리 · 파일은 아래 고르기
-    assert needed("pick=&mode=REPLACE&retransfer=1") is False                # 직접 올린 파일만
-    assert needed("sheet=s9&mode=REPLACE&retransfer=1") is True              # 자리 없는 새 시트 — 위 칸이 쓰인다
-    other = make_order(n=2, stage="DRAWING", assignees=(team.drawer.id,))
-    plan = client.get(f"/api/orders/{other}/drawing/fix/progress?sheet=s0&mode=REPLACE").get_json()["data"]["plan"]
-    assert plan["targets_needed"] is True

@@ -1762,9 +1762,7 @@ static/js/drawing/bom-panel.js	도면	drawing_wizard
 static/js/drawing/bom-results.js	도면	drawing_wizard	
 static/js/drawing/bom-rules-dialog.js	도면	drawing_wizard	
 static/js/drawing/bom-rules.js	도면	drawing_wizard	
-static/js/drawing/drawing-fix-picks.js	도면	drawing_base	
 static/js/drawing/drawing-fix-send.js	도면	drawing_base	
-static/js/drawing/drawing-item-link.js	도면	drawing_detail	
 static/js/drawing/foms-drawing-final-pen-note.js	도면	drawing_detail	
 static/js/drawing/foms-drawing-final-pen-zoom.js	도면	drawing_detail	
 static/js/drawing/foms-drawing-final-pen.js	도면	drawing_detail	
@@ -1828,7 +1826,6 @@ static/js/drawing/workbench-request-drawer-dismiss.js	도면	drawing_base
 static/js/drawing/workbench-request-drawer-live.js	도면	drawing_base	
 static/js/drawing/workbench-request-drawer.js	도면	drawing_base	
 static/js/drawing/workbench-sheet-factory.js	도면	drawing_detail	
-static/js/drawing/workbench-transfer-fix.js	도면	drawing_detail	
 static/js/drawing/zoom-sharp.js	도면	drawing_wizard	
 static/js/erp-sub-nav-sticky.js	공용 틀 · 로그인	frame	
 static/js/foms/a2hs-prompt.js	공용 틀 · 로그인	frame	

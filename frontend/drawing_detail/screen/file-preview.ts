@@ -1,16 +1,8 @@
 /** 전달 창과 수정 요청 창에서 고른 파일을 목록으로 보이고, 하나씩 뺀다. */
-import { ask } from '../../shell/hub';
 import { type Html, html, setHtml } from '../../shell/html';
 import { setFiles } from './file-input';
 import { notify } from './notice';
 import { byId, MAX_REVISION_FILES } from './page';
-
-/** 제품마다 시공일이 다른 주문이면 이 스크립트가 파일마다 제품을 묻는 줄을 대신 그린다. */
-interface ItemLink {
-  render(isNew: boolean): boolean;
-}
-
-const TRANSFER = 'dw-transfer-preview';
 
 function thumbnail(file: File): Html {
   if (file.type.startsWith('image/')) {
@@ -40,12 +32,11 @@ function render(files: ArrayLike<File>, previewId: string, inputId: string): voi
     preview.textContent = '';
     return;
   }
-  if (previewId === TRANSFER && ask<ItemLink>('FomsItemLink')?.render(true)) return;
   setHtml(preview, html`${Array.from(files, (file, index) => row(file, index, previewId, inputId))}`);
 }
 
 export function showTransferFiles(input: HTMLInputElement): void {
-  render(input.files ?? [], TRANSFER, 'dw-transfer-files');
+  render(input.files ?? [], 'dw-transfer-preview', 'dw-transfer-files');
 }
 
 export function showRevisionFiles(input: HTMLInputElement): void {

@@ -41,7 +41,7 @@ def _send(db: Session, order: Order, order_id: int, data: dict[str, Any]) -> Res
         return transfer_pending_as(
             db, order, user, data.get('note', ''), if_match=request.headers.get("If-Match"),
             idempotency_key=request.headers.get("Idempotency-Key"))
-    sheets = collect_sheets(order, sheet_ids, list(data.get('files') or []))
+    sheets = collect_sheets(order, sheet_ids, list(data.get('files') or []), data.get('sheet_targets'))
     if sheets is None:
         db.rollback()
         return _refused(NO_SHEET_TO_SEND_MESSAGE, 400)

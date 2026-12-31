@@ -46,6 +46,7 @@ tests/domains/test_drawing_route_version_bump.py
 tests/domains/test_drawing_sheet_latest_replace.py
 tests/domains/test_drawing_transfer_attachments.py
 tests/domains/test_drawing_transfer_button_matches_server.py
+tests/domains/test_drawing_transfer_compare_server.py
 tests/domains/test_drawing_upload_goes_to_drawing_folder.py
 tests/domains/test_drawing_wizard_api.py
 tests/domains/test_drawing_wizard_auto_assign.py

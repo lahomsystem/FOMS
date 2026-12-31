@@ -42,6 +42,7 @@ describe.each(['옛', '새'] as const)('%s 고친 도면 보내기', (side) => {
     ['여럿', { sheets: ['s1', 's 2'], picks: ['', 'NEW'], targets: ['k/1', 'k/2'], mode: 'REPLACE_ALL', retransfer: true },
       'sheet=s1&sheet=s%202&pick=&pick=NEW&target=k%2F1&target=k%2F2&mode=REPLACE_ALL&retransfer=1'],
     ['마법사 도면만', { sheets: ['s1'] }, 'sheet=s1'],
+    ['마법사 도면의 자리', { sheets: ['s1', 's2'], sheetPicks: ['s1:k/1', 's2:NEW'] }, 'sheet=s1&sheet=s2&sheetpick=s1%3Ak%2F1&sheetpick=s2%3ANEW'],
     ['파일만', { picks: ['가&나'], mode: '', retransfer: false }, 'pick=%EA%B0%80%26%EB%82%98'],
   ])('미리 보기 주소에 보낼 것을 적는다: %s', async (_, plan, query) => {
     const { fix } = await open();

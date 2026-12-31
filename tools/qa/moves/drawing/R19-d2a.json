@@ -1,42 +1,5 @@
 {
  "moves": {
-  "frontend/drawing_detail/cards/item-link-rows.ts": {
-   "about": "전달 창에서 어느 제품 도면인지 물을 줄을 고른다.",
-   "from": [
-    "static/js/drawing/drawing-item-link.js:IMAGE",
-    "static/js/drawing/drawing-item-link.js:urls",
-    "static/js/drawing/drawing-item-link.js:byId",
-    "static/js/drawing/drawing-item-link.js:cfg as config",
-    "static/js/drawing/drawing-item-link.js:mode",
-    "static/js/drawing/drawing-item-link.js:uploads",
-    "static/js/drawing/drawing-item-link.js:checked",
-    "static/js/drawing/drawing-item-link.js:fixPicks as pickedTargets",
-    "static/js/drawing/drawing-item-link.js:targets",
-    "static/js/drawing/drawing-item-link.js:remain as remaining",
-    "static/js/drawing/drawing-item-link.js:inherited",
-    "static/js/drawing/drawing-item-link.js:uploadRows",
-    "static/js/drawing/drawing-item-link.js:currentRows"
-   ]
-  },
-  "frontend/drawing_detail/cards/item-link.ts": {
-   "about": "도면 전달 창의 '어느 제품 도면인가요?'.",
-   "from": [
-    "static/js/drawing/drawing-item-link.js:chosen as choices",
-    "static/js/drawing/drawing-item-link.js:tried",
-    "static/js/drawing/drawing-item-link.js:drawn",
-    "static/js/drawing/drawing-item-link.js:active",
-    "static/js/drawing/drawing-item-link.js:el",
-    "static/js/drawing/drawing-item-link.js:button",
-    "static/js/drawing/drawing-item-link.js:thumb",
-    "static/js/drawing/drawing-item-link.js:drawRow",
-    "static/js/drawing/drawing-item-link.js:fill",
-    "static/js/drawing/drawing-item-link.js:render",
-    "static/js/drawing/drawing-item-link.js:check",
-    "static/js/drawing/drawing-item-link.js:links",
-    "static/js/drawing/drawing-item-link.js:soon as redrawSoon",
-    "static/js/drawing/drawing-item-link.js:opened"
-   ]
-  },
   "frontend/drawing_detail/cards/final-pen-note.ts": {
    "about": "펜으로 저장한 장을 다시 열어 고칠 때 쓰는 기록.",
    "from": [

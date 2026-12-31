@@ -1,10 +1,5 @@
 /* 도면 전달 창과 수정 요청 창에서 파일을 올리는 칸. */
 
-/* 전달 모드가 '교체'일 때 스크립트가 보인다. */
-#dw-transfer-target-wrap {
-  display: none;
-}
-
 /* 파일을 끌어 오면 스크립트가 선 색을 바꾼다. */
 :is(#dwTransferModal, #dwRevisionModal) .dw-dropzone {
   border-color: #adb5bd;

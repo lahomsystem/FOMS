@@ -1,0 +1,106 @@
+/* 화면 가득 견줘 보기 */
+.dz {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    display: flex;
+    flex-direction: column;
+    background: #142130;
+}
+
+.dz-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    color: #fff;
+}
+
+.dz-bar button {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 6px 14px;
+    border: 1px solid #6d8299;
+    border-radius: 8px;
+    background: #22354a;
+    color: #fff;
+    font-size: calc(15px * var(--foms-fs, 1));
+    font-weight: 600;
+}
+
+.dz-bar button.on {
+    background: #fff;
+    color: #142130;
+}
+
+.dz-bar .x {
+    margin-left: auto;
+}
+
+.dz-panes {
+    display: grid;
+    flex: 1;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    min-height: 0;
+    padding: 0 8px 8px;
+}
+
+.dz-panes.one {
+    grid-template-columns: 1fr;
+}
+
+.dz-pane {
+    position: relative;
+    min-height: 0;
+    overflow: hidden;
+    border: 3px solid #d9a04a;
+    border-radius: 6px;
+    background: #fff;
+    cursor: grab;
+    touch-action: none;
+}
+
+.dz-pane.is-new {
+    border-color: #5b93ee;
+}
+
+.dz-pane img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    transform-origin: 0 0;
+    user-select: none;
+    -webkit-user-drag: none;
+}
+
+.dz-pane .dc-tag {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    z-index: 1;
+    padding: 5px 12px;
+    font-size: calc(16px * var(--foms-fs, 1));
+}
+
+@media (max-width: 760px) {
+    .dz-bar button {
+        padding: 6px 11px;
+    }
+
+    .dz-bar .dz-step {
+        display: none;
+    }
+}
+
+@media (max-width: 760px) and (orientation: portrait) {
+    .dz-panes {
+        grid-template-columns: 1fr;
+        grid-template-rows: 1fr 1fr;
+    }
+
+    .dz-panes.one {
+        grid-template-rows: 1fr;
+    }
+}

@@ -5,7 +5,7 @@ import { need, settled, textsOf } from '../support/screen';
 import { cut, delayed, json, page as htmlPage, startServer } from '../support/server';
 import { open, openPageWith } from './customer-screen';
 
-const NAMES = ['FomsHotfixFactory', 'FomsSheetFactory', 'FomsWorkbenchFix', 'FomsWizardCore', 'FomsBlankSheet', 'fomsHub'];
+const NAMES = ['FomsHotfixFactory', 'FomsSheetFactory', 'FomsTransferCompare', 'FomsWizardCore', 'FomsBlankSheet', 'fomsHub'];
 const OLD = ['hotfix-factory-pick', 'sheet-factory'].map((name) => readFileSync(`static/js/drawing/${name}.js`, 'utf8'));
 const URL_7 = 'POST /api/orders/7/drawing/sheet-factory';
 const FAIL = '저장하지 못했어요. 잠시 뒤 다시 해 주세요.';
@@ -61,8 +61,8 @@ const pending = (id: string, isChecked: boolean): string => (
   + `<div class="dsf-sel" data-hfp data-sheet-id="${id}">${buttons()}</div></div>`);
 
 const TRANSFER = `<div id="dwTransferModal">${pending('s1', true)}${pending('s2', false)}${pending('s3', true)}
-  <select id="dw-transfer-mode"><option>new</option></select><input type="file" id="dw-transfer-files" multiple>
-  <div id="dw-transfer-preview"></div><div data-dfx-pick-rows></div>
+  <input type="file" id="dw-transfer-files" multiple>
+  <div id="dw-transfer-preview"></div>
   <div data-hfp-files data-by-key='{"k/old":2,"k/one":1}' hidden><div data-hfp-file-rows></div></div></div>`;
 
 const file = (name: string, text = 'x'): File => new File([text], name, { lastModified: 5 });
@@ -93,7 +93,7 @@ describe.each(RUNS)('%s 작업실 전달 창의 공장 고르기', (_, run) => {
   async function openTransfer(...files: File[]): Promise<void> {
     targets = [];
     await openWith(TRANSFER, run);
-    hung.FomsWorkbenchFix = { picked: () => targets };
+    hung.FomsTransferCompare = { picked: () => targets };
     open(modal());
     putFiles(...files);
     await settled();
@@ -118,8 +118,7 @@ describe.each(RUNS)('%s 작업실 전달 창의 공장 고르기', (_, run) => {
     await openTransfer(file('a'), file('b'), file('c'), file('d'));
     box().setAttribute('data-by-key', '{"k/old":2,"k/one":1,"NEW":2}');
     targets = ['k/old', 'NEW', 'k/one'];
-    need(document, '[data-dfx-pick-rows]').append('다시 그림');
-    await settled();
+    document.dispatchEvent(new Event('foms:transfer-compare'));
     expect(chosen()).toEqual(['2공장', '1공장', '1공장', '1공장']);
   });
 
@@ -130,7 +129,7 @@ describe.each(RUNS)('%s 작업실 전달 창의 공장 고르기', (_, run) => {
     pick().renderFiles();
     expect(chosen()).toEqual(['1공장']);
     box().setAttribute('data-by-key', '{"k/old":2}');
-    delete hung.FomsWorkbenchFix;
+    delete hung.FomsTransferCompare;
     pick().renderFiles();
     expect(chosen()).toEqual(['1공장']);
   });
@@ -172,18 +171,6 @@ describe.each(RUNS)('%s 작업실 전달 창의 공장 고르기', (_, run) => {
     const observe = vi.spyOn(MutationObserver.prototype, 'observe');
     open(modal());
     expect(observe).not.toHaveBeenCalled();
-  });
-
-  it('보내는 방식을 바꾸면 줄을 다시 그린다', async () => {
-    await openTransfer(file('a'));
-    targets = ['k/old'];
-    need(document, '#dw-transfer-files').dispatchEvent(new Event('change', { bubbles: true }));
-    await settled();
-    expect(chosen()).toEqual(['1공장']);
-    need(document, '#dw-transfer-mode').dispatchEvent(new Event('change', { bubbles: true }));
-    expect(chosen()).toEqual(['1공장']);
-    await settled();
-    expect(chosen()).toEqual(['2공장']);
   });
 
   it('고르는 칸이 없으면 null 이고, 누르지 않은 것은 보내지 않는다', async () => {

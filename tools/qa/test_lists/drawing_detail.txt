@@ -30,7 +30,6 @@ tests/domains/test_drawing_final_pen.py
 tests/domains/test_drawing_final_pen_reopen.py
 tests/domains/test_drawing_final_pen_save_real_browser.py
 tests/domains/test_drawing_fix_other_paths.py
-tests/domains/test_drawing_fix_picks_replace_all_text.py
 tests/domains/test_drawing_fix_reject_api.py
 tests/domains/test_drawing_fix_send_js.py
 tests/domains/test_drawing_fix_stage_exit.py

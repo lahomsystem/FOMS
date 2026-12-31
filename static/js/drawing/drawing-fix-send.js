@@ -1,6 +1,6 @@
 /**
  * 생산 넘어간 주문의 도면 수정 — 보내기 미리 보기 · 보내기 전 확인 창(설계서 docs/specs/2026-11-25-production-stage-drawing-revision_SPEC.md
- * §2-3 · R1, D2). 작업실 전달 창(workbench-transfer-fix.js)과 마법사 [저장] 창(save-send.js)이 같이 쓴다.
+ * §2-3 · R1, D2). 작업실 전달 창(dist/drawing-detail-transfer-fix.js)과 마법사 [저장] 창(save-send.js)이 같이 쓴다.
  *
  * - '바뀐 도면' 줄 · 경고 글은 서버 R1(GET /api/orders/<id>/drawing/fix/progress)이 전달 API 와 같은 함수로 계산한다 — 여기는 그리기만.
  * - 확인은 한 번: 경고가 있으면 이 창 하나(아래 글 = 지금 생산 확인 글), 없으면 부른 쪽 확인 글(window.confirm).
@@ -26,6 +26,7 @@
       (list || []).forEach(function (v) { parts.push(name + '=' + encodeURIComponent(v || '')); });
     }
     add('sheet', o.sheets);
+    add('sheetpick', o.sheetPicks);   // 바꿀 도면을 직접 고른 시트 — '시트 id:도면 key|NEW'
     add('pick', o.picks);
     add('target', o.targets);
     if (o.mode) { parts.push('mode=' + encodeURIComponent(o.mode)); }

@@ -77,8 +77,10 @@ def perform_drawing_transfer(
     return done_answer(job, notices.target)
 
 
-def shown_mode(plan: FilePlan, old_count: int) -> str:
-    """이력에 적을 보낸 방식. 고르지 않고 보냈어도 실제로 도면을 바꿨으면 ``REPLACE`` 다."""
+def shown_mode(plan: FilePlan, old_count: int, *, picked: bool = False) -> str:
+    """이력에 적을 보낸 방식. 실제로 도면을 바꿨으면 ``REPLACE`` 다. 자리를 골랐으면(``picked``) 바뀐 도면이 있는지만 본다."""
+    if picked and plan.mode != 'REPLACE_ALL':
+        return 'REPLACE' if plan.replaced_numbers else 'APPEND'
     swapped_one = (plan.is_retransfer and not plan.other_sheet_only and not plan.replace_target_keys and old_count <= 1)
     if plan.mode in ('', 'APPEND') and (swapped_one or plan.sheet_replaced_numbers):
         return 'REPLACE'
@@ -97,7 +99,7 @@ def _history_line(job: TransferJob) -> dict[str, Any]:
         'files_count': len(job.new_files),
         'files': job.new_files,
         'previous_current_files': job.old_files,
-        'mode': shown_mode(job.plan, len(job.old_files)),
+        'mode': shown_mode(job.plan, len(job.old_files), picked=bool(job.picks)),
         'replace_target_keys': keys or None,
         'replace_target_numbers': numbers or None,
         'replace_target_key': keys[0] if len(keys) == 1 else None,
@@ -135,7 +137,7 @@ def _change_document(job: TransferJob) -> None:
         job.ask.change_document(doc)
     pairs = sure_pairs(job.plan, job.old_files, job.new_files, job.picks)
     if job.final_upload:
-        keep_picked_identity({**job.picks, **manual_pairs(pairs, job.new_files)}, job.old_files)(doc)
+        keep_picked_identity(manual_pairs(pairs, job.new_files), job.old_files)(doc)
     if job.hotfix:
         job.fix_result = apply_fix_writes(
             db, order, doc, plan=job.plan, old_files=job.old_files, picks=job.picks, marks=job.marks, user=user,

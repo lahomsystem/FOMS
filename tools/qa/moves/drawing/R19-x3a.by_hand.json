@@ -7,14 +7,6 @@
   "why": "되묻고 다시 보내는 일을 push 로 떼어 내고 타입을 붙였다",
   "test": "tests/frontend/drawing_base/fix-as-room-push.test.ts::담당자 방이 없고 이미 보낸 도면이면 두 가지를 모두 싣는다"
  },
- "static/js/drawing/drawing-fix-picks.js:fileKeys": {
-  "why": "타입을 붙이고 화살표 꼴로 적었다. 하는 일은 같다",
-  "test": "tests/frontend/drawing_base/fix-picks.test.ts::파일 열쇠는 이름 · 크기 · 고친 때로 짓고 같은 파일은 차례로 가른다"
- },
- "static/js/drawing/drawing-fix-picks.js:create": {
-  "why": "긴 함수를 클래스 Picks 와 작은 그림 · 안내 글 파일로 나누고 타입을 붙였다",
-  "test": "tests/frontend/drawing_base/fix-picks.test.ts::전체 교체면 빠지는 도면과 이어받는 파일을 적고, 되돌리면 처음 글로 돌아간다"
- },
  "static/js/drawing/drawing-fix-send.js:query": {
   "why": "타입을 붙이고 화살표 꼴로 적었다. 하는 일은 같다",
   "test": "tests/frontend/drawing_base/fix-send.test.ts::미리 보기 주소에 보낼 것을 적는다: %s"

@@ -5,7 +5,7 @@ import { vi } from 'vitest';
 import { need, plainHtml } from '../support/screen';
 import { bundleText, file } from './card-screen';
 import { calm, hung, runOldFile, same, type Side } from './document';
-import { CardScreen } from './transfer-screen';
+import { CardScreen, placeRow, withCompare } from './transfer-screen';
 
 const TEMPLATE = readFileSync('templates/drawing/partials/workbench_detail_body.html', 'utf8').replace(/\r\n/g, '\n');
 const SCRIPT_AT = TEMPLATE.indexOf('<script>\n  (function () {') + '<script>'.length;
@@ -15,8 +15,6 @@ const SCRIPT = TEMPLATE.slice(SCRIPT_AT, TEMPLATE.indexOf('</script>', SCRIPT_AT
 export const ACTS: Record<string, string> = {
   'openDrawingGatewayImageViewer(this.dataset.groupKey, Number(this.dataset.index))': 'open-picture',
   'openDetailAssignModal()': 'open-assign',
-  'toggleDrawingTargetCard(this)': 'toggle-target',
-  'selectAllTargetCards()': 'toggle-all-targets',
   'toggleAllPendingCards()': 'toggle-all-pending',
   'toggleRevisionTargetCard(this)': 'toggle-revision-target',
   'selectAllRevisionCards()': 'toggle-all-revision-targets',
@@ -32,7 +30,7 @@ const NAMES = [
   '__FOMS_DRAWING_URGENT_PC_BOUND', '__FOMS_DRAWING_CUSTOMER_OK_BOUND', '__FOMS_DRAWING_CUSTOMER_SEND_BOUND', '__FOMS_DRAWING_REVISION_EDIT_BOUND',
   'uploadWithProgress', 'compressImageFile', 'fomsIsPhotoCategory', 'fomsGetUploadQueuePolicy', 'fomsShouldCompressImage', 'fomsRunLimitedQueue',
   'fomsPrepareUploadFiles', 'fomsRequestUploadSessions', 'fomsUploadOrderAttachmentsBatch', 'fomsEnsureAsUploadAnchor', 'fomsShowToast', 'scrolled',
-  '__FOMS_DFX_WB_BOUND', 'FomsFixSend', 'FomsFixPicks',
+  '__FOMS_DFX_WB_BOUND', 'FomsFixSend', 'FomsTransferCompare',
 ];
 
 /** 서버를 거쳐 올릴 때의 답. 숫자는 상태 번호다. */
@@ -59,7 +57,7 @@ function slice(from: string, to: string): HTMLElement {
   const end = TEMPLATE.indexOf(to, start);
   if (start < 0 || end < 0) throw new Error(`템플릿에 ${from} … ${to} 가 없습니다.`);
   const holder = document.createElement('div');
-  holder.innerHTML = plainHtml(TEMPLATE.slice(start, end)).replace(/<(script|link)[^>]*>(<\/script>)?/g, '');
+  holder.innerHTML = plainHtml(withCompare(TEMPLATE.slice(start, end))).replace(/<(script|link)[^>]*>(<\/script>)?/g, '');
   return holder;
 }
 
@@ -84,10 +82,14 @@ function fillCard(made: HTMLElement, { key = '', filename = '-' }: Drawing, boxS
   need(made, boxSelector).setAttribute('value', key);
 }
 
-function transferModal({ drawings = TWO, pending = [], mode = 'APPEND', isHotfix = false }: Page): string {
+function transferModal({ pending = [], mode = 'APPEND', isHotfix = false }: Page): string {
   const holder = slice('<div class="modal fade" id="dwTransferModal"', '<div class="modal fade" id="dwRevisionModal"');
-  repeat(holder, '#dw-transfer-pending-cards > div', pending, (made, sheet) => need(made, '.dw-pending-checkbox').setAttribute('value', sheet));
-  repeat(holder, '#dw-transfer-target-cards > div', drawings, (made, drawing) => fillCard(made, drawing, '.drawing-target-checkbox'));
+  repeat(holder, '#dw-transfer-pending-cards > div', pending, (made, sheet) => {
+    need(made, '.dw-pending-checkbox').setAttribute('value', sheet);
+    need(made, '.dw-pending-card').dataset.sheetId = sheet;
+    need(made, '.dw-pending-card').dataset.key = `p/${sheet}.png`;
+    need(made, 'img').setAttribute('alt', '대기 도면');
+  });
   holder.querySelectorAll('option').forEach((option) => option.removeAttribute('selected'));
   need(holder, `option[value="${mode}"]`).setAttribute('selected', '');
   if (!isHotfix) holder.querySelector('.dw-transfer-hotfix-notice')?.remove();
@@ -210,6 +212,7 @@ export class DetailScreen extends CardScreen {
     vi.resetModules();
     if (this.side === '옛') (new Function(SCRIPT) as () => void)();
     else await import('../../../frontend/drawing_detail/screen/detail-main');
+    await this.load(this.side, 'drawing/transfer-compare');
   }
 
   /** 시험 틀은 요소에 적힌 움직임을 돌리지 않는다. 브라우저처럼 그 요소에서 돌게 이어 준다. */
@@ -264,6 +267,11 @@ export class DetailScreen extends CardScreen {
     need<HTMLInputElement>(document, `#dw-${kind}-files`).files = box.files;
   }
 
+  /** 보내는 도면마다 차례대로 바꿀 도면(1부터)을 고른다. */
+  async pick(...places: number[]): Promise<void> {
+    for (const [index, at] of places.entries()) await placeRow(this, index + 1, olds()[at - 1] ?? 'NEW');
+  }
+
   async mode(value: string): Promise<void> {
     need<HTMLSelectElement>(document, '#dw-transfer-mode').value = value;
     await this.fire('#dw-transfer-mode', 'change');
@@ -285,6 +293,11 @@ export class DetailScreen extends CardScreen {
   went(): unknown[] {
     return (this.log as unknown[][]).filter(([what]) => what === '옮긴다').map(([, url]) => url);
   }
+}
+
+/** 지금 도면의 key. */
+function olds(): string[] {
+  return Array.from(document.querySelectorAll<HTMLElement>('.dc-old:not(.plus)'), ({ dataset }) => dataset.value ?? '');
 }
 
 const TYPES: Record<string, string> = { png: 'image/png', jpg: 'image/jpeg', pdf: 'application/pdf' };

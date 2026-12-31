@@ -61,7 +61,9 @@ def test_checks_before_sending() -> None:
         picks = {} if target is None else {"new.pdf": target, "딴 파일": "NEW", drawing("s0")["key"]: "NEW"}
         stopped = same(old, new, "precheck", sheets_of(drawing_fix=asked[block]), note=note, new_files=sent, picks=picks,
                        old_files=[*files, None, "글"])
-        same(old, new, "manual_picks", sent, picks)
+        for shown in ([*files, None, "글"], [drawing("s1")], []):
+            kept = same(old, new, "manual_picks", sent, picks, shown)
+            assert set(kept) == {one["key"] for one in sent if one["key"] in picks} - {one["key"] for one in shown if isinstance(one, dict)}
         want = "NOTE_REQUIRED" if note != "깊이" else "FACTORY_REQUEST_OPEN" if block == "open" else None
         if note == "깊이" and manual in sent and target in (None, "없는 도면"):
             want = "PICK_TARGET"
@@ -112,7 +114,7 @@ def _send(both: BothSides, who: int, oid: int, sent: list[dict[str, Any]], picks
         sd = copy.deepcopy(order.structured_data)
         files = copy.deepcopy(sd["drawing_current_files"])
         plan = plans.plan_transfer_files(files, sent, sd, drawing_status="CONFIRMED", hotfix=True, mode="APPEND", replace_target_keys=[],
-                                         is_retransfer=False, picks=module.manual_picks(sent, picks))
+                                         is_retransfer=False, picks=module.manual_picks(sent, picks, files))
         assert not plan.error, plan.error
         everything = {f"sheet:s{no}" for no in range(5)} | {f"file:{one['key']}" for one in files}
         stopped, marks = module.worked_refusal(db, order, sd, plan, files, acked=everything if acked == "모두" else acked, ack_order_made=acked == "모두")

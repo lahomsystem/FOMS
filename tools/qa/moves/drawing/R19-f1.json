@@ -110,8 +110,7 @@
       "about": "도면 고치기 진행 읽기의 규칙.",
       "from": [
         "foms/api/drawing/erp_orders_drawing_fix_read.py:_PREVIEW",
-        "foms/api/drawing/erp_orders_drawing_fix_read.py:_preview_files as preview_files",
-        "foms/api/drawing/erp_orders_drawing_fix_read.py:_targets_needed as needs_targets"
+        "foms/api/drawing/erp_orders_drawing_fix_read.py:_preview_files as preview_files"
       ]
     },
     "foms/areas/drawing_fix/routes/read.py": {
@@ -121,7 +120,6 @@
         "foms/api/drawing/erp_orders_drawing_fix_read.py:_fail",
         "foms/api/drawing/erp_orders_drawing_fix_read.py:_arg_list",
         "foms/api/drawing/erp_orders_drawing_fix_read.py:_plan",
-        "foms/api/drawing/erp_orders_drawing_fix_read.py:_sheet_taken",
         "foms/api/drawing/erp_orders_drawing_fix_read.py:api_drawing_fix_progress"
       ]
     },

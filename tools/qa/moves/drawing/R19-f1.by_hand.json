@@ -91,15 +91,7 @@
   "why": "본문은 그대로고 부르는 함수가 바탕의 알림 문으로 바뀌었다",
   "test": "tests/areas/drawing_fix/test_same_fix.py::test_who_hears_the_reject"
  },
- "foms/api/drawing/erp_orders_drawing_fix_read.py:_targets_needed": {
-  "why": "본문은 그대로고 부르는 함수가 바닥으로 옮겨졌다",
-  "test": "tests/areas/drawing_fix/test_same_read.py::test_progress_and_preview"
- },
  "foms/api/drawing/erp_orders_drawing_fix_read.py:_plan": {
-  "why": "본문은 그대로고 부르는 함수가 도면 전달 덩이로 옮겨졌다",
-  "test": "tests/areas/drawing_fix/test_same_read.py::test_progress_and_preview"
- },
- "foms/api/drawing/erp_orders_drawing_fix_read.py:_sheet_taken": {
   "why": "본문은 그대로고 부르는 함수가 도면 전달 덩이로 옮겨졌다",
   "test": "tests/areas/drawing_fix/test_same_read.py::test_progress_and_preview"
  },

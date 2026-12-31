@@ -89,8 +89,7 @@ def read_files(job: TransferJob) -> Answer | None:
     if ask.keep_current:   # 새 파일 없이 지금 도면을 그대로 최종으로 올린다
         job.new_files, refused = keep_current_files(doc, final_upload=job.final_upload)
         return refusal(400, *refused) if refused else None
-    if job.hotfix or job.final_upload:
-        job.picks = collect_picks(ask.files)
+    job.picks = manual_picks(job.new_files, collect_picks(ask.files), job.old_files)
     return None
 
 
@@ -110,16 +109,14 @@ def _plan_of(job: TransferJob) -> FilePlan:
     """보낸 뒤의 도면 목록을 계산한다."""
     if job.ask.keep_current:
         return keep_current_plan(job.old_files)
-    by_file = job.hotfix or job.final_upload   # 직접 올린 파일마다 바꿀 도면을 고르는 전달
     return plan_transfer_files(
-        job.old_files, job.new_files, job.doc, drawing_status=job.status, hotfix=by_file, mode=job.ask.mode,
-        replace_target_keys=job.ask.replace_target_keys, is_retransfer=job.ask.is_retransfer,
-        picks=manual_picks(job.new_files, job.picks) if by_file else None,
-    )
+        job.old_files, job.new_files, job.doc, drawing_status=job.status, hotfix=job.hotfix or job.final_upload,
+        mode=job.ask.mode,
+        replace_target_keys=job.ask.replace_target_keys, is_retransfer=job.ask.is_retransfer, picks=job.picks)
 
 
 def place_files(job: TransferJob) -> Answer | None:
-    """새 도면을 놓을 자리와, 제품마다 시공일이 다른 주문이면 어느 제품 도면인지를 정한다."""
+    """새 도면을 놓을 자리와 어느 제품 도면인지를 정한다."""
     job.now_str = now_utc_naive().strftime('%Y-%m-%d %H:%M:%S')
     job.plan = plan = _plan_of(job)
     if plan.error_code and plan.error:   # 두 파일이 같은 도면을 고름

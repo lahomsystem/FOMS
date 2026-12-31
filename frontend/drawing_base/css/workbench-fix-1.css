@@ -37,32 +37,6 @@
     border-color: var(--bs-danger, #dc3545);
 }
 
-/* 파일로 올린 도면 — 바꿀 도면 고르기(파일마다 한 줄) */
-.dfx-picks {
-    margin: 8px 0 12px;
-}
-
-.dfx-pick-head {
-    margin-bottom: 6px;
-    color: #7a4b00;
-    font-weight: 600;
-    font-size: calc(13px * var(--foms-fs, 1));
-}
-
-.dfx-pick-row {
-    margin-bottom: 14px;
-}
-
-.dfx-pick-name {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 4px;
-    color: #4a5562;
-    font-size: calc(13px * var(--foms-fs, 1));
-    overflow-wrap: anywhere;
-}
-
 .dfx-pick-chips {
     display: flex;
     flex-wrap: wrap;
@@ -87,31 +61,11 @@
     color: #0b4fbf;
 }
 
-/* 전체 교체에서 어느 파일도 이어받지 않는 옛 도면. 보내면 빠진다. */
-.dfx-chip.is-dropped {
-    border-color: #e5484d;
-    background: #fdecec;
-    color: #a1262b;
-}
-
-.dfx-chip-drop {
-    margin-left: 4px;
-    font-size: calc(12px * var(--foms-fs, 1));
-    font-weight: 700;
-}
-
 /* 다른 파일이 골랐거나 함께 보내는 시트가 바꾸는 도면이라 고를 수 없다. */
 .dfx-chip:disabled {
     border-style: dashed;
     opacity: 0.45;
     cursor: not-allowed;
-}
-
-/* 단추가 꺼진 까닭 한 줄 */
-.dfx-pick-why {
-    margin-top: 4px;
-    color: #4a5562;
-    font-size: calc(13px * var(--foms-fs, 1));
 }
 
 /* 보내기 전 확인 창(<dialog> — 맨 위 층에 뜬다) */

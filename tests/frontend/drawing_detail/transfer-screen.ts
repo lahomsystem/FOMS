@@ -11,9 +11,10 @@ import { calm, hung, runOldFile, same, type Side } from './document';
 const MAINS: Record<string, () => Promise<unknown>> = {
   'drawing/drawing-fix-send': () => import('../../../frontend/drawing_base/fix/send-main'),
   'drawing/pen-final-ask': () => import('../../../frontend/drawing_base/fix/pen-final-main'),
-  'drawing/drawing-fix-picks': () => import('../../../frontend/drawing_base/fix/picks-main'),
+  'drawing/transfer-compare': () => import('../../../frontend/drawing_base/compare/main'),
   'drawing/sheet-factory': () => import('../../../frontend/drawing_base/fix/sheet-factory-main'),
   'drawing/workbench-transfer-fix': () => import('../../../frontend/drawing_detail/cards/transfer-fix-main'),
+  'drawing/drawing-item-link': () => import('../../../frontend/drawing_detail/cards/item-link-main'),
   'drawing/workbench-drawing-fix': () => import('../../../frontend/drawing_detail/cards/fix-main'),
   'drawing/workbench-factory-request': () => import('../../../frontend/drawing_detail/cards/factory-request-main'),
   'drawing/workbench-remake': () => import('../../../frontend/drawing_detail/cards/remake-main'),
@@ -22,8 +23,11 @@ const MAINS: Record<string, () => Promise<unknown>> = {
   'foms/drawing-cancel-warn-mobile': () => import('../../../frontend/drawing_detail/cards/cancel-warn-mobile-main'),
 };
 
+/** 옛 화면도 새 엔트리를 그대로 부르는 것. */
+const SHARED = new Set(['drawing/transfer-compare', 'drawing/workbench-transfer-fix', 'drawing/drawing-item-link']);
+
 const NAMES = [
-  'FomsFixSend', 'FomsPenFinal', 'FomsFixPicks', 'FomsWorkbenchFix', '__FOMS_DFX_WB_BOUND', '__DW_DRAWING_FIX_BOUND', '__FOMS_DRAWING_HANDOFF_BOUND',
+  'FomsFixSend', 'FomsPenFinal', 'FomsTransferCompare', 'FomsItemLink', 'FomsWorkbenchFix', '__FOMS_DFX_WB_BOUND', '__DW_DRAWING_FIX_BOUND', '__FOMS_DRAWING_HANDOFF_BOUND',
   '__FOMS_DW_CANCEL_WARN_BOUND', 'fomsShowToast', 'fomsUrgentCall', 'GlobalImageViewer', 'bootstrap', 'scrolled',
   'FomsSheetFactory', 'FomsFactoryRequest', '__DW_FACTORY_REQUEST_BOUND', '__DW_REMAKE_BOUND', '__DW_SHEET_FACTORY_BOUND',
 ];
@@ -51,7 +55,7 @@ export class CardScreen extends Screen {
 
   override async load(side: Side, name: string): Promise<void> {
     vi.resetModules();
-    if (side === '옛') runOldFile(name);
+    if (side === '옛' && !SHARED.has(name)) runOldFile(name);
     else await MAINS[name]?.();
   }
 
@@ -104,6 +108,9 @@ function templateText(template: string): string {
     .replace(PHONE_PIECE, (_whole, path: string) => readFileSync(`templates/${path}`, 'utf8').replace(/\r?\n$/, '')); // Jinja 처럼 끝 줄바꿈 하나를 뺀다.
 }
 
+/** 비교 칸의 자리는 따로 둔 조각에 있다. */
+export const withCompare = (source: string): string => source.replace(/\{%-?\s*include 'drawing_base\/transfer_compare\.html'\s*-?%\}/, '<div data-dc-root hidden></div>');
+
 /** 템플릿에서 두 글 사이를 떼어 Jinja 태그와 인라인 스크립트를 걷어 낸다. */
 export function piece(template: string, from: string, to: string): HTMLElement {
   const source = templateText(template).replace(/\r\n/g, '\n');
@@ -111,7 +118,7 @@ export function piece(template: string, from: string, to: string): HTMLElement {
   const end = source.indexOf(to, start);
   if (start < 0 || end < 0) throw new Error(`${template} 에 ${from} … ${to} 가 없습니다.`);
   const holder = document.createElement('div');
-  holder.innerHTML = plainHtml(source.slice(start, end)).replace(/<(script|link)[^>]*>(<\/script>)?/g, '').replace(/ on\w+="[^"]*"/g, '');
+  holder.innerHTML = plainHtml(withCompare(source.slice(start, end))).replace(/<(script|link)[^>]*>(<\/script>)?/g, '').replace(/ on\w+="[^"]*"/g, '');
   return holder;
 }
 
@@ -143,10 +150,10 @@ export function transferModal(config: Config = {}): string {
     const box = need<HTMLInputElement>(made, '.dw-pending-checkbox');
     box.setAttribute('value', ['s2', 's9'][index] ?? '');
     box.removeAttribute('checked');
-  });
-  repeat('#dw-transfer-target-cards > div', 3, (made, index) => {
-    need(made, '.drawing-target-checkbox').setAttribute('value', THREE[index]?.key ?? '');
-    need(made, '.drawing-target-card').id = `target-${index + 1}`;
+    const card = need(made, '.dw-pending-card');
+    card.dataset.sheetId = box.getAttribute('value') ?? '';
+    card.dataset.key = `p/${card.dataset.sheetId}.png`;
+    need(made, 'img').setAttribute('alt', `시트 ${card.dataset.sheetId}`);
   });
   holder.querySelectorAll('option').forEach((option) => option.removeAttribute('selected'));
   need(holder, 'option[value="APPEND"]').setAttribute('selected', '');
@@ -174,17 +181,18 @@ export async function upload(screen: CardScreen, ...files: File[]): Promise<void
 /** 미리 보기의 답. */
 export const planned = (plan: object | null) => json({ success: true, data: { plan } });
 
-/** 올린 파일마다 도면 단추의 모습. 고른 것에는 *, 꺼진 것에는 (꺼짐)을 붙인다. */
-export function chipRows(): string[][] {
-  return Array.from(document.querySelectorAll('.dfx-pick-row'), (row) => Array.from(row.querySelectorAll<HTMLButtonElement>('.dfx-chip'), (chip) => {
-    const label = Array.from(chip.childNodes).filter((node) => node.nodeType === 3).map((node) => node.textContent).join('');
-    return `${label}${chip.classList.contains('is-on') ? '*' : ''}${chip.disabled ? '(꺼짐)' : ''}`;
-  }));
+/** 지금 보이는 줄에서 고를 수 있는 도면. 고른 것에는 *, 꺼진 것에는 (꺼짐)을 붙인다. */
+export function placeWords(): string[] {
+  return Array.from(document.querySelectorAll<HTMLButtonElement>('.dc-old'), (button) => {
+    const label = Array.from(button.childNodes).filter(({ nodeType }) => nodeType === 3).map(({ textContent }) => (textContent ?? '').trim()).join('');
+    return `${label}${button.classList.contains('on') ? '*' : ''}${button.disabled ? '(꺼짐)' : ''}`;
+  });
 }
 
-/** `row` 번째 파일이 바꿀 도면을 고른다. 도면은 1부터, 새 도면은 4다. */
-export function chip(row: number, at: number): string {
-  return `.dfx-pick-row:nth-child(${row}) .dfx-chip:nth-child(${at})`;
+/** `row` 번째 도면의 자리를 고른다. `to` 는 지금 도면의 key 나 `NEW` 다. */
+export async function placeRow(screen: CardScreen, row: number, to: string): Promise<void> {
+  if (document.querySelector('.dc-list')) await screen.press(`.dc-list > button:nth-child(${row})`);
+  await screen.press(`[data-dc="to"][data-value="${to}"]`);
 }
 
 export function sheetBox(sheetId: string): string {

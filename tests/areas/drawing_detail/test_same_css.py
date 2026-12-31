@@ -22,7 +22,6 @@ ADDED = {
     ".dw-legacy-detail .dw-order-head": ("overflow: visible",),
     ".dw-legacy-detail .dw-order-head > .card-body": ("overflow: visible",),
     ".dw-legacy-detail .erp-amount-block > div": ("max-width: 18rem",),
-    "#dw-transfer-target-wrap": ("display: none",),
     ":is(#dwTransferModal, #dwRevisionModal) .dw-dropzone": ("border-color: #adb5bd", "cursor: pointer", "transition: all 0.2s"),
     ":is(#dw-transfer-preview, #dw-revision-preview) .dw-picked-file": ("width: 60px", "height: 60px", "border-radius: 4px"),
     ":is(#dw-transfer-preview, #dw-revision-preview) img.dw-picked-file": ("object-fit: cover",),

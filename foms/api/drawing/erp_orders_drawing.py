@@ -253,8 +253,11 @@ def _register_transfer_drawing_files(db, s_data, order_id, actor_uid, *, new_fil
 
 
 
-def _history_mode(mode, *, one_file_retransfer: bool, targets: list, sheet_numbers: list) -> str:
-    """전달 이력에 적는 방식 — '추가'로 보냈어도 옛 도면이 바뀌었으면 '교체'로 적는다."""
+def _history_mode(mode, *, one_file_retransfer: bool, targets: list, sheet_numbers: list, picked_numbers=None) -> str:
+    """전달 이력에 적는 방식 — '추가'로 보냈어도 옛 도면이 바뀌었으면 '교체'로 적는다. 파일마다 자리를 골랐으면(``picked_numbers`` 가
+    None 이 아님) 실제로 바뀐 도면이 있는지만 본다."""
+    if picked_numbers is not None and mode != 'REPLACE_ALL':
+        return 'REPLACE' if picked_numbers else 'APPEND'
     if (mode or 'APPEND').upper() == 'APPEND' and (sheet_numbers or (one_file_retransfer and not targets)):
         return 'REPLACE'
     return mode if mode else ('REPLACE' if targets or sheet_numbers else 'APPEND')
@@ -290,7 +293,7 @@ def perform_drawing_transfer(
 
     고객컨펌 단계에서 영업이 확정(CONFIRMED)한 뒤 보내는 전달은 최종 도면 올림이다(2026-12-15 주문 6385 —
     :func:`~foms.services.orders.final_drawing_gate.is_final_upload`): 도면 상태는 CONFIRMED 그대로, 이력 ``TRANSFER`` 줄에
-    ``final_upload``, 파일마다 바꿀 도면(``files[].replace_of``)은 바로 반영과 같은 교체 규칙. 바로 반영의 메모 · 공장 요청 검사 ·
+    ``final_upload``, 파일마다 바꿀 도면(``files[].replace_of``)은 모든 단계가 같은 교체 규칙. 바로 반영의 메모 · 공장 요청 검사 ·
     생산팀 알림과 영업 전달 알림은 없다.
 
     drawing_current_files 갱신·drawing_status='TRANSFERRED'·전달 히스토리 append·담당자
@@ -384,7 +387,7 @@ def perform_drawing_transfer(
         if refused:
             return refusal(400, *refused)
     # 생산·시공 단계 수정본 앞 검사(설계서 2026-11-25 §5 순서 — 메모 → 파일 바꿀 도면 → 열린 공장 요청).
-    picks = collect_picks(files or []) if (hotfix or final_upload) and not keep_current else {}
+    picks = {} if keep_current else manual_picks(new_files, collect_picks(files or []), old_files)
     if hotfix:
         refused = precheck(s_data, note=note, new_files=new_files, picks=picks, old_files=old_files)
         if refused is not None:
@@ -407,14 +410,14 @@ def perform_drawing_transfer(
     plan = keep_current_plan(old_files) if keep_current else plan_transfer_files(
         old_files, new_files, s_data, drawing_status=drawing_status, hotfix=hotfix or final_upload, mode=mode,
         replace_target_keys=replace_target_keys, is_retransfer=is_retransfer,
-        picks=manual_picks(new_files, picks) if hotfix or final_upload else None,
+        picks=picks,
     )
     if plan.error:
         if plan.error_code:   # 파일마다 고른 도면이 겹침(같은 도면 두 번 · 이번 시트 새 판이 이미 바꾸는 도면) — 400 PICK_TARGET
             return refusal(400, plan.error_code, plan.error)
         return {'success': False, 'message': plan.error}, 400
     mode, is_retransfer, other_sheet_only = plan.mode, plan.is_retransfer, plan.other_sheet_only
-    replace_target_keys = plan.replace_target_keys   # 파일마다 고르는 전달은 교체 대상을 쓰지 않는다(이력도 그대로 적음)
+    replace_target_keys = plan.replace_target_keys   # 파일마다 고른 전달은 실제로 바뀐 옛 도면(이력 화면이 이름과 그림을 보인다)
     updated_files = plan.updated_files
     replaced_target_numbers = plan.replaced_numbers
     sheet_replaced_numbers = plan.sheet_replaced_numbers
@@ -450,7 +453,8 @@ def perform_drawing_transfer(
         'files': new_files,
         'previous_current_files': old_files,  # 취소 시 복원용
         'mode': _history_mode(mode, one_file_retransfer=is_retransfer and not other_sheet_only and len(old_files) <= 1,
-                              targets=replace_target_keys, sheet_numbers=sheet_replaced_numbers),
+                              targets=replace_target_keys, sheet_numbers=sheet_replaced_numbers,
+                              picked_numbers=replaced_target_numbers if picks else None),
         'replace_target_keys': replace_target_keys if replace_target_keys else None,
         'replace_target_numbers': replaced_target_numbers if replaced_target_numbers else None,
         'replace_target_key': replace_target_keys[0] if len(replace_target_keys) == 1 else None,
@@ -476,7 +480,7 @@ def perform_drawing_transfer(
         prepare_structured(s_data)
     pairs = sure_pairs(plan, old_files, new_files, picks)
     if final_upload and not hotfix:   # 손 파일로 최종 도면을 바꿔도 그 장의 신원 · 공장 지정을 이어받는다(펜 저장과 같은 길)
-        keep_picked_identity({**picks, **manual_pairs(pairs, new_files)}, old_files)(s_data)
+        keep_picked_identity(manual_pairs(pairs, new_files), old_files)(s_data)
     fix_result = None
     if hotfix:
         # 같은 사본에서 — 고치는 중 풀림 · 파일 이어받기 · 손 처리 풀기(생산) · 패킹 줄 체크 풀기(설계서 2026-11-25 §3-4 ~ §3-7).
@@ -735,11 +739,13 @@ def api_order_transfer_drawing(order_id):
         if pending_sheet_ids and is_as_drawing_stage(order):
             return transfer_pending_as(db, order, current_user, data.get('note', ''))
         manual_files = list(data.get('files') or [])
+        sheet_targets = data.get('sheet_targets') if isinstance(data.get('sheet_targets'), dict) else {}
         pending_files = []
         if pending_sheet_ids:
             wanted = set(pending_sheet_ids)
             pending_files = [
-                {'key': p['key'], 'filename': p['filename'], 'sheet_id': p['sheet_id'], 'sig': p.get('sig') or ''}
+                {'key': p['key'], 'filename': p['filename'], 'sheet_id': p['sheet_id'], 'sig': p.get('sig') or '',
+                 'replace_of': sheet_targets.get(p['sheet_id'])}
                 for p in materialize_pending_snapshot(order)
                 if p['sheet_id'] in wanted
             ]
