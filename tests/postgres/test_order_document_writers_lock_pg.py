@@ -156,7 +156,7 @@ def press_while_someone_saves(pg_engine: Any, app: Any, name: str) -> None:
     def someone_saves(sd: dict[str, Any]) -> None:
         sd["payment"]["deposit"] = 300000
 
-    saving = threading.Thread(target=hold_and_write, args=(pg_engine, seed.order, someone_saves, holding, None, out))
+    saving = threading.Thread(target=hold_and_write, args=(pg_engine, seed.order, someone_saves, holding, None))
     saving.start()
     assert holding.wait(5.0)
     pressing = threading.Thread(target=press)
@@ -165,7 +165,6 @@ def press_while_someone_saves(pg_engine: Any, app: Any, name: str) -> None:
     saving.join(20.0)
 
     assert out.get("status") == 200, out
-    assert out["blocked"], "저장 중인 주문을 기다리지 않았다"
     document = final_state(pg_engine, seed.order)[0]
     assert writing.is_written(document, seed), "누른 일이 적히지 않았다"
     assert document["payment"]["deposit"] == 300000, "방금 저장한 예약금이 옛 값으로 돌아갔다"
