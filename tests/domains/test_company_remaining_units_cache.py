@@ -107,7 +107,7 @@ def test_two_freelancers_same_month_compute_once(app, monkeypatch) -> None:
     assert len(calls) == 1 and len(_slice_keys(fake)) == 1
     assert one["company"] is True and two["company"] is True
     assert [c["units_left"] for w in one["weeks"] for c in w] == [c["units_left"] for w in two["weeks"] for c in w]
-    next_month = (get_today_kst().replace(day=1) + datetime.timedelta(days=40)).strftime("%Y-%m")
+    next_month = (datetime.date.fromisoformat(month + "-01") + datetime.timedelta(days=40)).strftime("%Y-%m")
     _calendar_for(app, users[0], next_month)
     assert len(calls) == 2  # 대조군: 다른 달은 다른 열쇠
     monkeypatch.setenv("FOMS_DASHBOARD_MICRO_CACHE_ENABLED", "no")
