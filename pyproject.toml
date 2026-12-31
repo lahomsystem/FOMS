@@ -13,7 +13,7 @@ dependencies = [
     # import 는 함수 안에서만 한다(foms/services/brain/word_search.py) — 모델이 메모리를 약 0.3 GB 쓴다.
     "bm25s==0.3.16",
     "boto3==1.43.115",
-    "cryptography==50.0.2",
+    "cryptography==51.0.1",
     "flask==3.1.3",
     "flask-compress==1.25",
     "flask-limiter==4.1.1",
