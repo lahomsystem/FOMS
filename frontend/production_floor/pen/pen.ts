@@ -197,6 +197,11 @@ function showOriginal({ viewer, img, card }: Page): void {
 function start(page: Page): boolean {
   const { viewer, img } = page;
   const stage = part(viewer, '[data-pp-v-zoom]');
+  // 쓰던 창이 화면과 함께 갈렸으면 남은 판을 치운다. 그냥 두면 새 창에서 쓰기가 열리지 않는다.
+  if (current && current.viewer !== viewer) {
+    current.ink.destroy();
+    current = null;
+  }
   if (current || !stage || !part(viewer, '[data-pp-pedit]')) return false;
   listen(viewer, stage);
   say(viewer, '');

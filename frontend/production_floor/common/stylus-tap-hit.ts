@@ -2,6 +2,12 @@
 
 /** 단추 사이 틈에 떨어진 펜 끝을 이 거리(px) 안의 단추로 옮긴다. */
 export const SNAP = 8;
+/** 뗀 자리가 단추 밖이어도 이만큼(px)은 같은 단추로 본다. */
+export const NEAR = 8;
+/** 이보다 많이(px) 움직이면 끌기다. */
+export const MOVE = 24;
+/** 이보다 오래(ms) 대고 있으면 찍기가 아니다. */
+export const HOLD = 1200;
 
 const BUTTON = 'button, a[href], [role="button"], [role="tab"], summary, label, input[type="checkbox"], input[type="radio"]';
 /** 그림을 그리는 칸과 글을 쓰는 칸은 펜 찍기로 바꾸지 않는다. */

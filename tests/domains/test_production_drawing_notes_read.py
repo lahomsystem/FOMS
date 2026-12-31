@@ -17,6 +17,7 @@ from sqlalchemy import event
 from werkzeug.security import generate_password_hash
 
 from db import db_session, engine
+from foms.areas.production_base.service import drawing_notes_read as new_read
 from foms.areas.production_base.service import production_sheet_view as new_sheet_view
 from foms.services.datetime_kst import get_today_kst, now_utc_naive
 from foms.services.production import drawing_notes_read as old_read, pen_record
@@ -144,7 +145,7 @@ def test_board_cards_carry_note_and_old_twin(app, monkeypatch):
     assert [n["view_url"] for n in b["old_notes"]] == [f"/api/files/view/{_old.storage_key}"] and a["old_notes"] == d["old_notes"] == []
 
 
-@pytest.mark.parametrize("read", [old_read])
+@pytest.mark.parametrize("read", [old_read, new_read])
 def test_old_notes_follow_the_replaced_file_and_stay_beside_my_new_note(app, monkeypatch, read):
     """도면팀이 파일을 두 번 바꾼 장(k1 → k2 → k3)과 자리가 바뀐 장. 새 기록을 써도 이전 기록은 남는다(사장님 2026-12-31)."""
     files = [{"key": "k3.png"}, {"key": "m2.png"}, {"key": "n1.png"}]

@@ -1,18 +1,13 @@
 /**
- * 펜으로 찍으면 브라우저의 click 을 기다리지 않고 뗀 때 바로 단추를 누른다. 손가락과 마우스는 브라우저에 맡긴다.
+ * 펜으로 찍으면 브라우저의 click 을 기다리지 않고 뗀 때 바로 단추를 누른다. 마우스는 브라우저에 맡기고, 손가락은 `finger-tap` 이 맡는다.
  * 안드로이드 크롬은 펜 끝이 조금 떨리거나 0.5초 넘게 대고 있으면 click 을 내지 않고, 단추 사이 틈에 떨어지면 아무것도 누르지 않는다.
  */
 
 import { ask } from '../../shell/hub';
-import { aimAt, type Aim, buttonOf, canScroll, distanceTo, isLocked, isOffLimits, nearest, SNAP } from './stylus-tap-hit';
+import { fingerCancel, fingerDown, fingerMove, fingerUp, heldBy } from './finger-tap';
+import { aimAt, type Aim, buttonOf, canScroll, distanceTo, HOLD, isLocked, isOffLimits, MOVE, NEAR, nearest, SNAP } from './stylus-tap-hit';
 import { count, isCounting, offerTapStat, TAP_STAT, timeNextPaint } from './stylus-tap-stat';
 
-/** 뗀 자리가 단추 밖이어도 이만큼(px)은 같은 단추로 본다. */
-const NEAR = 8;
-/** 이보다 많이(px) 움직이면 끌기다. */
-const MOVE = 24;
-/** 이보다 오래(ms) 대고 있으면 찍기가 아니다. */
-const HOLD = 1200;
 /** 눌렀다고 보는 필압. 펜을 드는 동안에도 0.01 쯤이 온다. */
 const FIRM = 0.04;
 /** 누른 뒤 이 시간(ms) 안에 오는 브라우저의 click 을 한 번 막는다. */
@@ -36,7 +31,7 @@ interface Touching extends Aim {
 }
 
 let pen: Touching | null = null;
-let guard: (Aim & { until: number }) | null = null;
+let guard: (Aim & { x: number; y: number; until: number }) | null = null;
 let pressing = false;
 
 const showPressed = (button: HTMLElement, on: boolean): void => { button.classList.toggle('is-pen-down', on); };
@@ -49,6 +44,7 @@ function letGo(): void {
 const dropGuard = (): void => { guard = null; };
 
 function onDown(event: PointerEvent): void {
+  if (event.pointerType === 'touch') fingerDown(event, pen !== null);
   // 펜을 쥔 손바닥은 touch 로 함께 올 수 있어 마우스와 펜만 막기를 푼다.
   if (event.pointerType !== 'mouse' && event.pointerType !== 'pen') return;
   dropGuard();
@@ -89,6 +85,7 @@ function liftedAt(held: Touching, { pressure, clientX, clientY }: PointerEvent):
 }
 
 function onMove(event: PointerEvent): void {
+  fingerMove(event);
   if (!pen || event.pointerId !== pen.id) return;
   const { clientX: x, clientY: y, pressure } = event;
   if (!pen.cancelled) {
@@ -113,6 +110,17 @@ function whyNot({ button, snapped, since, farthest, ...from }: Touching, x: numb
   return !button.isConnected || isLocked(button) || distanceTo(button, x, y) > reach ? 'out' : null;
 }
 
+/** 단추를 바로 누르고, 뒤따라 올 브라우저의 click 을 막을 준비를 한다. */
+function hit(aim: Aim, x: number, y: number): void {
+  guard = { ...aim, x, y, until: performance.now() + GUARD };
+  pressing = true;
+  try {
+    aim.button.click();
+  } finally {
+    pressing = false;
+  }
+}
+
 function finish(held: Touching, x: number, y: number): void {
   letGo();
   const why = whyNot(held, x, y);
@@ -121,22 +129,20 @@ function finish(held: Touching, x: number, y: number): void {
     return;
   }
   const pressedAt = performance.now();
-  guard = { button: held.button, snapped: held.snapped, until: pressedAt + GUARD };
-  pressing = true;
-  try {
-    held.button.click();
-  } finally {
-    pressing = false;
-  }
+  hit({ button: held.button, snapped: held.snapped }, x, y);
   count('hits');
   timeNextPaint(pressedAt);
 }
 
-function onUp({ pointerId, clientX, clientY }: PointerEvent): void {
+function onUp(event: PointerEvent): void {
+  const { pointerId, clientX, clientY } = event;
+  const button = event.pointerType === 'touch' ? fingerUp(event) : null;
+  if (button) hit({ button, snapped: false }, clientX, clientY);
   if (pen && pointerId === pen.id) finish(pen, clientX, clientY);
 }
 
 function onCancel({ pointerId }: PointerEvent): void {
+  fingerCancel(pointerId);
   if (!pen || pointerId !== pen.id) return;
   pen.cancelled = true;
   showPressed(pen.button, false);
@@ -150,6 +156,11 @@ function keepFromDragging(event: TouchEvent): void {
 
 /** 굴러갈 것이 없는 자리는 닿을 때부터 막는다. 뜬 채 온 펜이 크게 흔들려도 찍기가 끊기지 않는다. */
 function onTouchStart(event: TouchEvent): void {
+  const finger = heldBy(event.target);
+  if (finger) {
+    if (finger.inWindow && event.cancelable && !canScroll(finger.button)) event.preventDefault();
+    return;
+  }
   if (pen && !pen.cancelled && !canScroll(pen.button)) keepFromDragging(event);
 }
 
@@ -168,13 +179,15 @@ function onTouchEnd({ changedTouches }: TouchEvent): void {
 /** 이미 누른 찍기에 뒤따라온 브라우저의 click 을 한 번 막는다. 그냥 두면 두 번 눌린다. */
 function onClick(event: MouseEvent): void {
   if (pressing || !guard) return;
-  const { button, snapped, until } = guard;
+  const { button, snapped, x, y, until } = guard;
   if (performance.now() > until) {
     dropGuard();
     return;
   }
   // 틈에서 옆 단추로 옮긴 찍기의 click 은 단추가 아닌 곳에 온다.
-  if (!button.contains(event.target as Node) && !(snapped && !buttonOf(event.target))) return;
+  // 누르자마자 그 자리 단추가 바뀌었어도([취소] 자리에 [닫기]) 같은 누름의 click 이다.
+  const samePlace = event.isTrusted && event.detail > 0 && Math.abs(event.clientX - x) <= NEAR && Math.abs(event.clientY - y) <= NEAR;
+  if (!samePlace && !button.contains(event.target as Node) && !(snapped && !buttonOf(event.target))) return;
   dropGuard();
   count('native');
   event.preventDefault();

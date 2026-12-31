@@ -138,7 +138,9 @@ describe('기록 쓰기', () => {
     catchScripts(log, (nth) => { if (nth === 0) putPen(log); return 'load'; });
   };
 
-  it('처음 누를 때 스크립트를 받고 연다', async () => {
+  it('크게 보기를 열 때 스크립트를 미리 받고, 누르면 바로 연다', async () => {
+    const opened = await look([open(0)], { before: loads });
+    expect([kinds(opened.log, 'script').length, kinds(opened.log, 'start').length]).toEqual([1, 0]);
     const seen = await look([open(0), write], { before: loads });
     expect(kinds(seen.log, 'script').map(([, src]) => src)).toEqual(['/static/js/production/foms-production-pen.js']);
     expect(kinds(seen.log, 'start').length).toBe(1);
@@ -152,9 +154,9 @@ describe('기록 쓰기', () => {
   it('못 받으면 다시 누를 수 있다', async () => {
     const seen = await look([open(0), write, write], { before: (log) => {
       writeNotes();
-      catchScripts(log, (nth) => { if (nth === 1) putPen(log); return nth === 0 ? 'error' : 'load'; });
+      catchScripts(log, (nth) => { if (nth === 2) putPen(log); return nth < 2 ? 'error' : 'load'; });
     } });
-    expect([kinds(seen.log, 'script').length, kinds(seen.log, 'start').length]).toEqual([2, 1]);
+    expect([kinds(seen.log, 'script').length, kinds(seen.log, 'start').length]).toEqual([3, 1]);
     expect(need<HTMLButtonElement>(document, '[data-pp-pen-open]').disabled).toBe(false);
   });
 

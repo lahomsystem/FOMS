@@ -21,6 +21,9 @@ function openViewer(card: HTMLElement, opener: HTMLElement): void {
   callZoom('reset');
   render();
   inViewer('[data-pp-v-close]')?.focus();
+  // 처음 누를 때 받으면 그동안 단추가 멈춘 듯 보인다. 못 받으면 누를 때 다시 받는다.
+  const write = inViewer('[data-pp-pen-open]');
+  if (write && !write.hidden) loadPen(write).catch(() => offer(LOADING, null));
 }
 
 function go(index: number): void {

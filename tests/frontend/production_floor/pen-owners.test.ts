@@ -16,7 +16,7 @@ const names = (): string[] => Array.from(document.querySelectorAll('[data-pp-sho
   `${node.getAttribute('aria-pressed') === 'true' ? '*' : ''}${node.textContent}`));
 const writer = (): string | null => (need(document, '[data-pp-pmeta]').hidden ? null : need(document, '[data-pp-pmeta]').textContent);
 const askHidden = (): boolean => !!need(document, '[data-pp-note-req]').hidden;
-const show = (who: number | 'orig'): Step => click(`[data-pp-show="${who}"]`);
+const show = (who: number | string): Step => click(`[data-pp-show="${who}"]`);
 const caption = (): string | null => (box('pen').hidden ? null : box('pen-cap').textContent);
 const lastBody = (seen: Awaited<ReturnType<typeof request>>) => (sentOf(seen).pop() as [string, string, { pen_note?: unknown }])[2];
 
@@ -64,6 +64,35 @@ describe('누구의 기록을 볼지', () => {
     expect(names()).toEqual(['원본', '*']);
     expect(writer()).toBe('');
     expect(need(document, '[data-pp-pen-open]').textContent).toBe('내 기록 고치기');
+  });
+
+  it('도면이 바뀌기 전 기록도 이름을 눌러 보고, 지금 도면이 아니라고 적는다', async () => {
+    const seen: unknown[] = [];
+    const note: Step = () => { seen.push([picture(), writer(), askHidden(), need(document, '[data-pp-pmeta]').classList.contains('is-old')]); };
+    const old = (id: number, owner: number, at: string) => ({ id, owner_id: owner, version: 1, by: `시험${owner}`, at, view_url: `/old/${id}.png` });
+    await request([view('1/3'), note, show('old:7'), note, show(MINE), note], { swap: WITH_CALLERS, before: () => {
+      seen.length = 0;
+      notes(FIRST, { owner: MINE })();
+      card('1/3').setAttribute('data-notes-old', JSON.stringify([old(9, MINE, '12.15 9:00'), old(7, MINE, '12.14 9:00'), old(6, MATE, '12.13 9:00'),
+        { ...old(5, MATE, ''), view_url: '' }]));
+    } });
+    expect(seen).toEqual([
+      ['/note/1/3/17.png', '시험17 12.16 10:00', false, false],
+      ['/old/7.png', '바뀌기 전 도면 · 시험17 12.14 9:00', true, true],
+      ['/note/1/3/17.png', '시험17 12.16 10:00', false, false],
+    ]);
+    expect(names()).toEqual(['원본', '*시험17', '이전 시험17 12.15 9:00', '이전 시험17 12.14 9:00', '이전 시험15']);
+  });
+
+  it('새 도면에 기록이 없으면 이전 단추로 보라고 적는다', async () => {
+    await request([view('1/3')], { swap: WITH_CALLERS, before: () => {
+      setConfig(FIRST);
+      card('1/3').setAttribute('data-note-old', '1');
+      card('1/3').setAttribute('data-notes-old', JSON.stringify([{ id: 7, owner_id: MINE, version: 1, by: '홍길동', at: '12.14', view_url: '/old/7.png' }]));
+    } });
+    expect(picture()).toBe(original('1/3'));
+    expect(names()).toEqual(['*원본', '이전 홍길동']);
+    expect(writer()).toBe('도면이 바뀌었어요 · 앞 기록은 [이전] 단추로 보세요');
   });
 
   it('요청할 수 없는 도면에서는 요청 단추를 숨긴다', async () => {

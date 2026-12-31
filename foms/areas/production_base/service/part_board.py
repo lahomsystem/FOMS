@@ -257,6 +257,7 @@ def build_card(row: dict[str, Any], entry: dict[str, Any], position: tuple[int, 
     snap = MarkSnapshot.from_row(marks.get((order_id, key, part)))
     extra = _card_state(row, entry, snap, ctx)
     sd = row.get("structured_data") or {}
+    successors = file_successor(sd)
     item_label, item_spec, item_color = card_item_parts(sd, entry, row)
     alerts = card_alerts(row.get("home_alerts"), entry, ctx["files"][order_id])  # 바뀐 도면에만 싣는다
     alerts = drop_cancel_lines(alerts, row)  # 품목 취소는 cancel_tag 가 말하므로 "바뀜"을 또 붙이지 않는다
@@ -278,8 +279,8 @@ def build_card(row: dict[str, Any], entry: dict[str, Any], position: tuple[int, 
         "rework": key in rework_pick(sd, REWORK_KEYS) or (is_order_entry(entry) and bool(rework_pick(sd, REWORK_STEPS))),
         "others": _other_words(order_id, key, part, marks, ctx["hands"][order_id], ctx),
         "replaced": replaced_info(order_id, entry, ctx["current_keys"][order_id], ctx["by_sheet"], part,
-                                  file_successor(row.get("structured_data")).get(key, "")),
-        **card_note(ctx, order_id, entry, position[1]),  # 펜 기록 칸
+                                  successors.get(key, "")),
+        **card_note(ctx, order_id, entry, position[1], successors),  # 펜 기록 칸
         "insp": ctx["insp"].card(row, entry, part), **extra,
         # 도면 없는 주문 카드는 도면 번호와 그림이 없다
         **({"order_card": True, "no": 0, "of": 0, "is_image": False} if is_order_entry(entry) else {"order_card": False}),

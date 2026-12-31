@@ -24,6 +24,14 @@ export const me = (): string => String(cfg.me_id);
 
 const notesOf = (card: Card): Note[] => safeJsonParse<Note[]>(attr(card, 'data-notes'), []);
 
+/** 도면이 바뀌기 전에 쓴 기록. 기록부터 보는 사람에게도 먼저 띄우지 않는다. */
+export const oldNotes = (card: Card): Note[] => safeJsonParse<Note[]>(attr(card, 'data-notes-old'), []).filter((note) => note.view_url);
+
+/** 사람 번호와 겹치지 않게 이전 기록은 기록 번호로 고른다. */
+export const oldKey = (note: Note): Shown => `old:${note.id}`;
+
+export const oldOf = (notes: Note[], show: Shown): Note | undefined => notes.find((note) => oldKey(note) === show);
+
 /** 합친 그림이 지워진 기록은 볼 수 없으므로 뺀다. */
 export const shownNotes = (card: Card): Note[] => notesOf(card).filter((note) => note.view_url);
 

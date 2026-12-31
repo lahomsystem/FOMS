@@ -105,6 +105,37 @@ describe('펜으로 찍기', () => {
   });
 });
 
+describe('손가락으로 누르기', () => {
+  const asWindow: Step = () => { need(document, '[data-fixed]').setAttribute('role', 'dialog'); };
+  const FINGER = { pointerType: 'touch', pressure: 1 };
+  const PALM = { ...FINGER, pointerId: 9, isPrimary: false };
+  const REQUEST: Spot = [500, 530];
+  const finger = (spot: Spot, more: object = {}): Step => down(spot, { ...FINGER, ...more });
+  const lift = (spot: Spot, more: object = {}): Step => pointer('pointerup', spot, { ...FINGER, ...more });
+
+  it('창 안 단추는 미끄러지거나 오래 대도 뗀 때 누르고, 뒤따라온 click 은 막는다', async () => {
+    const seen = await tap([asWindow, finger(REQUEST), touch('touchstart', REQUEST, 'direct'), move([520, 530], FINGER), lift([520, 530]), nativeClick('[data-name="요청"]'),
+      finger(REQUEST), wait(700), lift(REQUEST), wait(900), finger([500, 630]), touch('touchstart', [500, 630], 'direct'), lift([500, 630])]);
+    expect(pressed(seen)).toEqual(['요청', '요청', '창 안']);
+    expect(blocked(seen, 'touchstart')).toEqual([true, false]);
+  });
+
+  it('밀거나 너무 오래 대거나 브라우저가 가져가거나 손바닥이면 누르지 않는다', async () => {
+    const seen = await tap([asWindow, finger(REQUEST), move([540, 530], FINGER), lift(REQUEST), finger(REQUEST), wait(1300), lift(REQUEST),
+      finger(REQUEST), pointer('pointercancel', REQUEST, FINGER), lift(REQUEST), finger(REQUEST, { width: 140 }), lift(REQUEST), finger(REQUEST), finger(REQUEST), lift([700, 530])]);
+    expect(pressed(seen)).toEqual([]);
+  });
+
+  it('손바닥이 함께 닿아 있으면 창 밖 단추도 누르고, 펜이 닿아 있으면 손날로 본다', async () => {
+    const seen = await tap([finger(PEN), finger([640, 200], PALM), lift([640, 200], PALM), finger(PEN, { isPrimary: true }), lift(PEN)]);
+    expect(pressed(seen)).toEqual([]);
+    const both = await tap([finger([640, 200], { pointerId: 9 }), finger(PEN, { isPrimary: false }), lift(PEN, { isPrimary: false })]);
+    expect(pressed(both)).toEqual(['펜']);
+    const held = await tap([asWindow, down(PEN), finger(REQUEST, PALM), lift(REQUEST, PALM), up(PEN)]);
+    expect(pressed(held)).toEqual(['펜']);
+  });
+});
+
 describe('필압으로 보는 펜', () => {
   it('눌렀다 약해지면 뗀 것으로 보고, 떠서 멀어지는 움직임은 세지 않는다', async () => {
     const seen = await tap([down(PEN, { pressure: 0.07 }), move([32, 22], { pressure: 0.06 }), move([120, 90], { pressure: 0.01 }), up([140, 100])], DEBUG);
