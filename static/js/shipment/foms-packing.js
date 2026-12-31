@@ -291,7 +291,7 @@
     var res = await doFetch(apiUrl(orderId), Object.assign({
       credentials: 'same-origin',
       headers: { 'X-Requested-With': 'XMLHttpRequest' }
-    }, options));
+    }, options)).catch(function () { throw new Error('연결이 끊겼어요. 다시 연결되면 한 번 더 눌러 주세요.'); });
     var data = await res.json().catch(function () { return {}; });
     if (!res.ok || !data.success) {
       throw new Error(data.error || data.message || '요청에 실패했습니다.');
@@ -397,11 +397,11 @@
     if (!check) return;
     var row = check.closest('.foms-packing-row');
     if (!row) return;
-    var key = row.dataset.key;
-    var checked = check.checked;
-    row.classList.toggle('foms-packing-row--checked', checked);
-    postPacking({ updates: [{ key: key, checked: checked }] }).then(function (ok) {
-      if (!ok) check.checked = !checked;
+    var orderId = state.orderId;
+    row.classList.toggle('foms-packing-row--checked', check.checked);
+    postPacking({ updates: [{ key: row.dataset.key, checked: check.checked }] }).then(function (ok) {
+      // 저장하지 못하면 서버가 마지막으로 알려 준 줄로 되돌린다. 그새 다른 주문을 열었으면 그대로 둔다.
+      if (!ok && orderId === state.orderId) renderRows(sheetEl(), state.items);
     });
   });
 
