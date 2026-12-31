@@ -20,7 +20,7 @@ export function synced(button: Element, { version, item_refs }: { version?: numb
   const moved = item_refs ?? {};
   const orderId = (button.closest('[data-order-id]') ?? button).getAttribute('data-order-id') ?? '';
   if (version != null) {
-    for (const cell of document.querySelectorAll(`[data-order-id="${orderId}"][data-version]`)) cell.setAttribute('data-version', String(version));
+    for (const cell of document.querySelectorAll(`[data-order-id="${orderId}"][data-version]:not([data-names-old])`)) cell.setAttribute('data-version', String(version));
   }
   fixRefs(orderId, moved);
   announceMovedRefs(orderId, moved);

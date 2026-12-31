@@ -2,6 +2,9 @@
 import { Html, html, setHtml } from '../../shell/html';
 
 const LOCKED = 'ship-ph-lock';
+const SCROLLER = '.ship-ph-sheet__scroll';
+
+const versionIn = (part: Element): string | null => part.querySelector('[data-version]')?.getAttribute('data-version') ?? null;
 
 export const phoneOf = (node: Element | null): HTMLElement | null => node?.closest<HTMLElement>('[data-ship-ph]') ?? null;
 export const shownPhone = (): HTMLElement | null => document.querySelector<HTMLElement>('[data-ship-ph]');
@@ -49,6 +52,30 @@ export class Drawer {
     markOpen(phone, row);
     toggle(phone, true);
     void this.load(phone, row);
+  }
+
+  /**
+   * 패킹 창을 닫은 뒤에 부른다. 패킹도 주문의 판 번호를 올리므로, 그대로 두면 이어서 고른 시공자와 상차가 거절된다.
+   * 번호만 베끼지 않고 세부를 새로 끼워 그사이 남이 고친 것도 보이게 한다. 고르다 만 상차나 열린 이름판이 있으면 손대지 않는다.
+   */
+  async freshen(): Promise<void> {
+    const { row, turn } = this;
+    const body = shownPhone()?.querySelector('[data-ship-ph-body]');
+    const held = body && versionIn(body);
+    if (!row || !body || held == null) return;
+    try {
+      const part = await fetchPart(String(row.dataset.shipPhSheet));
+      if (turn !== this.turn || body.querySelector('[data-load-orig]') || document.querySelector('.foms-ship-names')) return;
+      const next = document.createElement('div');
+      setHtml(next, part);
+      if (!(Number(versionIn(next)) > Number(held))) return; // 그사이 저장했으면 그대로 둔다
+      const top = body.querySelector(SCROLLER)?.scrollTop ?? 0;
+      setHtml(body, part);
+      const scroller = body.querySelector(SCROLLER);
+      if (scroller) scroller.scrollTop = top;
+    } catch (error) {
+      console.error('패킹한 뒤 휴대폰 출고 세부를 다시 받지 못했습니다.', error);
+    }
   }
 
   /** 닫고, 눌렀던 줄로 초점을 돌려준다. */

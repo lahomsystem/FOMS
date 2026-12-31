@@ -14,7 +14,7 @@ import { sameAsOld, useHandClock } from '../watched';
 export const CELL = '[data-ship-worker-cell]';
 export const INPUT = '.foms-ship-names__input';
 
-const OLD_SCRIPTS = ['tablet-ship-assign-sep', 'ship-item-workers', 'tablet-ship-assign', 'tablet-ship-expand']
+const OLD_SCRIPTS = ['ship-save-line', 'tablet-ship-assign-sep', 'ship-item-workers', 'tablet-ship-assign', 'tablet-ship-expand']
   .map((name) => `static/js/shipment/${name}.js`);
 
 const person = (name: string, more: Partial<BoardPerson> = {}): BoardPerson =>

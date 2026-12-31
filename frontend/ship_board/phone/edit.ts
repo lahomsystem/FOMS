@@ -1,6 +1,7 @@
 /** 출고 정보 고치기 창. 누른 단추의 값으로 칸을 채우고, 저장하면 화면을 다시 받는다. */
 import { reasonText } from '../../shell/api';
 import { listenOnDocument } from '../lib/listen';
+import { saveInLine } from '../lib/save-line';
 import type { Drawer } from './drawer';
 import { announceSaved } from './saved';
 
@@ -123,7 +124,7 @@ export function startEditor(root: HTMLElement, drawer: Drawer): void {
     setSaving(form, true);
     setError(form, '');
     try {
-      await send(orderId, edit);
+      await saveInLine(orderId, () => send(orderId, edit), true);
       if (pressed) remember(pressed, edit);
       if (element) editorWindow(element)?.hide();
       announceSaved(orderId, drawer);

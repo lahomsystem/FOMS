@@ -18,7 +18,7 @@ function cutInlineScript(): string {
   return file;
 }
 
-const OLD_SCRIPTS = [cutInlineScript(), 'static/js/shipment/phone-ship-sheet.js'];
+const OLD_SCRIPTS = ['static/js/shipment/ship-save-line.js', cutInlineScript(), 'static/js/shipment/phone-ship-sheet.js'];
 const runOld = (): void => { for (const path of OLD_SCRIPTS) new Function(readFileSync(path, 'utf8')).call(window); };
 
 const EDITOR = `

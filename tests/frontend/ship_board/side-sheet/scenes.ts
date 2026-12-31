@@ -5,6 +5,7 @@ import type { Reply, Server } from '../../support/server';
 import type { Seen, Watch } from '../watched';
 import { sameAsOld, useHandClock } from '../watched';
 
+const SAVE_LINE = 'static/js/shipment/ship-save-line.js';
 const OLD_FILE = 'static/js/shipment/pc-ship-sheet.js';
 export const DRAWER = '.foms-pc-ship-drawer';
 export const TIME = '[data-tablet-assign-time]';
@@ -106,10 +107,10 @@ export function useSideSheetScreens(): PlayScene {
   useHandClock();
   return async (act, { markup = board(), answers = sheets, pc = true } = {}) => {
     const starts = await loadAfresh(3);
-    runAgain = () => { new Function(readFileSync(OLD_FILE, 'utf8')).call(window); };
+    runAgain = () => { for (const file of [SAVE_LINE, OLD_FILE]) new Function(readFileSync(file, 'utf8')).call(window); };
     return sameAsOld({
       markup: `<main id="main-content">${wrap(markup)}</main>`,
-      oldScripts: [OLD_FILE],
+      oldScripts: [SAVE_LINE, OLD_FILE],
       answers,
       start: () => {
         runAgain = () => runNew(starts);

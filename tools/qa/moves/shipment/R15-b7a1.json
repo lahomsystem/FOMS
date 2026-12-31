@@ -68,10 +68,10 @@
         "static/js/shipment/tablet-ship-assign.js:toggle",
         "static/js/shipment/tablet-ship-assign.js:open",
         "static/js/shipment/tablet-ship-assign.js:onPopClick as pressPanel",
-        "static/js/shipment/tablet-ship-assign.js:@250 as onClick",
-        "static/js/shipment/tablet-ship-assign.js:@274 as onKey",
-        "static/js/shipment/tablet-ship-assign.js:@285 as onScroll",
-        "static/js/shipment/tablet-ship-assign.js:@291 as onSwapped"
+        "static/js/shipment/tablet-ship-assign.js:@252 as onClick",
+        "static/js/shipment/tablet-ship-assign.js:@276 as onKey",
+        "static/js/shipment/tablet-ship-assign.js:@287 as onScroll",
+        "static/js/shipment/tablet-ship-assign.js:@293 as onSwapped"
       ]
     }
   }

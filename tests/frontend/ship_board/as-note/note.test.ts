@@ -39,7 +39,7 @@ const noteRow = (more: string, text?: string): Row[] => [{ id: 24, note: opener(
 function run(scene: string, act: (watch: Watch) => Promise<void>, answers?: (server: Server) => void): Promise<Seen> {
   return sameAsOld({
     markup: scene,
-    oldScripts: ['static/js/shipment/shipment-as-note.js'],
+    oldScripts: ['static/js/shipment/ship-save-line.js', 'static/js/shipment/shipment-as-note.js'],
     start: startAsNote,
     act,
     ...(answers ? { answers } : {}),

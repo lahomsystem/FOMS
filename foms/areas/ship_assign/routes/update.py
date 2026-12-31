@@ -30,10 +30,16 @@ def _refuse(status: int, message: str, code: str):
     return jsonify({"success": False, "data": None, "error": message, "message": message, "code": code}), status
 
 
+def _resulting_version(result: Any) -> int | None:
+    return (result.body.get("resources") or [{}])[0].get("resulting_version")
+
+
 def _saved_answer(result: Any, version: int | None, details: dict[str, Any]):
-    """저장 성공 답. 새 판 번호와 영수증 뒤에 ``details`` 를 잇는다."""
+    """저장 성공 답. 이 저장 앞뒤의 판 번호와 영수증 뒤에 ``details`` 를 잇는다."""
+    own = _resulting_version(result)  # 묶인 AS 를 맞추며 더 오르기 전의 번호
     resp = jsonify({"success": True, "data": {
         "version": version,
+        "base_version": own - 1 if own is not None else None,
         "mutation_receipt": result.read_receipt_id,
         **details,
     }})
@@ -60,7 +66,7 @@ def api_erp_shipment_update(order_id: int):
     ``If-Match`` 헤더나 ``settings_version`` 으로 판 번호를 견주고, 같은 ``Idempotency-Key`` 로 다시 보내면 고치지도 알리지도 않는다.
 
     Returns:
-        ``{success, data: {version, mutation_receipt, …}}``(나머지 칸은 ``answer_data``). 모양 틀림 400 · 권한 없음 403 · 주문 없음 404 ·
+        ``{success, data: {version, base_version, mutation_receipt, …}}``(나머지 칸은 ``answer_data``). 모양 틀림 400 · 권한 없음 403 · 주문 없음 404 ·
         판 번호 어긋남 409 · 받을 수 없는 값 422 · 그 밖 500.
     """
     user, denied = shipment_edit_gate()
@@ -98,7 +104,7 @@ def api_erp_shipment_update(order_id: int):
         logger.exception("[ERP_SHIPMENT] 업데이트 오류: %s", exc)
         return jsonify({"success": False, "message": str(exc)}), 500
 
-    version = (result.body.get("resources") or [{}])[0].get("resulting_version")
+    version = _resulting_version(result)
     if not result.replayed:
         version = run_after_save(db, order, save, saved, version)
     return _saved_answer(result, version, answer_data(db, order, save, saved, replayed=result.replayed))
