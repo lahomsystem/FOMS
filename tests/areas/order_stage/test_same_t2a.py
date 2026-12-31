@@ -6,6 +6,7 @@ import dataclasses
 import itertools
 import logging
 import re
+import time
 from collections.abc import Callable, Iterator
 from types import SimpleNamespace
 from typing import Any
@@ -326,9 +327,10 @@ def test_if_match(raw: Any) -> None:
 # ── 저절로 생기는 할 일 ──────────────────────────────────────────────
 
 def _tasks(order_id: int) -> list[Any]:
+    """할 일의 줄들. 고친 시각이 언제 바뀌었는지는 여기서 견주지 않는다 — `trace` 의 UPDATE 문이 보여 준다."""
     db_session.expire_all()
     return [(t.title, t.status, t.owner_team, t.owner_user_id, t.due_date, repr(t.meta), bool(t.task_uuid), t.version,
-             t.provenance, t.created_at is not None, t.updated_at == t.created_at)
+             t.provenance, t.created_at is not None, t.updated_at is not None)
             for t in db_session.query(OrderTask).filter_by(order_id=order_id).order_by(OrderTask.id)]
 
 
@@ -349,6 +351,7 @@ def test_ensure_auto_task(app: Any, trace: list[str]) -> None:
             got = module.ensure_auto_task(db_session, order_id, auto_key, title, team, due, meta)
             assert "COMMIT" not in trace
             db_session.commit()
+            time.sleep(0.02)  # 시계 눈금이 넘어가야 다음에 고친 시각이 저장문에 늘 들어간다
             assert meta == before
             steps.append((got is None, list(trace), _tasks(order_id)))
         kept.append(steps)
