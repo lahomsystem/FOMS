@@ -73,8 +73,8 @@
         "static/js/shipment/shipment-as-note.js:openNote",
         "static/js/shipment/shipment-as-note.js:closeNote",
         "static/js/shipment/shipment-as-note.js:saveNote",
-        "static/js/shipment/shipment-as-note.js:@193 as onClick",
-        "static/js/shipment/shipment-as-note.js:@213 as onKey"
+        "static/js/shipment/shipment-as-note.js:@201 as onClick",
+        "static/js/shipment/shipment-as-note.js:@221 as onKey"
       ]
     },
     "frontend/ship_board/partner-board/chip.ts": {

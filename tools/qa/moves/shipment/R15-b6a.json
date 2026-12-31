@@ -135,9 +135,9 @@
       "from": [
         "static/js/shipment/ship-item-load.js:onPick",
         "static/js/shipment/ship-item-load.js:onAll",
-        "static/js/shipment/ship-item-load.js:@266 as onRefsChanged",
-        "static/js/shipment/ship-item-load.js:@272 as onLoadSaved",
-        "static/js/shipment/ship-item-load.js:@274 as onClick",
+        "static/js/shipment/ship-item-load.js:@275 as onRefsChanged",
+        "static/js/shipment/ship-item-load.js:@281 as onLoadSaved",
+        "static/js/shipment/ship-item-load.js:@283 as onClick",
         "static/js/shipment/ship-item-load-both.js:onBoth",
         "static/js/shipment/ship-item-load-both.js:@30 as onBothClick"
       ]

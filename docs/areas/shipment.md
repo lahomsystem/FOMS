@@ -52,7 +52,7 @@
 | `ship_setup` 출고 설정 | `foms/areas/ship_setup/` | `frontend/ship_setup/` · `templates/ship_setup/` |
 | `dayoff` 휴무 신청 | `foms/areas/dayoff/` | `frontend/dayoff/` · `templates/dayoff/` |
 
-**시험**: 옛 코드는 `tests/domains/test_shipment_*.py` 와 `tests/domains/test_installer_dayoff.py`, 새 코드는 `tests/areas/ship_*` · `tests/areas/dayoff` · `tests/areas/shipment` 와 `tests/frontend/ship_board` · `tests/frontend/ship_setup` · `tests/frontend/dayoff` 다. 구역마다 돌릴 시험은 `tools/qa/test_lists/` 에 적혀 있다.
+**시험**: 옛 코드는 `tests/domains/test_shipment_*.py` 와 `tests/domains/test_installer_dayoff.py`, 화면은 `tests/frontend/shipment` 다. 새 코드는 `tests/areas/ship_*` · `tests/areas/dayoff` · `tests/areas/shipment` 와 `tests/frontend/ship_board` · `tests/frontend/ship_setup` · `tests/frontend/dayoff` 다. 구역마다 돌릴 시험은 `tools/qa/test_lists/` 에 적혀 있다.
 
 `areas.py --list "출고"` 에는 `frontend/` 와 시험이 나오지 않는다. 위의 폴더를 따로 본다.
 
@@ -74,7 +74,7 @@
 5. **검색은 날짜와 상관없이 전체에서 찾는다.** 다만 PC 와 태블릿에서 기간을 함께 적으면 그 기간 안에서만 찾는다. PC 와 태블릿은 100건, 휴대폰은 50건까지 보여 준다. 휴지통에 버린 주문은 '취소' 줄로 따로, 50건까지 보여 준다.
 6. **처음 시공한 사람을 지우지 않는다.** AS 를 접수하면 시공자 칸이 비지만 이름은 `main_installers` 칸에 남는다. 완료 탭과 시공비 정산이 이 칸을 읽는다.
 7. **제품마다 시공자가 다르면 `item_workers` 가 기준이다.** `construction_workers` 는 서버가 그것을 합쳐 만든다. 화면에서 따로 맞추지 않는다.
-8. **시공자 · 상차지 · 시공시간을 저장할 때는 읽어 올 때 받은 판 번호를 함께 보낸다.** 고칠 때마다 하나씩 오르는 숫자다. 그사이 다른 사람이 먼저 저장했으면 서버가 409 로 거절한다. 번호를 보내지 않으면 서버가 비교하지 않고 저장해, 남이 저장한 것을 말없이 덮는다. 시공일을 정하는 주소는 이 번호를 받지 않는다. 저장한 뒤 묶인 AS 의 시공자를 맞추느라 번호가 더 오르면, 답에는 우리가 올린 만큼만 더해 보낸다. 그사이 남이 저장했으면 더하지 않는다. 그래야 다음 저장이 409 로 막힌다.
+8. **시공자 · 상차지 · 시공시간을 저장할 때는 읽어 올 때 받은 판 번호를 함께 보낸다.** 고칠 때마다 하나씩 오르는 숫자다. 그사이 다른 사람이 먼저 저장했으면 서버가 409 로 거절한다. 번호를 보내지 않으면 서버가 비교하지 않고 저장해, 남이 저장한 것을 말없이 덮는다. 시공일을 정하는 주소는 이 번호를 받지 않는다. 저장한 뒤 묶인 AS 의 시공자를 맞추느라 번호가 더 오르면, 답에는 우리가 올린 만큼만 더해 보낸다. 그사이 남이 저장했으면 더하지 않는다. 그래야 다음 저장이 409 로 막힌다. 화면은 같은 주문의 저장을 한 줄로 세워 앞 저장이 끝난 뒤에 다음 것을 보낸다. 번호 없이 저장하는 칸(현장주소 덧글 · 시공시간 · AS 내용)을 저장한 뒤에는, 화면의 번호가 답에 실린 `base_version`(그 저장 바로 앞의 번호)과 같을 때만 새 번호로 올린다. 저장할 때마다 셸이 기억하는 출고 화면도 버린다. 옛 코드는 `static/js/shipment/ship-save-line.js`, 새 코드는 `frontend/ship_board/lib/save-line.ts` 다. 저장하는 곳을 새로 만들면 이것을 거친다. 보낼 값은 줄을 서기 전에, 누른 때의 것으로 읽어 둔다. 앞 시공자 저장이 끝나기 전에 고른 시공자는 고를 때의 번호로 보내 409 로 막히게 한다.
 9. **14일 치 날짜 칸은 주문 내용을 통째로 읽지 않는다.** 필요한 주문만 나중에 채운다(`_hydrate_structured_data`). 통째로 읽으면 화면이 느려진다.
 10. **날짜별 건수를 셈하는 방법을 바꾸면 캐시 키의 판 숫자도 올린다.** 옛 코드는 `foms/web/shipment/dashboard.py` 의 `"v"` 두 곳, 새 코드는 `foms/areas/ship_board/service/page_panel.py` 의 `_COUNTS_VERSION` 과 `_DATES_VERSION` 이다. 올리지 않으면 배포한 뒤에도 옛 숫자가 잠시 나온다.
 11. **화면 조각(탭을 옮길 때 갈아 끼우는 부분)은 PC 14,000바이트, 태블릿 16,775바이트를 넘기지 않는다.** 압축해서 보내는 크기로 잰다. 한도는 `tools/perf/perf_budgets.json` 에 있다. 넘으면 한도를 올리지 말고 화면을 줄인다.
@@ -91,6 +91,7 @@
 - **알림을 눌러 왔는데 그 주문이 보이지 않았다**(12-18). '내 작업만 보기'가 켜져 있어도 알림이 가리키는 주문은 보여 준다(시공팀과 프리랜서는 빼고).
 - **출고에서 뺀 휴무가 시공자 쪽에는 남아 있었다**(12-29). 두 곳을 함께 취소한다.
 - **묶인 AS 가 있는 집에 시공자를 이어서 고르면 두 번째가 409 로 거절됐다**(12-31에 고침). 답에 실은 판 번호가 저장된 것보다 낮았다.
+- **묶인 AS 가 없어도 혼자 이어서 저장하면 409 로 거절됐다**(12-31에 고침). 저장할 때마다 서버의 번호는 오르는데 화면이 옛 번호를 들고 있었다. 상차를 고르고 다른 날에 다녀온 뒤, AS 내용을 적은 뒤, 휴대폰 세부 창에서 패킹을 체크한 뒤에 시공자를 고르면 그랬다. 아직 거절될 수 있는 때: 이름판을 닫고 앞 저장의 답이 오기 전에 다시 골랐을 때, 휴대폰에서 상차를 고르다 만 채 패킹했을 때, 같은 사람이 다른 창에서 저장했을 때.
 - **세부 창의 AS 기록이 404 였다**(12-31에 고침). 상태만 AS 로 바꾼 주문은 `as_axis_status` 가 비어 AS 탭에 없다. 이제 기록 주소를 부르지 않고 여기서는 볼 수 없다고 적는다. 상태를 바꿀 때 이 칸이 채워지지 않는 것(`foms/api/orders/status.py`)은 주문 탭에 남은 문제라, 이런 주문은 아직 AS 탭에도 나오지 않는다.
 - 옛 코드와 새 코드에 똑같이 남아 있는 결함은 `docs/plans/areas/shipment-progress.md` 의 '고치지 않고 적어 두는 옛 동작' 절에 모여 있다. 고장 신고를 받으면 여기부터 본다.
 
@@ -101,7 +102,7 @@
 | 무엇을 보나 | 명령 | 걸린 시간 |
 |---|---|---|
 | 옛 코드와 새 코드가 맞는지 | `python -X utf8 tools/qa/in_step.py` | 1분 |
-| 새 화면 코드 | `npx vitest run tests/frontend/ship_board tests/frontend/ship_setup tests/frontend/dayoff` | 40초 |
+| 새 화면 코드 | `npx vitest run tests/frontend/shipment tests/frontend/ship_board tests/frontend/ship_setup tests/frontend/dayoff` | 40초 |
 | 새 코드가 규칙을 지키는지 | `python -X utf8 tools/qa/clean_area.py dayoff ship_setup ship_recommend ship_assign ship_board` | 1분 |
 | 다섯 구역 시험, 옛 코드로 | 아래 첫째 줄 | 1분 36초 |
 | 다섯 구역 시험, 새 코드로 | 아래 둘째 줄 | 1분 19초 |

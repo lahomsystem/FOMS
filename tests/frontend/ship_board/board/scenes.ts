@@ -6,6 +6,7 @@ import { json } from '../../support/server';
 import type { Seen, Watch } from '../watched';
 import { watched } from '../watched';
 
+const SAVE_LINE = 'static/js/shipment/ship-save-line.js';
 const OLD_FILE = 'static/js/shipment/shipment-dashboard.js';
 export const SETTINGS = 'GET /api/erp/shipment-settings';
 export const save = (id: number): string => `POST /api/erp/shipment/update/${id}`;
@@ -90,7 +91,7 @@ export function screen(orders: Order[], { attributes = '', heads = [], more = ''
 type Start = (root: HTMLElement) => void;
 
 const boardIn = (main: Element): HTMLElement => main.querySelector<HTMLElement>('.erp-dashboard-shipment') ?? (main as HTMLElement);
-const runOld = (): void => { new Function(readFileSync(OLD_FILE, 'utf8')).call(window); };
+const runOld = (): void => { for (const file of [SAVE_LINE, OLD_FILE]) new Function(readFileSync(file, 'utf8')).call(window); };
 
 /** 지금 도는 쪽의 스크립트를 처음부터 다시 돌린다. */
 let runAgain: (main: Element) => void = runOld;
@@ -122,7 +123,7 @@ export async function play({ markup, answers, kept = {}, act }: Play): Promise<S
   runAgain = runOld;
   const { before, after } = await watched({
     markup: `<main id="main-content">${markup}</main>`,
-    oldScripts: [OLD_FILE],
+    oldScripts: [SAVE_LINE, OLD_FILE],
     start: (main) => {
       runAgain = (now) => startBoard(boardIn(now));
       runAgain(main);

@@ -12,6 +12,7 @@ const NEW_PIECE: Record<string, string[]> = {
   'image-export': ['startImageExport'],
   'dashboard-columns': ['startColumns'],
   'partner-request-board': ['startPartnerBoard'],
+  'ship-save-line': [],
   'ship-item-load': ['startItemLoad'],
   'ship-item-load-both': [],
   'tablet-ship-expand': ['startExpand'],

@@ -247,15 +247,15 @@
     "why": "모아 두기와 바로 저장 가르기를 choose 로 모았다. 바로 저장할 때만 이미 그곳인 제품을 빼는 것은 같다",
     "test": "tests/frontend/ship_board/item-load/instant.test.ts::[전부]는 이미 그곳인 제품을 빼고 보낸다"
   },
-  "static/js/shipment/ship-item-load.js:@266": {
+  "static/js/shipment/ship-item-load.js:@275": {
     "why": "startItemLoad 의 listenOnDocument 로 옮겼다. 화면을 떠나면 듣기를 뗀다",
     "test": "tests/frontend/ship_board/item-load/instant.test.ts::시공자를 저장하면서 바뀐 참조도 따라 적는다"
   },
-  "static/js/shipment/ship-item-load.js:@272": {
+  "static/js/shipment/ship-item-load.js:@281": {
     "why": "스스로 보내고 스스로 듣던 이벤트라 없애고, 저장한 뒤 recount 를 바로 부른다",
     "test": "tests/frontend/ship_board/item-load/instant.test.ts::누른 제품만 저장하고, 단추 · 판 번호 · 요약을 고친다"
   },
-  "static/js/shipment/ship-item-load.js:@274": {
+  "static/js/shipment/ship-item-load.js:@283": {
     "why": "startItemLoad 의 listenOnDocument 로 옮기고, 단추마다 할 일을 표로 적어 pressFirst 에 넘긴다",
     "test": "tests/frontend/ship_board/item-load/staged.test.ts::다른 탭에서도 남은 서랍의 상차가 눌리고, 새 출고 화면이 오면 그만 듣는다"
   },

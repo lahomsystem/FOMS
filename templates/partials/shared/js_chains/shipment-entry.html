@@ -8,6 +8,8 @@
 {{ asset_url('js/foms/tablet-domain-sheets.js') }}
 {# 협력사 희망 시공일 2주 판(설계서 2026-11-04-shipment-partner-request-board). #}
 {{ asset_url('js/shipment/partner-request-board.js') }}
+{# 한 사람이 같은 주문을 이어서 저장할 때 제 저장끼리 부딪치지 않게 줄을 세우고 판 번호를 맞춘다. 아래 상차지 · 이름판 · 세부 창이 부르니 그보다 먼저 싣는다. #}
+{{ asset_url('js/shipment/ship-save-line.js') }}
 {# 상차지 고르기 [1][2](PC · 태블릿 · 폰 시트 공용, 설계서 2026-12-07 ship-load) — 문서 위임 싱글턴. #}
 {{ asset_url('js/shipment/ship-item-load.js') }}
 {# 같은 줄 [두 곳 싣기](값 12) · 태블릿 제품명 펼치기 — ship-item-load.js 의 window.FomsShipLoad 를 나눠 쓴다(그 파일 300줄 래칫으로 뗐다). #}

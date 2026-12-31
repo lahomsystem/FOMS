@@ -42,7 +42,8 @@ function repaintButtons(orderId: string, loads: Loads, places: readonly number[]
 function rewriteRows(orderId: string, written: Record<string, string | null>): void {
   for (const element of all(ofOrder(orderId))) {
     for (const [name, value] of Object.entries(written)) {
-      if (value !== null && element.hasAttribute(name)) element.setAttribute(name, value);
+      const isKept = name === 'data-version' && element.hasAttribute('data-names-old');
+      if (value !== null && element.hasAttribute(name) && !isKept) element.setAttribute(name, value);
     }
   }
 }

@@ -81,7 +81,7 @@ export function useLoadScreens(): (markup: string, act: (watch: Watch) => Promis
   beforeEach(() => { vi.stubGlobal('crypto', { randomUUID: () => 'fixed-key' }); });
   return (markup, act, answers) => sameAsOld({
     markup,
-    oldScripts: ['static/js/shipment/ship-item-load.js', 'static/js/shipment/ship-item-load-both.js'],
+    oldScripts: ['static/js/shipment/ship-save-line.js', 'static/js/shipment/ship-item-load.js', 'static/js/shipment/ship-item-load-both.js'],
     start: startItemLoad,
     act: async (watch) => {
       vi.mocked(console.error).mockImplementation((...call: unknown[]) => watch.note('error', ...call.map(String)));

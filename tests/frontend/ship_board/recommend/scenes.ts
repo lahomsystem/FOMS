@@ -76,6 +76,7 @@ export function browserParts(watch: Watch): void {
   vi.stubGlobal('FOMS_ERP_SHELL', { navigateByShell: (...call: unknown[]) => { watch.note('navigate', ...call); return Promise.resolve(); } });
 }
 
+const SAVE_LINE = 'static/js/shipment/ship-save-line.js';
 const OLD_FILE = 'static/js/shipment/shipment-dashboard.js';
 
 const boardIn = (main: Element): HTMLElement => main.querySelector<HTMLElement>('.erp-dashboard-shipment') ?? (main as HTMLElement);
@@ -127,11 +128,11 @@ const forRecommend = (seen: Seen): Seen => ({
 export async function play({ markup, act, ...rest }: Play): Promise<Seen> {
   vi.resetModules();
   const { startRecommendations } = await import('../../../../frontend/ship_board/recommend/window');
-  runAgain = () => { new Function(readFileSync(OLD_FILE, 'utf8')).call(window); };
+  runAgain = () => { for (const file of [SAVE_LINE, OLD_FILE]) new Function(readFileSync(file, 'utf8')).call(window); };
   const { before, after } = await watched({
     ...rest,
     markup: `<main id="main-content">${markup}</main>`,
-    oldScripts: [OLD_FILE],
+    oldScripts: [SAVE_LINE, OLD_FILE],
     start: (main) => {
       runAgain = (now) => startRecommendations(boardIn(now));
       runAgain(main);

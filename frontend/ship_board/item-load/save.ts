@@ -1,5 +1,6 @@
 /** 상차지를 저장한다. 저장하는 동안 누른 것은 모아 두었다가 이어 보낸다. */
 import { announceMovedRefs } from '../item-workers/refs-event';
+import { raiseVersion, saveInLine } from '../lib/save-line';
 import type { Loads } from './buttons';
 import { ALL_BUTTON, BOTH_BUTTON, PICK, all, ofOrder } from './buttons';
 import type { SavedLoad } from './repaint';
@@ -62,8 +63,11 @@ function refusal({ status, data }: Reply): string {
   return data.success ? '' : `저장하지 못했어요. ${data.message || '잠시 뒤 다시 해 주세요.'}`;
 }
 
-async function saveOnce(orderId: string, from: Element, body: object): Promise<SavedLoad | null> {
+/** 판 번호는 앞 저장이 끝난 뒤에 읽는다. */
+async function saveOnce(orderId: string, from: Element, changes: Loads): Promise<SavedLoad | null> {
   try {
+    const version = versionOf(from, orderId);
+    const body = { item_load: changes, ...(version !== null && { settings_version: version }) };
     const reply = await request(orderId, body);
     const why = refusal(reply);
     if (why) {
@@ -72,6 +76,7 @@ async function saveOnce(orderId: string, from: Element, body: object): Promise<S
     }
     const saved = reply.data.data ?? {};
     repaint(orderId, saved);
+    raiseVersion(orderId);
     announceMovedRefs(orderId, saved.item_refs ?? {});
     recount();
     return saved;
@@ -88,12 +93,10 @@ export async function post(orderId: string, from: Element, changes: Loads): Prom
     later.set(orderId, { from, changes: { ...later.get(orderId)?.changes, ...changes } });
     return null;
   }
-  const version = versionOf(from, orderId);
-  const body = { item_load: changes, ...(version !== null && { settings_version: version }) };
   busy.add(orderId);
   for (const button of all(ofOrder(orderId, PICK, BOTH_BUTTON, ALL_BUTTON))) button.classList.add('is-busy');
   say(from, '');
-  const saved = await saveOnce(orderId, from, body);
+  const saved = await saveInLine(orderId, () => saveOnce(orderId, from, changes));
   busy.delete(orderId);
   for (const button of all(ofOrder(orderId, '.is-busy'))) button.classList.remove('is-busy');
   const waiting = later.get(orderId);

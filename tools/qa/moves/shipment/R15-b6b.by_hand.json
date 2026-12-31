@@ -127,11 +127,11 @@
     "why": "창을 note 에서 꺼내고 이름을 풀어 적었다. 저장하고 단추를 바꾸는 차례는 같다",
     "test": "tests/frontend/ship_board/as-note/note.test.ts::저장하지 못하면 창을 둔 채 까닭을 알린다: %s"
   },
-  "static/js/shipment/shipment-as-note.js:@193": {
+  "static/js/shipment/shipment-as-note.js:@201": {
     "why": "눌린 단추마다 할 일을 PRESSED 표로 적고 pressFirst 가 처음 맞는 것을 부른다",
     "test": "tests/frontend/ship_board/as-note/note.test.ts::고른 글을 이어 붙여 저장하면 단추의 글이 바뀐다"
   },
-  "static/js/shipment/shipment-as-note.js:@213": {
+  "static/js/shipment/shipment-as-note.js:@221": {
     "why": "열린 창이 있는지를 current 로 본다. 창을 닫으면 current 가 비니 같은 말이다",
     "test": "tests/frontend/ship_board/as-note/note.test.ts::닫기 · 바깥 · Esc 로 닫히고, 다시 열면 적던 글은 사라진다"
   },

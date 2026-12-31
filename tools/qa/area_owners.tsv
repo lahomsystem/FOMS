@@ -2155,6 +2155,7 @@ static/js/shipment/phone-ship-sheet.js	출고	ship_board
 static/js/shipment/ship-item-load-both.js	출고	ship_board	
 static/js/shipment/ship-item-load.js	출고	ship_board	
 static/js/shipment/ship-item-workers.js	출고	ship_board	
+static/js/shipment/ship-save-line.js	출고	ship_board	
 static/js/shipment/shipment-as-note.js	출고	ship_board	
 static/js/shipment/shipment-change-alert.js	출고	ship_board	
 static/js/shipment/shipment-dashboard.js	출고	ship_board	

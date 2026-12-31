@@ -8,7 +8,7 @@
   "foms/api/shipment/orderer_logos.py": ["03f315f31d342a20", "", "*"],
   "foms/api/shipment/partner_request.py": ["b7efa7fc9a3003b6", "", "*"],
   "foms/api/shipment/recommendations.py": ["188bb794d3057e2f", "", "AS_STATUSES", "RULE_VERSION", "SHIPMENT_AS_ROW_STATUSES", "SHREC_SOURCE", "_build_linked_schedules_for_targets", "_build_targets_for_order_ids", "_compute_recommendation_payload", "_construction_team_forbidden", "_enrich_recommendations", "_finish_asrec_response", "_is_separate_line", "_is_valid_shipment_target", "_load_orders_map", "_opt_int", "_policy_denied", "_release_db_connection", "_render_asrec_timelines", "_shipment_construction_date", "_shipment_edit_decision", "_shipment_workers", "_worker_name_map", "_worker_names", "api_shipment_as_recommendations", "api_shipment_as_recommendations_apply", "api_shipment_as_recommendations_cancel", "api_shipment_as_recommendations_prewarm", "logger"],
-  "foms/api/shipment/settings.py": ["b998467bebeaf0d7", "58821e9b0f3d86d4", "_ITEM_LOAD_KEY", "_ItemWorkersRefused", "_LOAD_FREELANCER_MESSAGE", "_LOAD_NO_ITEM_MESSAGE", "_LOAD_SHAPE_MESSAGE", "_LOAD_UNKNOWN_MESSAGE", "_MAIN_ROW_KEY", "_MAIN_ROW_MISSING_MESSAGE", "_MAIN_ROW_ONLY_WORKERS_MESSAGE", "_MAIN_ROW_OTHER_KEYS", "_current_settings_version", "_if_match_from_request", "_invalidate_reference_caches", "_invalidate_shipment_after_workers", "_notify_load_change", "_reference_policy_decision", "_refuse", "_shipment_edit_decision", "_sync_linked_as_workers", "_workers_sep_map", "api_erp_shipment_settings_get", "api_erp_shipment_settings_save", "api_erp_shipment_update", "erp_shipment_settings", "logger"],
+  "foms/api/shipment/settings.py": ["933075ba6fc113cc", "58821e9b0f3d86d4", "_ITEM_LOAD_KEY", "_ItemWorkersRefused", "_LOAD_FREELANCER_MESSAGE", "_LOAD_NO_ITEM_MESSAGE", "_LOAD_SHAPE_MESSAGE", "_LOAD_UNKNOWN_MESSAGE", "_MAIN_ROW_KEY", "_MAIN_ROW_MISSING_MESSAGE", "_MAIN_ROW_ONLY_WORKERS_MESSAGE", "_MAIN_ROW_OTHER_KEYS", "_current_settings_version", "_if_match_from_request", "_invalidate_reference_caches", "_invalidate_shipment_after_workers", "_notify_load_change", "_reference_policy_decision", "_refuse", "_shipment_edit_decision", "_sync_linked_as_workers", "_workers_sep_map", "api_erp_shipment_settings_get", "api_erp_shipment_settings_save", "api_erp_shipment_update", "erp_shipment_settings", "logger"],
   "foms/services/crew/__init__.py": ["12ce99592a14e674", "015ffd3d6af0c9a4"],
   "foms/services/crew/assignments.py": ["977b76affecd72a0", "554c63ea74e4d8f0", "AssignmentCapExceededError", "InactiveWorkerError", "MAX_INSTALLATION_WORKERS", "REASON_MAX", "_active_rows", "_assert_active_worker", "_clean_reason", "_lock_order", "active_worker_ids", "replace_workers"],
   "foms/services/crew/workers.py": ["ca1e14e137a41fc5", "d1931310c47cf214", "CrewError", "CrewValidationError"],
@@ -67,9 +67,10 @@
   "static/css/contexts/shipment/separate-install.css": ["aa8298b1d625750b", "86e96348aec7a0b3"],
   "static/css/contexts/shipment/shipment-dashboard-columns.css": ["f4f62fd456560928", "6d16b304d1021172"],
   "static/css/contexts/shipment/tablet-day-sheet.css": ["0328889190c2fadc", "3fbd4103c09f50c8"],
-  "static/js/shipment/shipment-entry.js": ["54cba026b7af1011", "5cbfd4b95aafeb67"],
+  "static/js/shipment/ship-save-line.js": ["5c8262637adf0892", "bd2e7b4a658215f4"],
+  "static/js/shipment/shipment-entry.js": ["433892cc8c7e4158", "29606bd7d65c44d0"],
   "templates/partials/shared/css_bundles/foms-load-split.html": ["dd43c39891a501c7", "6a2daf8e50cfc081"],
-  "templates/partials/shared/js_chains/shipment-entry.html": ["55e90b97d18f20f5", "900f66649773af3f"],
+  "templates/partials/shared/js_chains/shipment-entry.html": ["70e4bbbcd861f3ab", "d95c330162d76aed"],
   "templates/shipment/dashboard.html": ["b10aeab32bd2cd82", "d81fc656e8ca5e41"],
   "templates/shipment/layout.html": ["023f20da902bf73e", "230d6b2a0b6a082e"],
   "templates/shipment/partials/asrec_timeline_partial.html": ["d3e8cae587e3ccd1", "95981a8d28db95a1"],
@@ -89,7 +90,7 @@
   "templates/shipment/partials/separate_marks.html": ["f41e2c52b4bfdd99", "dc01651355fbd0a5"],
   "templates/shipment/partials/settings_body.html": ["4799c5b4d03a36ec", "d0e3c64f61d58510"],
   "templates/shipment/partials/shipment_change_macros.html": ["eff63fcfdf07ee01", "0fc31d2ed7bf2d33"],
-  "templates/shipment/partials/shipment_mobile_edit_sheet.html": ["21842156f78c7ba5", "eaab7f328cdc6c39"],
+  "templates/shipment/partials/shipment_mobile_edit_sheet.html": ["7a66c3e588fd51ac", "5b7c118a50347d41"],
   "templates/shipment/partials/shipment_phone.html": ["6889eec6d52862eb", "75c98dcbf353bcde"],
   "templates/shipment/partials/shipment_phone_day.html": ["f2fbc4c3464835eb", "693ba1c8e57863a4"],
   "templates/shipment/partials/shipment_phone_drawings.html": ["0a4602355b82caea", "829fa7e835c6d00c"],
@@ -368,7 +369,7 @@
     "foms/services/shipment/separate_day_counts.py": "ab1687d30faad81d",
     "foms/services/shipment/separate_install.py": "a48ef8155ecc09a6",
     "foms/services/shipment_dashboard_helpers.py": "42bf7d651b70e76f",
-    "models.py": "b21a1d0f9a4faaf7"
+    "models.py": "16a221439825b3d1"
    },
    "rest": {},
    "text": "a21fced56da6d30c"
@@ -403,7 +404,7 @@
     "foms/api/shipment/settings.py:_shipment_edit_decision → foms/areas/ship_assign/routes/update.py:_shipment_edit_decision": {"old": "718203c51951a52d", "new": "", "verdict": "없어짐"},
     "foms/api/shipment/settings.py:_sync_linked_as_workers → foms/areas/ship_assign/routes/update.py:_sync_linked_as_workers": {"old": "eb6fb9d6ddc380cf", "new": "", "verdict": "없어짐"},
     "foms/api/shipment/settings.py:_workers_sep_map → foms/areas/ship_assign/routes/update.py:_workers_sep_map": {"old": "b23c1d1434e61d92", "new": "", "verdict": "없어짐"},
-    "foms/api/shipment/settings.py:api_erp_shipment_update → foms/areas/ship_assign/routes/update.py:api_erp_shipment_update": {"old": "369105a0e2ddd663", "new": "abb193e633a653e3", "verdict": "다름", "dropped": "@erp_shipment_bp.route('/api/erp/shipment/update/<int:order_id>', methods=['POST'])"},
+    "foms/api/shipment/settings.py:api_erp_shipment_update → foms/areas/ship_assign/routes/update.py:api_erp_shipment_update": {"old": "a82ba983c666794a", "new": "c0e5ed8c7dae360d", "verdict": "다름", "dropped": "@erp_shipment_bp.route('/api/erp/shipment/update/<int:order_id>', methods=['POST'])"},
     "foms/api/shipment/settings.py:logger → foms/areas/ship_assign/routes/update.py:logger": {"old": "1d92d1e396e121c7", "new": "a99125c7470bcb4f", "verdict": "표대로만 다름"},
     "foms/services/common/dashboard_cache.py:invalidate_dashboard_families → foms/core/cache.py:invalidate_dashboard_families": {"old": "45b1e77ddf7bd1b0", "new": "55f50beb79926c13", "verdict": "다름", "beside": true},
     "foms/services/shipment_change_alerts.py:BANNER_CHIP_LIMIT → foms/areas/ship_assign/service/change_alerts.py:BANNER_CHIP_LIMIT": {"old": "77fb103dbdab0f33", "new": "77fb103dbdab0f33", "verdict": "주석만 다름"},
@@ -432,12 +433,12 @@
     "foms/api/shipment/change_ack.py": "0224713bd673016e",
     "foms/api/shipment/orderer_logos.py": "03f315f31d342a20",
     "foms/api/shipment/recommendations.py": "188bb794d3057e2f",
-    "foms/api/shipment/settings.py": "b998467bebeaf0d7",
+    "foms/api/shipment/settings.py": "933075ba6fc113cc",
     "foms/areas/ship_assign/queries/change_events.py": "ab7ebcb7409ab0c0",
     "foms/areas/ship_assign/queries/orders.py": "c47ab8b3cc004a95",
     "foms/areas/ship_assign/routes/change_ack.py": "395604d295792bee",
     "foms/areas/ship_assign/routes/guards.py": "2846b23b4f873c6f",
-    "foms/areas/ship_assign/routes/update.py": "b8632d5119a148a1",
+    "foms/areas/ship_assign/routes/update.py": "4672ffa85dce3950",
     "foms/areas/ship_assign/service/after_save.py": "963322246b444cb2",
     "foms/areas/ship_assign/service/change_alerts.py": "4eebf50ee1fd6b24",
     "foms/areas/ship_assign/service/save_order.py": "997135ca1d7f6c1e",
@@ -474,7 +475,7 @@
     "foms/services/shipment_change_alerts.py": "1289249b573f6ebe",
     "foms/web/auth/__init__.py": "8f50f0a3bb5ef4a9",
     "foms/web/auth/routes.py": "8d69b914a69ea65d",
-    "models.py": "b21a1d0f9a4faaf7",
+    "models.py": "16a221439825b3d1",
     "tools/qa/moves/shipment/R15-s1.json": "d3bc8d795493a4e4"
    },
    "rest": {},
@@ -513,7 +514,7 @@
    "reads": {
     "db.py": "e5b0397c25164962",
     "foms/api/shipment/partner_request.py": "b7efa7fc9a3003b6",
-    "foms/api/shipment/settings.py": "b998467bebeaf0d7",
+    "foms/api/shipment/settings.py": "933075ba6fc113cc",
     "foms/areas/ship_assign/service/order_days.py": "de68ab292099415d",
     "foms/areas/ship_board/routes/partner_request.py": "0a5d97c40a7c4f3f",
     "foms/areas/ship_board/service/request_board.py": "be3828d1076712ca",
@@ -539,7 +540,7 @@
     "foms/services/shipment_dashboard_helpers.py": "42bf7d651b70e76f",
     "foms/web/auth/__init__.py": "8f50f0a3bb5ef4a9",
     "foms/web/auth/routes.py": "8d69b914a69ea65d",
-    "models.py": "b21a1d0f9a4faaf7"
+    "models.py": "16a221439825b3d1"
    },
    "rest": {},
    "text": "e77699e25f0229eb"
@@ -862,7 +863,7 @@
     "static/js/shipment/shipment-dashboard.js:parseJsonResponse → frontend/ship_board/recommend/link.ts:parseJsonResponse": {"old": "ef8216565ccd92a2", "new": "", "verdict": "없어짐"},
     "static/js/shipment/shipment-dashboard.js:postApply → frontend/ship_board/recommend/link.ts:postApply": {"old": "4a0e9988a9b02e02", "new": "", "verdict": "없어짐"},
     "static/js/shipment/shipment-dashboard.js:postCancel → frontend/ship_board/recommend/link.ts:postCancel": {"old": "91c54d7b5651b972", "new": "", "verdict": "없어짐"},
-    "static/js/shipment/shipment-dashboard.js:refreshShipmentFragment → frontend/ship_board/recommend/link.ts:refreshShipmentFragment": {"old": "2f3440941340e504", "new": "", "verdict": "없어짐"},
+    "static/js/shipment/shipment-dashboard.js:refreshShipmentFragment → frontend/ship_board/recommend/link.ts:refreshShipmentFragment": {"old": "5beb94bde5883414", "new": "", "verdict": "없어짐"},
     "static/js/shipment/shipment-dashboard.js:renderAll → frontend/ship_board/recommend/cards.ts:renderAll": {"old": "a58201bb599e6666", "new": "", "verdict": "없어짐"},
     "static/js/shipment/shipment-dashboard.js:scheduleShipmentAsRecPrewarm → frontend/ship_board/recommend/prewarm.ts:scheduleShipmentAsRecPrewarm": {"old": "e404eacd5254621f", "new": "", "verdict": "없어짐"},
     "static/js/shipment/shipment-dashboard.js:setStatus → frontend/ship_board/recommend/load.ts:setStatus": {"old": "9d2a7bc41597764d", "new": "6e98247c63a47875", "verdict": "다름", "calls": {"document.getElementById → part": ""}},
@@ -871,15 +872,15 @@
    "reads": {
     "frontend/ship_board/board/row-order.ts": "05840ec8a9e3ea28",
     "frontend/ship_board/recommend/cards.ts": "3a2e2e2cac1b0451",
-    "frontend/ship_board/recommend/link.ts": "8a3e114cb095e3fb",
+    "frontend/ship_board/recommend/link.ts": "5235f43ffc363a2d",
     "frontend/ship_board/recommend/load.ts": "1e54627244c1d7d7",
     "frontend/ship_board/recommend/modals.ts": "efc9e98c8fba6b0c",
     "frontend/ship_board/recommend/prewarm.ts": "f6db9f448efbc2ef",
     "frontend/ship_board/recommend/targets.ts": "9ffe0736cde5740c",
-    "static/js/shipment/shipment-dashboard.js": "8d3b6870f2976324"
+    "static/js/shipment/shipment-dashboard.js": "b04332c15faaed21"
    },
    "rest": {
-    "static/js/shipment/shipment-dashboard.js": "7e541dd859e2ce09"
+    "static/js/shipment/shipment-dashboard.js": "de2f71e25594b7c1"
    },
    "text": "b91902fd6fc0f837"
   },
@@ -1165,7 +1166,7 @@
     "foms/web/shipment/dashboard.py": "ecfd5ce41e4bd991",
     "foms/web/shipment/phone_sheet.py": "a9356a8a46d44003",
     "foms/web/shipment/phone_view.py": "f94ca586b65e46e3",
-    "models.py": "b21a1d0f9a4faaf7"
+    "models.py": "16a221439825b3d1"
    },
    "rest": {},
    "text": "98d869a69b1d32f8"
@@ -1190,10 +1191,10 @@
     "static/js/shipment/shipment-dashboard.js:normalizeWorkerName → frontend/ship_board/board/choices.ts:nameKey": {"old": "7ba19cc2a65c9259", "new": "b927f4d05decf10c", "verdict": "다름"},
     "static/js/shipment/shipment-dashboard.js:openShipmentSavedDropdownForLoadBtn → frontend/ship_board/board/text-cells.ts:openSaved": {"old": "180caea8dfa6fb04", "new": "ed06158080f66a2e", "verdict": "다름", "calls": {"getShipmentEditList → placeOf": ""}},
     "static/js/shipment/shipment-dashboard.js:refreshWorkerDatalist → frontend/ship_board/board/choices.ts:refreshWorkerSuggestions": {"old": "3773cb0430ba8caa", "new": "b8d11bb817a81c30", "verdict": "부르는 이름만 다름"},
-    "static/js/shipment/shipment-dashboard.js:runQueuedShipmentSave → frontend/ship_board/board/save-cell.ts:send": {"old": "4709dde8bfceb133", "new": "2dae59699adb5d6f", "verdict": "다름"},
+    "static/js/shipment/shipment-dashboard.js:runQueuedShipmentSave → frontend/ship_board/board/save-cell.ts:send": {"old": "0cd6454982e602cc", "new": "6e06d506de583d70", "verdict": "다름"},
     "static/js/shipment/shipment-dashboard.js:saveShipmentEditList → frontend/ship_board/board/text-cells.ts:saveList": {"old": "4b28ce33ec789b03", "new": "3e73be9ee814cad6", "verdict": "다름"},
     "static/js/shipment/shipment-dashboard.js:saveShipmentEditRowValue → frontend/ship_board/board/text-cells.ts:saveTyped": {"old": "59272b09c2c6e6de", "new": "8312b84cf78338f4", "verdict": "다름"},
-    "static/js/shipment/shipment-dashboard.js:saveShipmentField → frontend/ship_board/board/save-cell.ts:makeSaver": {"old": "33894b1aa2b6ece8", "new": "2d3322b44a130859", "verdict": "다름"},
+    "static/js/shipment/shipment-dashboard.js:saveShipmentField → frontend/ship_board/board/save-cell.ts:makeSaver": {"old": "33894b1aa2b6ece8", "new": "c4e7df0bb468f028", "verdict": "다름"},
     "static/js/shipment/shipment-dashboard.js:saveSiteExtraFromUl → frontend/ship_board/board/site-extra.ts:saveAll": {"old": "02fd0b58b523c16d", "new": "3fe70f6a86448189", "verdict": "다름"},
     "static/js/shipment/shipment-dashboard.js:saveToList → frontend/ship_board/board/saved-values.ts:remember": {"old": "b349b136dae0193b", "new": "ae3ab7736a230c7a", "verdict": "다름"},
     "static/js/shipment/shipment-dashboard.js:scheduleApplyShipmentWorkerSortAndColors → frontend/ship_board/board/sort-rows.ts:sortRowsSoon": {"old": "06e5e099cc349e1b", "new": "e2b8433bde5397aa", "verdict": "부르는 이름만 다름"},
@@ -1204,7 +1205,7 @@
    "reads": {
     "frontend/ship_board/board/add-buttons.ts": "2298e6ef6c649aed",
     "frontend/ship_board/board/choices.ts": "e553281ee2fd0a55",
-    "frontend/ship_board/board/save-cell.ts": "3575fd5f1ed2f771",
+    "frontend/ship_board/board/save-cell.ts": "61131ea877a7d8d4",
     "frontend/ship_board/board/saved-menu.ts": "1b2674fee509e3c2",
     "frontend/ship_board/board/saved-values.ts": "5a0a84aff750e74f",
     "frontend/ship_board/board/screen.ts": "28830a1f62f39701",
@@ -1212,11 +1213,11 @@
     "frontend/ship_board/board/sort-rows.ts": "bdf0f9cb53f712d4",
     "frontend/ship_board/board/text-cells.ts": "2574832218eed271",
     "frontend/ship_board/board/text-row.ts": "3da5c2ad81684feb",
-    "static/js/shipment/shipment-dashboard.js": "8d3b6870f2976324",
+    "static/js/shipment/shipment-dashboard.js": "b04332c15faaed21",
     "tools/qa/moves/shipment/R15-b10.json": "b91902fd6fc0f837"
    },
    "rest": {
-    "static/js/shipment/shipment-dashboard.js": "7e541dd859e2ce09"
+    "static/js/shipment/shipment-dashboard.js": "de2f71e25594b7c1"
    },
    "text": "f173836a135ad113"
   },
@@ -1240,9 +1241,9 @@
    "pairs": {
     "static/js/shipment/ship-item-load-both.js:@30 → frontend/ship_board/item-load/pick.ts:onBothClick": {"old": "6a178e295c2dfd55", "new": "", "verdict": "없어짐"},
     "static/js/shipment/ship-item-load-both.js:onBoth → frontend/ship_board/item-load/pick.ts:onBoth": {"old": "f1be1f41812079df", "new": "38cf7b84f32658aa", "verdict": "다름"},
-    "static/js/shipment/ship-item-load.js:@266 → frontend/ship_board/item-load/pick.ts:onRefsChanged": {"old": "05cc8c9269cb8264", "new": "", "verdict": "없어짐"},
-    "static/js/shipment/ship-item-load.js:@272 → frontend/ship_board/item-load/pick.ts:onLoadSaved": {"old": "0e577a092823ea26", "new": "", "verdict": "없어짐"},
-    "static/js/shipment/ship-item-load.js:@274 → frontend/ship_board/item-load/pick.ts:onClick": {"old": "b76499bb658a126e", "new": "", "verdict": "없어짐"},
+    "static/js/shipment/ship-item-load.js:@275 → frontend/ship_board/item-load/pick.ts:onRefsChanged": {"old": "05cc8c9269cb8264", "new": "", "verdict": "없어짐"},
+    "static/js/shipment/ship-item-load.js:@281 → frontend/ship_board/item-load/pick.ts:onLoadSaved": {"old": "0e577a092823ea26", "new": "", "verdict": "없어짐"},
+    "static/js/shipment/ship-item-load.js:@283 → frontend/ship_board/item-load/pick.ts:onClick": {"old": "b76499bb658a126e", "new": "", "verdict": "없어짐"},
     "static/js/shipment/ship-item-load.js:ICO → frontend/ship_board/item-load/repaint.ts:ICO": {"old": "19027662b11674fd", "new": "", "verdict": "없어짐"},
     "static/js/shipment/ship-item-load.js:all → frontend/ship_board/item-load/buttons.ts:all": {"old": "5c0112446188b0da", "new": "1cb73f50e7662e1e", "verdict": "다름"},
     "static/js/shipment/ship-item-load.js:boxOf → frontend/ship_board/item-load/buttons.ts:boxOf": {"old": "abcfe7293f0ddceb", "new": "6a751313d3be561a", "verdict": "다름"},
@@ -1262,10 +1263,10 @@
     "static/js/shipment/ship-item-load.js:paint → frontend/ship_board/item-load/buttons.ts:paint": {"old": "248564a03cef229f", "new": "c245e6f896417d7c", "verdict": "다름"},
     "static/js/shipment/ship-item-load.js:paintItem → frontend/ship_board/item-load/buttons.ts:paintItem": {"old": "b6ce4fc1952e0933", "new": "a6ebefeab743bba4", "verdict": "다름"},
     "static/js/shipment/ship-item-load.js:placesOf → frontend/ship_board/item-load/buttons.ts:placesOf": {"old": "a8130547c1898944", "new": "cf7ae701eb65f7a3", "verdict": "다름"},
-    "static/js/shipment/ship-item-load.js:post → frontend/ship_board/item-load/save.ts:post": {"old": "c3a6aed4b0f27645", "new": "a709ad146922582c", "verdict": "다름"},
+    "static/js/shipment/ship-item-load.js:post → frontend/ship_board/item-load/save.ts:post": {"old": "b27a21e266631d1b", "new": "4587024b3a28406f", "verdict": "다름"},
     "static/js/shipment/ship-item-load.js:recount → frontend/ship_board/item-load/summary.ts:recount": {"old": "7f5a7e90e63de329", "new": "d9ce58b7c2a9056a", "verdict": "다름"},
     "static/js/shipment/ship-item-load.js:remember → frontend/ship_board/item-load/staged.ts:remember": {"old": "8d00ebc634e06ed6", "new": "b575daa30309a909", "verdict": "다름"},
-    "static/js/shipment/ship-item-load.js:repaint → frontend/ship_board/item-load/repaint.ts:repaint": {"old": "c87c20e3f7138ee5", "new": "934eed75c51c0235", "verdict": "다름"},
+    "static/js/shipment/ship-item-load.js:repaint → frontend/ship_board/item-load/repaint.ts:repaint": {"old": "903d17676cf34378", "new": "934eed75c51c0235", "verdict": "다름"},
     "static/js/shipment/ship-item-load.js:revert → frontend/ship_board/item-load/staged.ts:revert": {"old": "354ebd0d8006152e", "new": "59ed7e92ed0838fe", "verdict": "다름"},
     "static/js/shipment/ship-item-load.js:say → frontend/ship_board/item-load/save.ts:say": {"old": "f81d8f19c0d161e9", "new": "3693efc21c96d757", "verdict": "다름"},
     "static/js/shipment/ship-item-load.js:sel → frontend/ship_board/item-load/buttons.ts:ofOrder": {"old": "1942fb70be5a990e", "new": "d31eae87c53d15ec", "verdict": "다름"},
@@ -1306,7 +1307,7 @@
     "static/js/shipment/ship-item-workers.js:prechecked → frontend/ship_board/item-workers/rules.ts:prechecked": {"old": "208bb35080022043", "new": "6701dc232465a0da", "verdict": "다름"},
     "static/js/shipment/ship-item-workers.js:sameSet → frontend/ship_board/item-workers/items.ts:sameSet": {"old": "77aa4d857b02d21a", "new": "26a9e8058ef1484d", "verdict": "다름"},
     "static/js/shipment/ship-item-workers.js:send → frontend/ship_board/item-workers/panel.ts:send": {"old": "6700ba88fe88aac1", "new": "72c941b572dfdd40", "verdict": "다름"},
-    "static/js/shipment/ship-item-workers.js:synced → frontend/ship_board/item-workers/refs.ts:synced": {"old": "a1f19d85ed583410", "new": "490d04dab2c78d13", "verdict": "다름"},
+    "static/js/shipment/ship-item-workers.js:synced → frontend/ship_board/item-workers/refs.ts:synced": {"old": "621064d206346540", "new": "e83f6fed6477da2d", "verdict": "다름"},
     "static/js/shipment/ship-item-workers.js:tally → frontend/ship_board/item-workers/panel.ts:tally": {"old": "25cffe2f4e9c51c1", "new": "acb76708820a2d5d", "verdict": "다름"},
     "static/js/shipment/ship-item-workers.js:uiZoom → frontend/ship_board/item-workers/place.ts:uiZoom": {"old": "be0f73eb66a906ab", "new": "", "verdict": "없어짐"},
     "static/js/shipment/tablet-ship-assign-sep.js:order → frontend/ship_board/item-workers/rules.ts:ourNamesFirst": {"old": "691b5ef8264ebb9c", "new": "29548f2794765f1c", "verdict": "다름"}
@@ -1314,8 +1315,8 @@
    "reads": {
     "frontend/ship_board/item-load/buttons.ts": "162e75e8d1c4c1a8",
     "frontend/ship_board/item-load/pick.ts": "98fd2aba0a5268b5",
-    "frontend/ship_board/item-load/repaint.ts": "d381991b42a05d8d",
-    "frontend/ship_board/item-load/save.ts": "99c48244adcba5be",
+    "frontend/ship_board/item-load/repaint.ts": "ecca72609edf7fe2",
+    "frontend/ship_board/item-load/save.ts": "e04098cdd9fba133",
     "frontend/ship_board/item-load/staged.ts": "b9c3924f2832cf21",
     "frontend/ship_board/item-load/summary.ts": "eb25719f4fb72832",
     "frontend/ship_board/item-workers/cells.ts": "7cc8cdaef99ef6a4",
@@ -1324,20 +1325,20 @@
     "frontend/ship_board/item-workers/panel.ts": "4c0c2195afb404a3",
     "frontend/ship_board/item-workers/pick.ts": "cfa15e08b51dc784",
     "frontend/ship_board/item-workers/place.ts": "b9ac1d1b30ef9859",
-    "frontend/ship_board/item-workers/refs.ts": "eef36a788e4afe85",
+    "frontend/ship_board/item-workers/refs.ts": "3736838724b3f686",
     "frontend/ship_board/item-workers/rules.ts": "64e8378697177ce7",
     "static/js/shipment/ship-item-load-both.js": "3caf6a13f722d7f9",
-    "static/js/shipment/ship-item-load.js": "4bf0a5b9247a9863",
-    "static/js/shipment/ship-item-workers.js": "73b655894269bcc5",
+    "static/js/shipment/ship-item-load.js": "de899a6f5b53442a",
+    "static/js/shipment/ship-item-workers.js": "3316d3ec9cf52b93",
     "static/js/shipment/tablet-ship-assign-sep.js": "ce712e22830cfd80"
    },
    "rest": {
     "static/js/shipment/ship-item-load-both.js": "15156bba9ab1c8ba",
-    "static/js/shipment/ship-item-load.js": "e0ea3b392d704686",
+    "static/js/shipment/ship-item-load.js": "3968ab05885eb499",
     "static/js/shipment/ship-item-workers.js": "7712183f7421af7c",
     "static/js/shipment/tablet-ship-assign-sep.js": "2d2f63f726e1225f"
    },
-   "text": "d28292206b525ef7"
+   "text": "238cc594c9cbe08d"
   },
   "R15-b6b": {
    "pairs": {
@@ -1374,8 +1375,8 @@
     "static/js/shipment/partner-request-board.js:toastTimer → frontend/ship_board/partner-board/notice.ts:toastTimer": {"old": "f7dcaf2305cb20c4", "new": "", "verdict": "없어짐"},
     "static/js/shipment/partner-request-board.js:toggleFold → frontend/ship_board/partner-board/fold.ts:toggleFold": {"old": "35bded7b77a1bbc3", "new": "bcd497f574b09412", "verdict": "다름"},
     "static/js/shipment/partner-request-board.js:undo → frontend/ship_board/partner-board/confirm.ts:undo": {"old": "92f372937c1422ef", "new": "7a4c0e9f10c76221", "verdict": "다름"},
-    "static/js/shipment/shipment-as-note.js:@193 → frontend/ship_board/as-note/note.ts:onClick": {"old": "af2edadb5013f40f", "new": "0a38f6213abd2950", "verdict": "다름"},
-    "static/js/shipment/shipment-as-note.js:@213 → frontend/ship_board/as-note/note.ts:onKey": {"old": "66df83c94f291774", "new": "6f3373c8b267368a", "verdict": "다름"},
+    "static/js/shipment/shipment-as-note.js:@201 → frontend/ship_board/as-note/note.ts:onClick": {"old": "af2edadb5013f40f", "new": "0a38f6213abd2950", "verdict": "다름"},
+    "static/js/shipment/shipment-as-note.js:@221 → frontend/ship_board/as-note/note.ts:onKey": {"old": "66df83c94f291774", "new": "6f3373c8b267368a", "verdict": "다름"},
     "static/js/shipment/shipment-as-note.js:asRows → frontend/ship_board/as-note/order.ts:asRows": {"old": "8325a7cff8b1b234", "new": "e31ed201cc99db80", "verdict": "다름"},
     "static/js/shipment/shipment-as-note.js:buildModal → frontend/ship_board/as-note/note.ts:buildModal": {"old": "f9ab7319dbac5238", "new": "512f18181bb0664a", "verdict": "다름"},
     "static/js/shipment/shipment-as-note.js:closeNote → frontend/ship_board/as-note/note.ts:closeNote": {"old": "48163e033ceef6ba", "new": "266a3a4aeccfbd51", "verdict": "다름"},
@@ -1388,7 +1389,7 @@
     "static/js/shipment/shipment-as-note.js:safeJsonParse → frontend/ship_board/as-note/note.ts:safeJsonParse": {"old": "a5387c8b0abbb98c", "new": "", "verdict": "없어짐"},
     "static/js/shipment/shipment-as-note.js:saveNote → frontend/ship_board/as-note/note.ts:saveNote": {"old": "b9f0ab397a1797d6", "new": "3ab7e604054499b3", "verdict": "다름", "calls": {"toast → toast (frontend/shell/shared-scripts)": ""}},
     "static/js/shipment/shipment-as-note.js:saveOrder → frontend/ship_board/as-note/order.ts:saveOrder": {"old": "b4de966249516730", "new": "d47104e44f2997f9", "verdict": "다름"},
-    "static/js/shipment/shipment-as-note.js:saveShipment → frontend/ship_board/as-note/save.ts:saveShipment": {"old": "f5163fa59f5b0faf", "new": "4339820521007d11", "verdict": "다름"},
+    "static/js/shipment/shipment-as-note.js:saveShipment → frontend/ship_board/as-note/save.ts:saveShipment": {"old": "f9535fb36d668373", "new": "01cd798f3207a813", "verdict": "다름"},
     "static/js/shipment/shipment-as-note.js:selectedDate → frontend/ship_board/as-note/order.ts:selectedDate": {"old": "7bad407a46eab6b1", "new": "64e9075311c9fc9c", "verdict": "다름"},
     "static/js/shipment/shipment-as-note.js:sortFast → frontend/ship_board/as-note/order.ts:sortFast": {"old": "a485a9e26f7f9dfe", "new": "4ab76e21560290b6", "verdict": "다름"},
     "static/js/shipment/shipment-as-note.js:table → frontend/ship_board/as-note/order.ts:table": {"old": "065cfe0f206c7f51", "new": "f66d3359145fca2f", "verdict": "선언만 다름"},
@@ -1425,7 +1426,7 @@
    "reads": {
     "frontend/ship_board/as-note/note.ts": "9926307776121516",
     "frontend/ship_board/as-note/order.ts": "2cb9dead662d6297",
-    "frontend/ship_board/as-note/save.ts": "d419c04d89e295d4",
+    "frontend/ship_board/as-note/save.ts": "3fc7cfa5195d8623",
     "frontend/ship_board/board/focus-mark.ts": "98f1b85a5e81780d",
     "frontend/ship_board/change-alert/alert.ts": "975fac3eed37eeca",
     "frontend/ship_board/change-alert/jump.ts": "bb4fd02b92a9b882",
@@ -1437,17 +1438,17 @@
     "frontend/ship_board/partner-board/notice.ts": "f7c20a455e25dd29",
     "frontend/ship_board/partner-board/popup.ts": "568bf924a98ab95b",
     "static/js/shipment/partner-request-board.js": "5c27315d0af6cd92",
-    "static/js/shipment/shipment-as-note.js": "8354910777dd8edc",
+    "static/js/shipment/shipment-as-note.js": "9c462f87f08af58e",
     "static/js/shipment/shipment-change-alert.js": "1caac9c890df40cc",
     "static/js/shipment/shipment-focus-mark.js": "d0a514624725e98e"
    },
    "rest": {
     "static/js/shipment/partner-request-board.js": "8db157fb478fdda6",
-    "static/js/shipment/shipment-as-note.js": "db940ba848414ba7",
+    "static/js/shipment/shipment-as-note.js": "669a3b89cbe5a643",
     "static/js/shipment/shipment-change-alert.js": "c513d40449db3e97",
     "static/js/shipment/shipment-focus-mark.js": "3e18d263972825b3"
    },
-   "text": "ea11ea8196810cdf"
+   "text": "14511b2325ab53a1"
   },
   "R15-b7a1": {
    "pairs": {
@@ -1459,10 +1460,10 @@
     "static/js/shipment/tablet-ship-assign-sep.js:nameOf → frontend/ship_board/tablet/name-people.ts:nameOf": {"old": "bbafa17eb461c2d3", "new": "b0c671f572dfcec4", "verdict": "다름"},
     "static/js/shipment/tablet-ship-assign-sep.js:ourHeadHtml → frontend/ship_board/tablet/name-buttons.ts:ourHead": {"old": "e40cc9328cf55c7b", "new": "736f63349ec10601", "verdict": "다름"},
     "static/js/shipment/tablet-ship-assign-sep.js:render → frontend/ship_board/tablet/name-buttons.ts:drawSeparate": {"old": "16bdd98f8b3722ba", "new": "1222778e9b038275", "verdict": "다름"},
-    "static/js/shipment/tablet-ship-assign.js:@250 → frontend/ship_board/tablet/name-board.ts:onClick": {"old": "9410f02caca02432", "new": "81ce4fb35a6503f6", "verdict": "다름"},
-    "static/js/shipment/tablet-ship-assign.js:@274 → frontend/ship_board/tablet/name-board.ts:onKey": {"old": "113efa070cec0ddd", "new": "8f70902cf6a56695", "verdict": "다름"},
-    "static/js/shipment/tablet-ship-assign.js:@285 → frontend/ship_board/tablet/name-board.ts:onScroll": {"old": "8c778fdefef9608e", "new": "8da2f20569d4d8f5", "verdict": "다름"},
-    "static/js/shipment/tablet-ship-assign.js:@291 → frontend/ship_board/tablet/name-board.ts:onSwapped": {"old": "808170d1d3f5d8ba", "new": "4533d3c12a952d7e", "verdict": "다름"},
+    "static/js/shipment/tablet-ship-assign.js:@252 → frontend/ship_board/tablet/name-board.ts:onClick": {"old": "9410f02caca02432", "new": "81ce4fb35a6503f6", "verdict": "다름"},
+    "static/js/shipment/tablet-ship-assign.js:@276 → frontend/ship_board/tablet/name-board.ts:onKey": {"old": "113efa070cec0ddd", "new": "8f70902cf6a56695", "verdict": "다름"},
+    "static/js/shipment/tablet-ship-assign.js:@287 → frontend/ship_board/tablet/name-board.ts:onScroll": {"old": "8c778fdefef9608e", "new": "8da2f20569d4d8f5", "verdict": "다름"},
+    "static/js/shipment/tablet-ship-assign.js:@293 → frontend/ship_board/tablet/name-board.ts:onSwapped": {"old": "808170d1d3f5d8ba", "new": "4533d3c12a952d7e", "verdict": "다름"},
     "static/js/shipment/tablet-ship-assign.js:I → frontend/ship_board/tablet/name-board.ts:I": {"old": "3d2851be5a64bfeb", "new": "", "verdict": "없어짐"},
     "static/js/shipment/tablet-ship-assign.js:MAX_WORKERS → frontend/ship_board/tablet/name-board.ts:MAX": {"old": "97f705aa93534627", "new": "", "verdict": "없어짐"},
     "static/js/shipment/tablet-ship-assign.js:applyCounts → frontend/ship_board/tablet/name-people.ts:applyCounts": {"old": "d04f5e3e023245e7", "new": "ab2a080922f5aece", "verdict": "다름"},
@@ -1481,7 +1482,7 @@
     "static/js/shipment/tablet-ship-assign.js:personLine → frontend/ship_board/tablet/name-buttons.ts:personLine": {"old": "15df402e9984c5e7", "new": "a26238fa5dff4ed4", "verdict": "다름"},
     "static/js/shipment/tablet-ship-assign.js:place → frontend/ship_board/tablet/name-panel.ts:placeBoard": {"old": "c6e26d7ce11c6264", "new": "5efe835dd609913d", "verdict": "다름"},
     "static/js/shipment/tablet-ship-assign.js:pop → frontend/ship_board/tablet/name-panel.ts:board": {"old": "d5223cd135c18a44", "new": "919b4d9dec84b9a0", "verdict": "다름"},
-    "static/js/shipment/tablet-ship-assign.js:post → frontend/ship_board/tablet/name-save.ts:post": {"old": "9958b3d1c7dc55ab", "new": "065ad5565690ecdd", "verdict": "다름"},
+    "static/js/shipment/tablet-ship-assign.js:post → frontend/ship_board/tablet/name-save.ts:post": {"old": "a8f8626660e17c81", "new": "1590b76ebe579d3b", "verdict": "다름"},
     "static/js/shipment/tablet-ship-assign.js:refreshDay → frontend/ship_board/tablet/name-panel.ts:refreshDay": {"old": "d1b2363e0d21ba89", "new": "5eb3b471e994c8bb", "verdict": "다름"},
     "static/js/shipment/tablet-ship-assign.js:renderCell → frontend/ship_board/tablet/name-buttons.ts:drawCell": {"old": "80fc33c80701ba62", "new": "a0c75d68503d3ece", "verdict": "다름"},
     "static/js/shipment/tablet-ship-assign.js:renderGrid → frontend/ship_board/tablet/name-buttons.ts:drawNames": {"old": "9a96f1dc2cf37571", "new": "322f52c862efb65d", "verdict": "다름"},
@@ -1502,17 +1503,17 @@
     "frontend/ship_board/tablet/name-buttons.ts": "379447d09daa1937",
     "frontend/ship_board/tablet/name-panel.ts": "73de6cbf4b851759",
     "frontend/ship_board/tablet/name-people.ts": "81d27434181efa4b",
-    "frontend/ship_board/tablet/name-save.ts": "ece7e8410102c383",
+    "frontend/ship_board/tablet/name-save.ts": "13d48213cd29fae5",
     "static/js/shipment/tablet-ship-assign-sep.js": "ce712e22830cfd80",
-    "static/js/shipment/tablet-ship-assign.js": "5f3e2995406c3da8",
+    "static/js/shipment/tablet-ship-assign.js": "cddddfae19815fe3",
     "static/js/shipment/tablet-ship-expand.js": "cb185cace355beee"
    },
    "rest": {
     "static/js/shipment/tablet-ship-assign-sep.js": "2d2f63f726e1225f",
-    "static/js/shipment/tablet-ship-assign.js": "3d4efbb0310d1686",
+    "static/js/shipment/tablet-ship-assign.js": "4223d866a5842c73",
     "static/js/shipment/tablet-ship-expand.js": "9bf7f16791fe863a"
    },
-   "text": "3cf0870d924f66d1"
+   "text": "57c9702a370c1890"
   },
   "R15-b7a2": {
    "pairs": {
@@ -1563,9 +1564,9 @@
   },
   "R15-b7b": {
    "pairs": {
-    "static/js/shipment/pc-ship-sheet.js:@227 → frontend/ship_board/side-sheet/sheet.ts:onClick": {"old": "dbfcd3d511dc1475", "new": "6b4e2dbe0a809544", "verdict": "다름"},
-    "static/js/shipment/pc-ship-sheet.js:@243 → frontend/ship_board/side-sheet/sheet.ts:onKey": {"old": "9f2b30ccb7b5a1ec", "new": "ea96f7edef1c78ec", "verdict": "다름"},
-    "static/js/shipment/pc-ship-sheet.js:@257 → frontend/ship_board/side-sheet/sheet.ts:closeIfGone": {"old": "333e2c7611cf4910", "new": "260269bbdbe6299c", "verdict": "다름"},
+    "static/js/shipment/pc-ship-sheet.js:@233 → frontend/ship_board/side-sheet/sheet.ts:onClick": {"old": "dbfcd3d511dc1475", "new": "6b4e2dbe0a809544", "verdict": "다름"},
+    "static/js/shipment/pc-ship-sheet.js:@249 → frontend/ship_board/side-sheet/sheet.ts:onKey": {"old": "9f2b30ccb7b5a1ec", "new": "ea96f7edef1c78ec", "verdict": "다름"},
+    "static/js/shipment/pc-ship-sheet.js:@263 → frontend/ship_board/side-sheet/sheet.ts:closeIfGone": {"old": "333e2c7611cf4910", "new": "260269bbdbe6299c", "verdict": "다름"},
     "static/js/shipment/pc-ship-sheet.js:PC_QUERY → frontend/ship_board/side-sheet/sheet.ts:PC": {"old": "e300156a73b9924a", "new": "1bfe21c1f7ae6356", "verdict": "선언만 다름"},
     "static/js/shipment/pc-ship-sheet.js:ROW_SEL → frontend/ship_board/side-sheet/sheet.ts:ROW": {"old": "e5cf119c0845f9a8", "new": "07ad012ef2ed515b", "verdict": "선언만 다름"},
     "static/js/shipment/pc-ship-sheet.js:SKIP_SEL → frontend/ship_board/side-sheet/sheet.ts:OWN_JOB": {"old": "23f0cff6bad6744e", "new": "99dfc6ed8436b68d", "verdict": "선언만 다름"},
@@ -1584,7 +1585,7 @@
     "static/js/shipment/pc-ship-sheet.js:open → frontend/ship_board/side-sheet/load.ts:openDrawer": {"old": "c95d3c5250209312", "new": "bcf2f33983eac772", "verdict": "다름"},
     "static/js/shipment/pc-ship-sheet.js:openRow → frontend/ship_board/side-sheet/drawer.ts:opened": {"old": "3b167e7a1a8dbbc8", "new": "41fedeb084e0d7e8", "verdict": "다름"},
     "static/js/shipment/pc-ship-sheet.js:refreshDay → frontend/ship_board/side-sheet/save.ts:refreshDay": {"old": "87e9999bffcf0083", "new": "", "verdict": "없어짐"},
-    "static/js/shipment/pc-ship-sheet.js:save → frontend/ship_board/side-sheet/save.ts:save": {"old": "0662abfb15f2a4ed", "new": "1f380cf8c1bcaf89", "verdict": "다름"},
+    "static/js/shipment/pc-ship-sheet.js:save → frontend/ship_board/side-sheet/save.ts:save": {"old": "fc73e482ad34cfa2", "new": "ac9e12fa4dd480e6", "verdict": "다름"},
     "static/js/shipment/pc-ship-sheet.js:setMessage → frontend/ship_board/side-sheet/drawer.ts:say": {"old": "8b88cc0562f9a64c", "new": "71ca4258c2d76ea1", "verdict": "다름"},
     "static/js/shipment/pc-ship-sheet.js:setOpenLink → frontend/ship_board/side-sheet/drawer.ts:linkOrder": {"old": "9176bb062a93173e", "new": "96451adecd16a827", "verdict": "다름"},
     "static/js/shipment/pc-ship-sheet.js:sheetUrl → frontend/ship_board/side-sheet/load.ts:sheetUrl": {"old": "346ade609054037b", "new": "0cdc0846b5c2ebf5", "verdict": "다름"},
@@ -1594,14 +1595,14 @@
     "frontend/ship_board/side-sheet/drawer.ts": "4b0acbc1873b2e0a",
     "frontend/ship_board/side-sheet/for-pc.ts": "4e1599c89bab9b73",
     "frontend/ship_board/side-sheet/load.ts": "6089811d88c1669a",
-    "frontend/ship_board/side-sheet/save.ts": "d3347549de5a4130",
+    "frontend/ship_board/side-sheet/save.ts": "855dbd943fec8a68",
     "frontend/ship_board/side-sheet/sheet.ts": "9bba3e4e18eb06d1",
-    "static/js/shipment/pc-ship-sheet.js": "57f3223d65a74466"
+    "static/js/shipment/pc-ship-sheet.js": "5a55ca9894f15e54"
    },
    "rest": {
-    "static/js/shipment/pc-ship-sheet.js": "54737d1028c62e0c"
+    "static/js/shipment/pc-ship-sheet.js": "70fa1967fb67ad2b"
    },
-   "text": "377e461b3135722e"
+   "text": "dfbb4d7e5f0feddf"
   },
   "R15-b7b-html": {
    "pairs": {},
@@ -1635,18 +1636,18 @@
    },
    "reads": {
     "frontend/ship_board/phone/drag.ts": "75c02174bc7721ce",
-    "frontend/ship_board/phone/drawer.ts": "188e5cd762b4c118",
+    "frontend/ship_board/phone/drawer.ts": "102a673f68f35b93",
     "frontend/ship_board/phone/drawings.ts": "4d5c3fb819fe377e",
-    "frontend/ship_board/phone/edit.ts": "1a651472a23ba7ec",
+    "frontend/ship_board/phone/edit.ts": "997ff9a5c31d4b40",
     "frontend/ship_board/phone/keys.ts": "ab4a363a87bb64b0",
     "frontend/ship_board/phone/saved.ts": "a571a416c94e2294",
-    "frontend/ship_board/phone/sheet.ts": "5e3647071c2dc200",
-    "static/js/shipment/phone-ship-sheet.js": "3787cc18056c0806",
+    "frontend/ship_board/phone/sheet.ts": "4badbe5eb8056c57",
+    "static/js/shipment/phone-ship-sheet.js": "cc84f6daabafabd0",
     "templates/ship_board/phone_edit.html": "7048ac8d9a260c92",
-    "templates/shipment/partials/shipment_mobile_edit_sheet.html": "21842156f78c7ba5"
+    "templates/shipment/partials/shipment_mobile_edit_sheet.html": "7a66c3e588fd51ac"
    },
    "rest": {
-    "static/js/shipment/phone-ship-sheet.js": "851a14d474c06942"
+    "static/js/shipment/phone-ship-sheet.js": "cbf9c109710785f8"
    },
    "text": "4426fc14c586394b"
   },
@@ -1864,7 +1865,7 @@
     "foms/services/security_log_writer.py": "71f9de9e71e89ef7",
     "foms/services/shipment/item_workers.py": "83132572c45e0c7d",
     "foms/services/shipment_reference.py": "6e9f44f845fc33d6",
-    "models.py": "b21a1d0f9a4faaf7"
+    "models.py": "16a221439825b3d1"
    },
    "rest": {},
    "text": "ae0db109df3d16d2"
@@ -2055,7 +2056,7 @@
     "foms/services/geocode_helpers.py": "79bd79c0c51dfb15",
     "foms/services/orders/sales_delivery_staff.py": "a6209cc3ab31b5cc",
     "foms/services/schedule_recommendations.py": "add59bbb355b657e",
-    "models.py": "b21a1d0f9a4faaf7"
+    "models.py": "16a221439825b3d1"
    },
    "rest": {},
    "text": "cad468320c5d953b"
@@ -2196,7 +2197,7 @@
    "reads": {
     "db.py": "e5b0397c25164962",
     "foms/api/shipment/recommendations.py": "188bb794d3057e2f",
-    "foms/api/shipment/settings.py": "b998467bebeaf0d7",
+    "foms/api/shipment/settings.py": "933075ba6fc113cc",
     "foms/areas/ship_assign/service/crew_assignments.py": "a0ecc3be1c663ac8",
     "foms/areas/ship_assign/service/item_workers.py": "ff9381f685998833",
     "foms/areas/ship_assign/service/main_installers.py": "ee52494fe9f79145",
@@ -2255,7 +2256,7 @@
     "foms/services/shipment_dashboard_helpers.py": "42bf7d651b70e76f",
     "foms/web/auth/__init__.py": "8f50f0a3bb5ef4a9",
     "foms/web/auth/routes.py": "8d69b914a69ea65d",
-    "models.py": "b21a1d0f9a4faaf7"
+    "models.py": "16a221439825b3d1"
    },
    "rest": {},
    "text": "66fdcb263f9e8dce"
@@ -2353,7 +2354,7 @@
    "reads": {
     "db.py": "e5b0397c25164962",
     "foms/api/shipment/orderer_logos.py": "03f315f31d342a20",
-    "foms/api/shipment/settings.py": "b998467bebeaf0d7",
+    "foms/api/shipment/settings.py": "933075ba6fc113cc",
     "foms/areas/dayoff/service/removed.py": "fab4073978b7099f",
     "foms/areas/ship_setup/routes/logos.py": "494394b63aced058",
     "foms/areas/ship_setup/routes/settings.py": "82abd3fda877b3d3",
@@ -2389,7 +2390,7 @@
     "foms/services/storage.py": "d175bdc3207603c4",
     "foms/web/auth/__init__.py": "8f50f0a3bb5ef4a9",
     "foms/web/auth/routes.py": "8d69b914a69ea65d",
-    "models.py": "b21a1d0f9a4faaf7"
+    "models.py": "16a221439825b3d1"
    },
    "rest": {},
    "text": "d3bc8d795493a4e4"

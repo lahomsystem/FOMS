@@ -1,6 +1,7 @@
 /** 이름판에서 고른 시공자를 저장한다. */
 import { synced } from '../item-workers/refs';
 import type { MovedRefs } from '../item-workers/refs-event';
+import { raiseVersion, saveInLine } from '../lib/save-line';
 import { drawCell, drawNames } from './name-buttons';
 import { board, closeBoard, say, setBusy } from './name-panel';
 import { applyCounts, cellNames } from './name-people';
@@ -31,23 +32,26 @@ function newKey(): string {
   return `ship-${Date.now()}-${Math.random().toString(16).slice(2)}`;
 }
 
+const versionOf = (cell: Element): string | null => cell.closest('[data-version]')?.getAttribute('data-version') ?? null;
+
 /** 읽어 둔 판 번호를 함께 보낸다. 본 시공자를 보이는 줄이면 서버가 본 시공자만 고치게 한다. */
-function bodyFor(cell: Element, change: Change): object {
-  const version = cell.closest('[data-version]')?.getAttribute('data-version');
+function bodyFor(cell: Element, change: Change, version: string | null): object {
   return {
     ...change,
-    ...(version && { settings_version: Number(version) }),
     ...(cell.closest('[data-ship-main-row]') && { main_row: true }),
+    ...(version && { settings_version: Number(version) }),
   };
 }
 
-async function request(cell: Element, change: Change): Promise<Reply> {
-  const orderId = cell.closest('[data-order-id]')?.getAttribute('data-order-id') ?? '';
+const orderOf = (cell: Element): string => cell.closest('[data-order-id]')?.getAttribute('data-order-id') ?? '';
+
+async function request(cell: Element, change: Change, version: string | null): Promise<Reply> {
+  const orderId = orderOf(cell);
   const response = await fetch(`/api/erp/shipment/update/${encodeURIComponent(orderId)}`, {
     method: 'POST',
     credentials: 'same-origin',
     headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'Idempotency-Key': newKey() },
-    body: JSON.stringify(bodyFor(cell, change)),
+    body: JSON.stringify(bodyFor(cell, change, version)),
   });
   const data = await response.json().catch(() => ({ success: false, message: '서버 응답 형식 오류' })) as Reply['data'] | null;
   return { status: response.status, data: data || {} };
@@ -76,16 +80,20 @@ function settle(cell: Element, { status, data }: Reply): Saved | null {
   board.changed = true;
   const saved = data.data || {};
   synced(cell, saved);
+  raiseVersion(orderOf(cell));
   return saved;
 }
 
 export async function post(cell: Element, change: Change): Promise<Saved | null> {
+  const seen = versionOf(cell);
   setBusy(true);
   say('');
   try {
-    const reply = await request(cell, change);
-    setBusy(false);
-    return settle(cell, reply);
+    return await saveInLine(orderOf(cell), async (isEarly) => {
+      const reply = await request(cell, change, isEarly ? seen : versionOf(cell));
+      setBusy(false);
+      return settle(cell, reply);
+    }, true);
   } catch (error) {
     setBusy(false);
     console.error('[tablet-ship-assign] 시공자 저장 실패:', error);

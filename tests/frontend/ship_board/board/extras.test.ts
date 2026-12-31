@@ -117,7 +117,7 @@ describe('덧붙인 글', () => {
     expect(bodies(seen)).toEqual([]);
   });
 
-  test('저장이 도는 동안 고친 것은 줄을 서고, 화면을 다시 열면 새로 보낸다', async () => {
+  test('저장이 도는 동안 고친 것은 줄을 서고, 화면을 다시 열어도 앞 저장이 끝난 뒤에 보낸다', async () => {
     const first: ReturnType<typeof delayed>[] = [];
     const seen = await play({
       markup: screen([ORDER]),
@@ -138,7 +138,7 @@ describe('덧붙인 글', () => {
         await watch.step(() => first[first.length - 1]?.send(json({ success: false }, 409)));
       },
     });
-    expect(seen.calls.filter(([name]) => name === '보냄')).toEqual([['보냄', 1], ['보냄', 1]]);
+    expect(seen.calls.filter(([name]) => name === '보냄')).toEqual([['보냄', 1], ['보냄', 0]]);
     expect(bodies(seen).map((body) => JSON.stringify(body).match(/[가-라]/)?.[0])).toEqual(['가', '라', '다']);
   });
 });

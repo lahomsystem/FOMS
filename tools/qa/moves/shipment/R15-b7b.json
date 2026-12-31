@@ -46,9 +46,9 @@
         "static/js/shipment/pc-ship-sheet.js:SKIP_SEL as OWN_JOB",
         "static/js/shipment/pc-ship-sheet.js:isPc",
         "static/js/shipment/pc-ship-sheet.js:hasSelection",
-        "static/js/shipment/pc-ship-sheet.js:@227 as onClick",
-        "static/js/shipment/pc-ship-sheet.js:@243 as onKey",
-        "static/js/shipment/pc-ship-sheet.js:@257 as closeIfGone"
+        "static/js/shipment/pc-ship-sheet.js:@233 as onClick",
+        "static/js/shipment/pc-ship-sheet.js:@249 as onKey",
+        "static/js/shipment/pc-ship-sheet.js:@263 as closeIfGone"
       ]
     }
   }

@@ -79,15 +79,15 @@
     "why": "어느 브라우저에나 있는 getSelection 이 있는지 살피던 것을 뺐다",
     "test": "tests/frontend/ship_board/side-sheet/open.test.ts::글자를 골라 둔 채로는 열지 않고, 빈칸만 골랐으면 연다"
   },
-  "static/js/shipment/pc-ship-sheet.js:@227": {
+  "static/js/shipment/pc-ship-sheet.js:@233": {
     "why": "창 안의 누름은 pressFirst 가 가르고, 줄을 열고 닫는 일은 pressRow 로 떼었다",
     "test": "tests/frontend/ship_board/side-sheet/open.test.ts::줄을 누르면 그날 세부를 받아 PC 에 맞게 보이고, 같은 줄을 다시 누르면 닫는다"
   },
-  "static/js/shipment/pc-ship-sheet.js:@243": {
+  "static/js/shipment/pc-ship-sheet.js:@249": {
     "why": "앞뒤 줄로 옮기는 일을 moveBy 로 떼었다",
     "test": "tests/frontend/ship_board/side-sheet/open.test.ts::위아래 화살표로 앞뒤 줄을 보고, 끝에서는 그대로 있고, Esc 로 닫는다"
   },
-  "static/js/shipment/pc-ship-sheet.js:@257": {
+  "static/js/shipment/pc-ship-sheet.js:@263": {
     "why": "이름 있는 함수로 만들어 화면이 떠날 때 떼고, 떠나는 화면의 창도 닫는다",
     "test": "tests/frontend/ship_board/side-sheet/open.test.ts::화면이 바뀌면 창을 닫고, 새 화면에서도 한 번 누르면 한 번만 받는다"
   }

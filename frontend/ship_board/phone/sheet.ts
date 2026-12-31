@@ -8,6 +8,12 @@ import { startEditor } from './edit';
 import { pressKey } from './keys';
 import { reloadWhenClosed } from './saved';
 
+declare global {
+  interface DocumentEventMap {
+    'hidden.bs.offcanvas': Event;
+  }
+}
+
 /** 고른 날 왼쪽에 앞날이 조금 보이게 남기는 폭. */
 const BEFORE_CHIP_PX = 48;
 
@@ -58,6 +64,9 @@ export function startPhoneSheet(root: HTMLElement): void {
     'foms:ship-phone-edit-saved': (event) => {
       event.preventDefault();
       reloadWhenClosed(drawer);
+    },
+    'hidden.bs.offcanvas': ({ target }) => {
+      if (target instanceof Element && target.matches('[data-foms-packing-sheet]')) void drawer.freshen();
     },
     'foms:erp-shell-fragment-swapped': () => {
       drawer.reset();

@@ -151,19 +151,19 @@
     "why": "누른 단추마다의 일을 목록으로 적고 pressFirst 로 고른다. 직접 쓰기의 두 갈래는 showInput · addWritten 으로 떼었다",
     "test": "tests/frontend/ship_board/tablet/save.test.ts::고칠 때마다 새 판 번호를 보내고, 세 명부터는 나머지를 수로 적는다"
   },
-  "static/js/shipment/tablet-ship-assign.js:@250": {
+  "static/js/shipment/tablet-ship-assign.js:@252": {
     "why": "판이 열렸을 때와 닫혔을 때의 같은 줄을 합쳤다",
     "test": "tests/frontend/ship_board/tablet/open.test.ts::바깥을 누르면 판만 닫고, 다른 칸을 누르면 그 칸의 판으로 바뀌고, 같은 칸이면 닫힌다"
   },
-  "static/js/shipment/tablet-ship-assign.js:@274": {
+  "static/js/shipment/tablet-ship-assign.js:@276": {
     "why": "넣기 단추를 누른 척하지 않고 addWritten 을 바로 부른다",
     "test": "tests/frontend/ship_board/tablet/open.test.ts::Esc 와 닫기 단추로 닫고, 판이 없을 때의 키는 그대로 보낸다"
   },
-  "static/js/shipment/tablet-ship-assign.js:@285": {
+  "static/js/shipment/tablet-ship-assign.js:@287": {
     "why": "board 에 있는 판을 쓴다",
     "test": "tests/frontend/ship_board/tablet/open.test.ts::화면을 굴리거나 크기를 바꾸면 판이 칸을 따라가고, 판 안을 굴릴 때는 그대로 있다"
   },
-  "static/js/shipment/tablet-ship-assign.js:@291": {
+  "static/js/shipment/tablet-ship-assign.js:@293": {
     "why": "판만 치우는 일을 dropBoard 로 떼었다. 화면이 떠날 때도 그것을 부른다",
     "test": "tests/frontend/ship_board/tablet/open.test.ts::화면이 바뀌면 판을 치우고, 새 화면에서 한 번만 열린다"
   }

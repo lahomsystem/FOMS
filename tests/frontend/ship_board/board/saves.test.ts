@@ -21,7 +21,7 @@ function holdFirst(server: Server): void {
 }
 
 describe('저장 줄 서기', () => {
-  test('저장이 도는 동안 또 고치면 끝난 뒤 마지막 값만 보낸다', async () => {
+  test('저장이 도는 동안 또 고치면 끝난 뒤에, 같은 칸은 마지막 값만 보낸다', async () => {
     const seen = await play({
       markup: MARKUP,
       answers: holdFirst,
@@ -33,7 +33,7 @@ describe('저장 줄 서기', () => {
         await type(watch, TIME, '4시');
       },
     });
-    expect(seen.calls).toContainEqual(['보냄', 2]);
+    expect(seen.calls).toContainEqual(['보냄', 1]);
     expect(bodies(seen)).toEqual([
       { construction_time: '1시' }, { drawing_managers: ['홍길동', '이영희'] }, { construction_time: '3시' }, { construction_time: '4시' },
     ]);

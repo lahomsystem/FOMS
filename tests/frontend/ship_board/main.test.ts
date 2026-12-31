@@ -12,7 +12,7 @@ import { useHandClock, watched } from './watched';
 
 useHandClock();
 
-const OLD_FILES = ['shipment-dashboard', 'ship-item-load', 'ship-item-load-both', 'tablet-ship-assign-sep', 'ship-item-workers', 'tablet-ship-assign'];
+const OLD_FILES = ['shipment-dashboard', 'ship-save-line', 'ship-item-load', 'ship-item-load-both', 'tablet-ship-assign-sep', 'ship-item-workers', 'tablet-ship-assign'];
 const MARKUP = screen([{ id: 1, time: '10:00', workers: ['홍길동'] }]);
 const TIME = '#row-1 .time input';
 const TIME_LOAD = '#row-1 .time .shipment-btn-load-saved-text-row';
@@ -101,7 +101,7 @@ test('저장이 끝나기 전에 다른 날에 다녀와 상차를 또 누르면
   expect(seen.html).toContain('data-version="9"');
 });
 
-test('이름판은 화면이 바뀌면 닫히므로, 저장하는 동안 다른 날에 다녀와 다시 열면 기다리지 않고 보낸다', async () => {
+test('이름판은 화면이 바뀌면 닫히므로, 저장하는 동안 다른 날에 다녀와 다시 골라도 앞 저장이 끝난 뒤에 고를 때의 번호로 보낸다', async () => {
   const table = `<div class="erp-dashboard-shipment">${grid(['김철수'])}</div>`;
   let slow = delayed();
   const seen = await play(async (watch, swap) => {
@@ -119,7 +119,7 @@ test('이름판은 화면이 바뀌면 닫히므로, 저장하는 동안 다른 
     server.on(SAVE, () => (asked++ ? done({ version: 9 }) : reply));
   }, table);
   const both = { construction_workers: ['김철수', '이영희'], settings_version: 7 };
-  expect(seen.calls).toContainEqual(['보냄', 2]);
+  expect(seen.calls).toContainEqual(['보냄', 1]);
   expect(bodies(seen)).toEqual([both, both]);
 });
 

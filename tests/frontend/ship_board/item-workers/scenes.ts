@@ -20,9 +20,10 @@ export const SAVE = 'POST /api/erp/shipment/update/1';
 /** 참조, 제품 이름, 자수, 이름들. */
 export type Row = [string, string, number, string[]];
 
+const SAVE_LINE = 'static/js/shipment/ship-save-line.js';
 const NAME_BOARD = ['tablet-ship-assign-sep', 'tablet-ship-assign', 'tablet-ship-expand'].map((name) => `static/js/shipment/${name}.js`);
 const [SEP = '', ...BOARD] = NAME_BOARD;
-const OLD_SCRIPTS = [SEP, 'static/js/shipment/ship-item-workers.js', ...BOARD];
+const OLD_SCRIPTS = [SAVE_LINE, SEP, 'static/js/shipment/ship-item-workers.js', ...BOARD];
 
 const person = (name: string, more: Partial<Person> = {}): Person =>
   ({ name, count: 1, units: 2, capacity: null, over: false, color_index: 1, ...more });
@@ -96,7 +97,7 @@ function startWithOldNameBoard(root: HTMLElement): void {
     expand: (button: HTMLElement, board: NameBoard) => expand(button, board.person),
   };
   vi.stubGlobal('FomsShipItems', forOldBoard);
-  for (const path of NAME_BOARD) new Function(readFileSync(path, 'utf8')).call(window);
+  for (const path of [SAVE_LINE, ...NAME_BOARD]) new Function(readFileSync(path, 'utf8')).call(window);
 }
 
 /** 저장 열쇠를 고정하고, 옛 스크립트와 새 조각에 같은 일을 시킨다. */

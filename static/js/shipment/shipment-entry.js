@@ -21,6 +21,7 @@
     'js/shipment/dashboard-columns.js',
     'js/foms/tablet-domain-sheets.js',
     'js/shipment/partner-request-board.js',
+    'js/shipment/ship-save-line.js',
     'js/shipment/ship-item-load.js',
     'js/shipment/ship-item-load-both.js',
     'js/shipment/tablet-ship-expand.js',
