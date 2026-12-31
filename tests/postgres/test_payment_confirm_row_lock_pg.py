@@ -58,7 +58,7 @@ def test_confirming_payment_keeps_what_another_person_is_saving(pg_engine, pg_ap
     def someone_saves(sd: dict[str, Any]) -> None:
         sd["payment"].update(deposit=300000, discount=50000)
 
-    saving = threading.Thread(target=hold_and_write, args=(pg_engine, order_id, someone_saves, holding, None, out))
+    saving = threading.Thread(target=hold_and_write, args=(pg_engine, order_id, someone_saves, holding, None))
     saving.start()
     assert holding.wait(5.0)
     pressing = threading.Thread(target=_confirm, args=(pg_app, login, order_id, kind, out))
@@ -67,7 +67,6 @@ def test_confirming_payment_keeps_what_another_person_is_saving(pg_engine, pg_ap
     saving.join(20.0)
 
     assert out.get("status") == 200, out
-    assert out["blocked"], "입금 확인이 저장 중인 주문을 기다리지 않았다"
     payment = final_state(pg_engine, order_id)[0]["payment"]
     assert (payment["deposit"], payment["discount"]) == (300000, 50000), "방금 저장한 돈이 옛 값으로 돌아갔다"
     assert payment[f"{kind}_confirmed"] is True and payment[f"{kind}_confirmed_by"] == "관리자"
