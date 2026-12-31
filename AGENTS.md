@@ -65,6 +65,11 @@ Claude Code 세션이 루트 `CLAUDE.md` 다음으로 읽는 절차 문서다. `
   db.commit()
   ```
 - **Frontend**: 인라인 스타일 금지 → `static/css/foundation/erp-pro.css` 체계(ratchet 테스트 `tests/harness/test_harness_drift_guard.py` 가 개수 증가를 막는다). jQuery 금지 → `querySelector`·`fetch()`(try/catch + `data.success` 검증 필수). 인라인 script 300줄 초과 시 `.js` 분리, 템플릿 800줄 초과 시 partial 분리. Jinja2→JS 데이터는 `JSON.parse('{{ x|tojson }}')` 금지 → `data-*` 속성 + `safeJsonParse`.
+- **사진 · 동영상 올리기는 줄여서 올린다 (필수, 2026-12-28 사장님 지시)**: 사진이나 동영상을 올리는 기능을 새로 만들거나 고칠 때는 줄이기를 꼭 함께 넣는다. '증거로 쓸 사진이라서', '크게 봐야 해서'는 줄이지 않을 까닭이 되지 않는다.
+  - 사진: 긴 변 1920px, 품질 0.8 안팎. 한 장씩 보내면 `compressImageFile(file, { quality: 0.8, pngToJpeg: true })`, 여러 장이면 `fomsUploadOrderAttachmentsBatch`(둘 다 `static/js/runtime/upload-progress.js`), 협력사 화면은 `PartnerShrink` 를 쓴다. 브라우저가 못 여는 아이폰 HEIC 는 서버가 `foms/services/files/heic_convert.py` 로 줄인다. 줄이기를 새로 짜지 않는다.
+  - 동영상: 사진과 똑같이 줄여서 올린다. 다만 같이 쓰는 줄이기 도구가 아직 없어서 지금 있는 화면은 원본을 올린다. 동영상을 받는 기능을 새로 만들 때는 줄이기까지 설계에 넣고, 넣을 수 없으면 만들기 전에 사장님께 여쭙는다.
+  - 줄이지 않는 것: 도면(가는 선), 로고, 서명, 화면을 갈무리한 PNG, 사진이 아닌 파일. 여기에 새로 더하려면 사장님께 먼저 여쭙는다.
+  - 막는 시험: `tests/domains/test_upload_compression_surface_contracts.py` · `test_upload_screens_coverage.py`(줄이지 않는 사진 길이 생기면 실패한다. 동영상은 시험이 보지 못하니 사람이 챙긴다).
 - **Database**: PostgreSQL 15+, SQLAlchemy 2.0 ORM, Alembic. 마이그레이션은 autogenerate 후 수동 검토 + `downgrade()` 포함. 칸 · 표 지우기 · 이름 바꾸기 · NOT NULL 은 두 번에 나눠 낸다 — 먼저 그 칸을 안 쓰는 코드, 다음 배포에 스키마(`tests/contracts/runtime/test_migration_backward_compat.py` 가 강제, 예외는 `# compat: old-code-safe — <까닭>`). CONCURRENTLY 는 `migrations/ddl_helpers.py` 의 `run_concurrently` · `unbounded_autocommit_block` 으로만 낸다. 리비전은 하나씩 따로 커밋되므로 중간에 실패해도 앞 리비전은 DB 에 남는다 — 되돌리는 배포에서도 이미 올라간 리비전 파일은 지우지 말고, autocommit 문은 두 번 돌려도 같은 결과가 나오게 쓴다.
 
 ## 푸시 전 로컬 검증 (deploy/main)
