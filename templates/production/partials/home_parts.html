@@ -52,6 +52,7 @@
                {%- if flag_pen_record and c.note %} data-note-id="{{ c.note.id }}" data-note-v="{{ c.note.version }}" data-note-by="{{ c.note.by }}" data-note-at="{{ c.note.at }}" data-note-url="{{ c.note.view_url }}"{% endif %}
                {%- if flag_pen_record and c.notes %} data-notes="{{ c.notes | tojson | forceescape }}"{% endif %}
                {%- if flag_pen_record and c.note_old %} data-note-old="1"{% endif %}
+               {%- if flag_pen_record and c.old_notes %} data-notes-old="{{ c.old_notes | tojson | forceescape }}"{% endif %}
                {%- if c.part is defined %} data-part="{{ c.part }}" data-part-label="{{ c.part_label }}" data-day="{{ c.day_key }}"{% endif %}{% if c.order_card %} data-order-card="1"{% endif %}
                {%- if c.color and c.color.run %} data-pp-run="{{ c.color.run }}"{% endif %}
                {%- if c.finish %} data-pp-finish="{{ c.finish | tojson | forceescape }}"{% endif %}{% if c.group_day %} data-pp-gday="{{ c.group_day }}"{% endif %}{% if c.restart %} data-pp-restart="{{ c.restart }}"{% endif %}>

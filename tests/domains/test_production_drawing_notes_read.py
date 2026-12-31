@@ -19,7 +19,7 @@ from werkzeug.security import generate_password_hash
 from db import db_session, engine
 from foms.areas.production_base.service import production_sheet_view as new_sheet_view
 from foms.services.datetime_kst import get_today_kst, now_utc_naive
-from foms.services.production import pen_record
+from foms.services.production import drawing_notes_read as old_read, pen_record
 from foms.services.production.drawing_notes_read import note_at, pen_config
 from foms.services.production.part_board import build_part_board
 from foms.services.production_home_days import production_home_days
@@ -141,6 +141,22 @@ def test_board_cards_carry_note_and_old_twin(app, monkeypatch):
     assert (b["note"], b["notes"], b["note_old"]) == (None, [], True)  # 같은 시트(s-b)의 옛 key 기록
     assert (c["note"], c["note_old"]) == (None, True)  # 시트 없는 장 = 같은 번호(3)
     assert (d["note"], d["note_old"]) == (None, False)  # 대조군: 다른 시트(s-x)의 옛 1번 기록은 아니다
+    assert [n["view_url"] for n in b["old_notes"]] == [f"/api/files/view/{_old.storage_key}"] and a["old_notes"] == d["old_notes"] == []
+
+
+@pytest.mark.parametrize("read", [old_read])
+def test_old_notes_follow_the_replaced_file_and_stay_beside_my_new_note(app, monkeypatch, read):
+    """도면팀이 파일을 두 번 바꾼 장(k1 → k2 → k3)과 자리가 바뀐 장. 새 기록을 써도 이전 기록은 남는다(사장님 2026-12-31)."""
+    files = [{"key": "k3.png"}, {"key": "m2.png"}, {"key": "n1.png"}]
+    order = _order("정하늘", files)
+    lee = _user("이용석")
+    for key, no, day in (("k1.png", 1, 1), ("k2.png", 1, 2), ("m1.png", 3, 3), ("k3.png", 1, 4)):
+        _note(order, key, sheet=None, no=no, owner=lee, by="이용석", attachment=_picture(order, f"p/{key}"), at=datetime.datetime(2026, 12, day, 1))
+    index = read.index_notes(read.fetch_note_heads(db_session, [order.id]))
+    chain = {"k2.png": "k1.png", "k3.png": "k2.png", "m2.png": "m1.png"}
+    got = [read.note_fields(index, order.id, f, n, {f["key"] for f in files}, lee.id, chain) for n, f in enumerate(files, 1)]
+    assert [[n["view_url"][-6:] for n in g["old_notes"]] for g in got] == [["k2.png", "k1.png"], ["m1.png"], []]  # 3번 장은 옛 3번(m1)을 제 것으로 보지 않는다
+    assert got[0]["note"]["view_url"].endswith("k3.png") and got[0]["note_old"] is False and got[1]["note_old"] is True
 
 
 def test_note_without_live_picture_keeps_note_with_empty_url(app, monkeypatch):

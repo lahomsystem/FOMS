@@ -125,5 +125,5 @@ def test_each_sheet_lists_notes_latest_first_and_shows_mine_first(client, storag
     assert note_fields(index, order_id, entry, 1, current, park.id)["note"]["owner_id"] == kim.id  # 내 기록 없음 → 가장 최근
     assert note_fields(index, order_id, entry, 1, current)["note"]["owner_id"] == kim.id
     other = note_fields(index, order_id, {"key": keys[1], "sheet_id": "sheet-b"}, 2, current, oh.id)
-    assert other == {"note": None, "notes": [], "note_old": False}  # 대조군: 기록 없는 장
+    assert other == {"note": None, "notes": [], "note_old": False, "old_notes": []}  # 대조군: 기록 없는 장
     assert note_fields(None, order_id, entry, 1, current, oh.id) == {"note": None, "note_old": False}  # 꺼짐 = 지금 꼴

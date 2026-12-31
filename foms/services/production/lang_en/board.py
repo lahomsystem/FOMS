@@ -183,7 +183,8 @@ WORDS: dict[str, object] = {
     "쓴 것을 버릴까요?": "Throw away what you wrote?", "저장하지 않은 기록이 사라져요.": "Notes you did not save will be lost.",
     "계속 쓰기": "Keep writing", "버리기": "Throw away", "쓰기 취소": "Cancel",  # 펜 쓰기 줄 [취소](상태 글 '취소'와 다른 꼴 — 틀이 영어일 때만 이 열쇠)
     "{tab} 도면이 없어요.": "No drawings ({tab}).", "완료한 도면이 없어요.": "No drawings done.",
-    "도면이 바뀌었어요": "The drawing changed", "앞 기록은 주문 첨부 '생산'에 있어요": "Earlier notes are in the order attachments (Production)",
+    "도면이 바뀌었어요": "The drawing changed", "앞 기록은 [이전] 단추로 보세요": "See earlier notes with the [Old] buttons",
+    "이전": "Old", "바뀌기 전 도면": "Drawing before the change", "앞 기록은 주문 첨부 '생산'에 있어요": "Earlier notes are in the order attachments (Production)",
     "저장했어요.": "Saved.", "주문 첨부 '생산'에도 들어갔어요.": "It is also in the order attachments (Production).",
     "생산 기록을 지웠어요.": "Production note deleted.", "원본 도면만 남아요.": "Only the original drawing is left.",
     "선이나 글에 대면 그 하나가 통째로 지워져요": "Touch a line or text to erase it",
