@@ -22,6 +22,7 @@ from foms.areas.drawing_handoff.service.transfer_notice import add_notices
 from foms.areas.drawing_handoff.service.transfer_plan import FilePlan, changed_numbers
 from foms.areas.drawing_pen.service.final_pen_save import keep_picked_identity
 from foms.services.datetime_kst import now_utc_naive
+from foms.services.orders.drawing_item_keep import keep_items, manual_pairs, sure_pairs
 from foms.services.orders.revision import execute_single_order_write
 from foms.services.production.drawing_item_link import write_item_links
 from foms.services.production.part_steps_sync import TRIGGER_TRANSFER, sync_steps_in_drawing_write
@@ -132,13 +133,15 @@ def _change_document(job: TransferJob) -> None:
         apply_hotfix_confirm(doc, now_str=job.now_str, user_id=job.user_id, user_name=job.user_name)
     if job.ask.change_document is not None:
         job.ask.change_document(doc)
+    pairs = sure_pairs(job.plan, job.old_files, job.new_files, job.picks)
     if job.final_upload:
-        keep_picked_identity(job.picks, job.old_files)(doc)
+        keep_picked_identity({**job.picks, **manual_pairs(pairs, job.new_files)}, job.old_files)(doc)
     if job.hotfix:
         job.fix_result = apply_fix_writes(
             db, order, doc, plan=job.plan, old_files=job.old_files, picks=job.picks, marks=job.marks, user=user,
             by_name=job.user_name, at_iso=now_utc_naive().isoformat() + '+00:00')
         apply_hotfix_factory(db, order, doc, user, job.factory_items)
+    keep_items(doc, pairs=pairs, old_files=job.old_files, new_files=job.new_files)   # 사람이 고른 제품이 이기도록 먼저 적는다
     write_item_links(doc, job.item_links)
     sync_steps_in_drawing_write(db, order, doc, trigger=TRIGGER_TRANSFER, actor_user_id=job.writer_id)
 

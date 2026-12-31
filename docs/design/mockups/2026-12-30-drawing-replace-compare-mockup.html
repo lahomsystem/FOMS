@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>도면 교체 · 크게 견줘 보기 시안</title>
+<!-- 도면 전달 창(templates/drawing/partials/workbench_detail_body.html #dwTransferModal)에서 지금 도면과 새 도면을 크게 견주는 시안.
+     설계서 docs/specs/2026-12-30-drawing-item-link-keep_SPEC.md 3-2. 주문 · 제품 · 도면은 모두 지어낸 것이다. -->
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link rel="stylesheet" href="../../../static/css/foundation/foms-tokens.css">
+<link rel="stylesheet" href="../../../static/css/foundation/style-pro-max.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="../../../static/css/contexts/drawing/workbench-fix.css">
+<style>
+/* ── 시안 바깥 틀(실제 화면에는 없음) ── */
+body{background:#dfe7f1;font-family:"Pretendard Variable",Pretendard,sans-serif;margin:0;color:#1f2933;word-break:keep-all}
+.mk-top{background:#173a63;padding:14px 20px}
+.mk-top h1{font-size:19px;margin:0 0 10px;font-weight:700;color:#fff}
+.mk-tabs{display:flex;flex-wrap:wrap;gap:8px}
+.mk-tabs button{border:1px solid #7fa3cc;background:transparent;color:#fff;border-radius:8px;padding:8px 14px;font-size:15px;font-weight:600}
+.mk-tabs button.on{background:#fff;color:#173a63;border-color:#fff}
+.mk-say{max-width:1180px;margin:16px auto 0;padding:0 16px;font-size:16px;line-height:1.6}
+.mk-body{max-width:1172px;margin:14px auto 60px;padding:0 16px}
+.mk-body .modal-content{box-shadow:0 10px 34px rgba(20,50,90,.22)}
+.mk-body.small{max-width:832px}
+.mk-phone{display:block;width:390px;height:844px;margin:0 auto;border:10px solid #1f2933;border-radius:36px;background:#fff}
+body.phone{background:#fff}.phone .mk-top,.phone .mk-say{display:none}.phone .mk-body{margin:0;padding:0}
+.phone .modal-content{border:0;border-radius:0;box-shadow:none!important}
+.mk-modal{position:static;display:block;height:auto;overflow:visible;z-index:auto}
+.modal-body{padding:18px 20px}
+/* ── 새로 더하는 것 ── */
+.dc-mode{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.dc-mode label{font-weight:700;white-space:nowrap}
+.dc-mode select{max-width:300px;font-size:16px}
+.dc-work{display:grid;gap:16px}
+.dc-work.has-list{grid-template-columns:212px minmax(0,1fr)}
+.dc-list{display:flex;flex-direction:column;gap:8px}
+.dc-list button{text-align:left;border:1px solid #c5d0dc;background:#fff;border-radius:8px;padding:9px 11px;font-size:14px;line-height:1.45;color:#24303d}
+.dc-list button.on{border:2px solid #1f6feb;padding:8px 10px;background:#f3f8ff}
+.dc-list b{display:block;font-size:15px;overflow-wrap:anywhere}
+.dc-tag{display:inline-block;border-radius:6px;padding:2px 8px;font-size:13px;font-weight:700}
+.dc-tag.todo,.dc-tag.old{background:#fff1dc;color:#8a4b00}
+.dc-tag.ok,.dc-tag.stay{background:#d2f8ea;color:#027a51}
+.dc-tag.new{background:#dfeaff;color:#0b4fbf}
+.dc-tag.out{background:#fdecec;color:#a1262b}
+.dc-pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.dc-pic{margin:0;min-width:0}
+.dc-pic figcaption{display:flex;align-items:center;gap:8px;min-height:32px;font-size:16px;font-weight:700;margin-bottom:6px}
+.dc-pic figcaption span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dc-view{display:block;width:100%;aspect-ratio:1280/900;border:2px solid #d9a04a;border-radius:8px;background:#fff;padding:0;overflow:hidden;cursor:zoom-in}
+.dc-pic.is-new .dc-view{border-color:#5b93ee}
+.dc-view img{width:100%;height:100%;object-fit:contain;display:block}
+.dc-view.is-empty{display:grid;place-items:center;border-style:dashed;background:#fffaf2;color:#8a4b00;font-size:17px;font-weight:700;cursor:default;padding:20px;text-align:center}
+.dc-under{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:12px 0}
+.dc-under .btn-outline-primary{border:1px solid #1f6feb!important;background:#fff}
+.dc-under .btn{font-size:15px;min-height:42px;font-weight:600}
+.dc-item{font-size:15px;font-weight:600;color:#0b6b3a}
+.dc-item.ask{color:#7a4b00}
+.dc-h{font-size:15px;font-weight:700;margin:0 0 8px}
+.dc-olds{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:10px}
+.dc-old{border:1px solid #b8c4d2;background:#fff;border-radius:8px;padding:6px;font-size:14px;font-weight:600;color:#24303d;text-align:center;line-height:1.4}
+.dc-old img{width:100%;aspect-ratio:1280/900;object-fit:contain;display:block;margin-bottom:4px}
+.dc-old.on{border:2px solid #1f6feb;padding:5px;background:#e7f0ff;color:#0b4fbf}
+.dc-old:disabled{border-style:dashed;color:#5f6b7a}.dc-old:disabled img{opacity:.45}
+.dc-old small{display:block;font-size:13px;font-weight:600}
+.dc-old.plus{min-height:130px;font-size:15px}
+.dc-after{border-top:1px solid #dee5ec;margin-top:18px;padding-top:14px}
+.dc-after ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.dc-after li{font-size:14px;font-weight:600;min-width:0}
+.dc-after img{width:100%;aspect-ratio:1280/900;object-fit:contain;border:1px solid #d5dde6;border-radius:6px;display:block;margin-bottom:6px;background:#fff}
+.dc-after li.out img{border:3px solid #e5484d}
+.dc-gone{border:1px solid #e5484d;background:#fdecec;color:#8f1d22;border-radius:8px;padding:10px 14px;font-size:16px;font-weight:700;margin-bottom:12px}
+.dc-warn{border:1px solid #e0a040;background:#fff6e5;color:#6b3f00;border-radius:8px;padding:10px 14px;font-size:15px;font-weight:600;margin-bottom:12px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.dc-msg{margin-right:auto;font-size:15px;font-weight:600;color:#a1262b}.dc-msg.ok{color:#0b6b3a}
+/* 크게 견줘 보기 */
+.dz{position:fixed;inset:0;z-index:2000;background:#142130;display:flex;flex-direction:column}
+.dz[hidden]{display:none}
+.dz-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 14px;color:#fff}
+.dz-bar button{min-width:44px;min-height:44px;border:1px solid #6d8299;background:#22354a;color:#fff;border-radius:8px;padding:6px 14px;font-size:15px;font-weight:600}
+.dz-bar button.on{background:#fff;color:#142130}
+.dz-bar .x{margin-left:auto}
+.dz-panes{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 8px 8px}
+.dz-panes.one{grid-template-columns:1fr}
+.dz-pane{position:relative;overflow:hidden;background:#fff;border-radius:6px;touch-action:none;cursor:grab;border:3px solid #d9a04a;min-height:0}
+.dz-pane.is-new{border-color:#5b93ee}
+.dz-pane img{width:100%;height:100%;object-fit:contain;user-select:none;-webkit-user-drag:none;transform-origin:0 0}
+.dz-pane .dc-tag{position:absolute;left:10px;top:10px;font-size:16px;padding:5px 12px;z-index:1}
+button:focus-visible,select:focus-visible{outline:3px solid #1f6feb;outline-offset:2px}
+@media(max-width:760px){
+ .modal-body{padding:14px 12px}
+ .dc-work.has-list{grid-template-columns:minmax(0,1fr)}
+ .dc-list{flex-direction:row;overflow-x:auto;padding-bottom:4px}.dc-list button{flex:0 0 168px}
+ .dc-pair{grid-template-columns:1fr}
+ .dc-under .btn{flex:1 1 100%}
+ .dc-olds,.dc-after ul{grid-template-columns:1fr 1fr}
+ .modal-footer{position:sticky;bottom:0;background:#fff}.dc-msg{flex:1 1 100%}
+ .modal-footer .btn{flex:1;min-height:46px}
+}
+@media(max-width:760px){.dz-bar button{padding:6px 11px}.dz-bar [data-zz]:not([data-zz="0"]){display:none}}
+@media(max-width:760px) and (orientation:portrait){.dz-panes{grid-template-columns:1fr;grid-template-rows:1fr 1fr}.dz-panes.one{grid-template-rows:1fr}}
+</style></head><body>
+<div class="mk-top"><h1>도면 교체 · 크게 견줘 보기 시안 (눌러 볼 수 있습니다)</h1><div class="mk-tabs" id="tabs"></div></div>
+<div class="mk-say" id="say"></div><div class="mk-body" id="box"></div>
+<div class="dz" id="dz" hidden></div>
+<script>
+var phone=/phone/.test(location.search);if(phone)document.body.classList.add('phone');
+/* 지어낸 도면: 셋 다 비슷하게 생겨 작은 그림으로는 가리기 어렵다 */
+function art(no,name,w,h,cols,mid,rev){
+ var W=760,x=260,y=170,H=470,s='',i,cw=W/cols;
+ for(i=1;i<cols;i++)s+='<path d="M'+(x+cw*i)+' '+y+'V'+(y+H)+'"/>';
+ s+='<path d="M'+x+' '+(y+H*mid)+'H'+(x+W)+'"/>';
+ for(i=0;i<cols;i++)s+='<text x="'+(x+cw*i+cw/2)+'" y="'+(y+H+34)+'" text-anchor="middle" font-size="22" stroke="none" fill="#c0395f">'+Math.round(w/cols)+'</text>';
+ if(rev)s+='<path d="M'+x+' '+(y+H*.82)+'H'+(x+cw)+'"/>';
+ return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="900" viewBox="0 0 1280 900" font-family="sans-serif"><rect width="1280" height="900" fill="#fff"/><rect x="20" y="20" width="1240" height="860" fill="none" stroke="#333" stroke-width="3"/><rect x="40" y="40" width="150" height="170" fill="#cfd6d8"/><path d="M40 160l150-22v72H40z" fill="#b5a691"/><g fill="#eef3f7" stroke="#334" stroke-width="3"><rect x="'+x+'" y="'+y+'" width="'+W+'" height="'+H+'"/>'+s+'</g><path d="M260 130H1020M260 118v24M1020 118v24" stroke="#c0395f" stroke-width="2"/><text x="640" y="118" text-anchor="middle" font-size="32" fill="#c0395f">'+w.toLocaleString()+'</text><text x="1050" y="415" font-size="30" fill="#c0395f">'+h.toLocaleString()+'</text><path d="M20 740H1260M20 800H1260M320 740V880M860 740V880" stroke="#333" stroke-width="2"/><text x="170" y="780" text-anchor="middle" font-size="26">홍길동</text><text x="590" y="780" text-anchor="middle" font-size="30" font-weight="700">'+name+'</text><text x="1060" y="780" text-anchor="middle" font-size="26">도면 '+no+'</text><text x="40" y="850" font-size="24">'+(rev?'수정: 폭과 첫 칸 선반':'상판 18T')+'</text></svg>');}
+var K=[{name:'몰딩 냉장고장',a:[1,'몰딩 냉장고장',1791,2350,3,.3],w2:1760},{name:'몰딩 홈바장',a:[2,'몰딩 홈바장',2475,2350,4,.45],w2:2400},{name:'몰딩 파우더장',a:[3,'몰딩 파우더장',1600,2350,3,.45],w2:1580}];
+var OLD=K.map(function(k,i){return{no:i+1,name:k.name,src:art.apply(0,k.a)}});
+function nw(i,file,to,rec){var k=K[i],a=k.a.slice();a[2]=k.w2;return{file:file,src:art.apply(0,a.concat(1)),kind:i,to:to,rec:!!rec,ok:false}}
+var S={
+ one:{t:'① 한 장 교체',mode:'REPLACE',say:'바꿀 도면을 아래에서 누르면 <b>지금 도면과 새 도면이 크게 나란히</b> 놓입니다. 그림을 누르면 화면 가득 커집니다. 제품은 바꾸는 도면에서 그대로 이어받습니다.',up:function(){return[nw(1,'홍길동2.jpg',null)]}},
+ all:{t:'② 전체 교체',mode:'REPLACE_ALL',say:'짝은 프로그램이 추천하고, 사람은 <b>한 장씩 크게 보며</b> [맞아요]를 누릅니다. 두 번째와 세 번째는 추천이 일부러 틀리게 해 두었습니다. 찾아서 고쳐 보세요.',up:function(){return[nw(0,'홍길동1.jpg',0,1),nw(2,'홍길동2.jpg',1,1),nw(1,'홍길동3.jpg',2,1)]}},
+ less:{t:'③ 전체 교체인데 한 장이 모자랄 때',mode:'REPLACE_ALL',say:'올린 파일이 적으면 <b>빠지는 도면</b>을 크게 보여 줍니다. 모르고 도면이 사라지는 일을 막습니다.',up:function(){return[nw(0,'홍길동1.jpg',0,1),nw(1,'홍길동2.jpg',1,1)]}},
+ add:{t:'④ 추가',mode:'APPEND',say:'같은 제품 도면이 이미 있으면 <b>교체를 잘못 고른 것은 아닌지</b> 한 번 짚어 줍니다. 옛 도면과 새 도면이 둘 다 남는 일을 막습니다.',up:function(){var u=nw(1,'홍길동 홈바장 수정.jpg','NEW');u.item=1;return[u]}},
+ phone:{t:'⑤ 휴대폰',say:'휴대폰에서는 위아래로 놓습니다. 그림을 누른 뒤 두 손가락으로 벌리면 <b>두 도면이 같은 자리에서 함께</b> 커집니다.'},
+ now:{t:'지금 창',say:'지금은 그림이 가로 96, 세로 72로 나옵니다. 눌러도 커지지 않고 선택만 됩니다.'}};
+var k,st,Q=function(s){return document.querySelector(s)};
+function load(x){k=x;var s=S[x];st=s.up?{mode:s.mode,up:s.up(),at:0,msg:'',sent:false}:{};draw()}
+function done(u){return u.to==='NEW'?u.item!=null:u.to!=null&&(!u.rec||u.ok)}
+function taken(i,u){return st.up.some(function(v){return v!==u&&v.to===i&&(!v.rec||v.ok)})}
+function draw(){
+ Q('#tabs').innerHTML=Object.keys(S).map(function(x){return'<button data-tab="'+x+'" class="'+(x===k?'on':'')+'">'+S[x].t+'</button>'}).join('');
+ Q('#say').innerHTML=S[k].say;var box=Q('#box');box.className='mk-body'+(k==='now'?' small':'');
+ if(k==='phone'){box.innerHTML='<iframe class="mk-phone" title="휴대폰 화면" src="?phone"></iframe>';return}
+ if(k==='now'){box.innerHTML=now();return}
+ var u=st.up[st.at],many=st.up.length>1,old=typeof u.to==='number'?OLD[u.to]:null,item=u.item!=null?u.item:(old?u.to:null);
+ var opt=[['APPEND','추가'],['REPLACE','교체'],['REPLACE_ALL','전체 교체']].map(function(o){return'<option value="'+o[0]+'"'+(o[0]===st.mode?' selected':'')+'>'+o[1]+'</option>'}).join('');
+ var list=many?'<div class="dc-list">'+st.up.map(function(v,i){return'<button data-at="'+i+'" class="'+(i===st.at?'on':'')+'"><b>'+v.file+'</b>'+(typeof v.to==='number'?'도면 '+(v.to+1)+' · '+OLD[v.to].name:v.to==='NEW'?'새로 더하는 도면':'바꿀 도면 고르기 전')+'<br><span class="dc-tag '+(done(v)?'ok">확인함':'todo">확인 전')+'</span></button>'}).join('')+'</div>':'';
+ var left=old?'<button class="dc-view" data-zoom aria-label="지금 도면 크게 보기"><img src="'+old.src+'" alt="지금 도면 '+old.no+' '+old.name+'"></button>':'<div class="dc-view is-empty">'+(u.to==='NEW'?'새로 더하는 도면이라 견줄 도면이 없습니다.':'바꿀 도면을 아래에서 골라 주세요.')+'</div>';
+ var warn=u.to==='NEW'&&u.item!=null&&st.mode!=='REPLACE_ALL'?'<div class="dc-warn">'+K[u.item].name+' 도면이 이미 있습니다. 이대로 보내면 두 장이 모두 남습니다.<button class="btn btn-warning fw-bold" data-swap="'+u.item+'">'+(u.item+1)+'번 도면과 교체하기</button></div>':'';
+ var pr=u.to==='NEW'?'<span class="dc-item ask">어느 제품 도면인가요?</span>'+K.map(function(q,i){return'<button class="dfx-chip'+(u.item===i?' is-on':'')+'" data-item="'+i+'">'+q.name+'</button>'}).join(''):item!=null?'<span class="dc-item">제품: '+K[item].name+' (바꾸는 도면과 같음)</span>':'';
+ var right='<div>'+warn+'<div class="dc-pair"><figure class="dc-pic"><figcaption><span class="dc-tag old">지금 도면</span><span>'+(old?old.no+'번 · '+old.name:'')+'</span></figcaption>'+left+'</figure><figure class="dc-pic is-new"><figcaption><span class="dc-tag new">새 도면</span><span>'+u.file+'</span></figcaption><button class="dc-view" data-zoom aria-label="새 도면 크게 보기"><img src="'+u.src+'" alt="새 도면 '+u.file+'"></button></figure></div>'
+  +'<div class="dc-under"><button class="btn btn-outline-primary" data-zoom><i class="fas fa-expand"></i> '+(old?'화면 가득 견줘 보기':'화면 가득 보기')+'</button>'+pr+(u.rec&&!u.ok&&old?'<button class="btn btn-primary ms-auto" data-ok>'+(st.up.some(function(v){return v!==u&&!done(v)})?'맞아요, 다음 도면':'맞아요')+'</button>':'')+'</div>'
+  +'<p class="dc-h">'+(old?'다른 도면을 바꾸는 것이면 눌러 주세요':'어느 도면을 바꾸나요?')+'</p><div class="dc-olds">'+OLD.map(function(o,i){var t=taken(i,u);return'<button class="dc-old'+(u.to===i?' on':'')+'" data-to="'+i+'"'+(t?' disabled':'')+'><img src="'+o.src+'" alt="">'+o.no+'번 · '+o.name+(t?'<small>다른 파일이 바꿉니다</small>':'')+'</button>'}).join('')+'<button class="dc-old plus'+(u.to==='NEW'?' on':'')+'" data-to="NEW"><i class="fas fa-plus"></i><br>바꾸지 않고<br>새로 더하기</button></div></div>';
+ var used={};st.up.forEach(function(v){if(typeof v.to==='number')used[v.to]=v});
+ var res=OLD.map(function(o,i){var v=used[i];return v?['new','바뀜',v.src,o.no+'번 · '+o.name]:st.mode==='REPLACE_ALL'?['out','빠짐',o.src,o.no+'번 · '+o.name]:['stay','그대로',o.src,o.no+'번 · '+o.name]}).concat(st.up.filter(function(v){return v.to==='NEW'}).map(function(v){return['new','새로 더함',v.src,v.item!=null?K[v.item].name:v.file]}));
+ var c=function(t){return res.filter(function(r){return r[1]===t}).length},sum=[['바뀜','바뀌고'],['새로 더함','더해지고'],['그대로','그대로 남고'],['빠짐','빠집니다']].filter(function(q){return c(q[0])}).map(function(q){return c(q[0])+'장 '+q[0]}).join(' · ');
+ var ready=st.up.every(done);
+ box.innerHTML='<div class="modal mk-modal"><div class="modal-content"><div class="modal-header"><h5 class="modal-title"><i class="fas fa-paper-plane"></i> 도면 전달</h5><button type="button" class="btn-close" aria-label="닫기"></button></div><div class="modal-body"><div class="dc-mode"><label for="mode">전달 모드</label><select class="form-select" id="mode">'+opt+'</select></div><div class="dc-work'+(many?' has-list':'')+'">'+list+right+'</div>'
+  +(ready?'<div class="dc-after">'+(c('빠짐')?'<div class="dc-gone" role="alert">'+res.filter(function(r){return r[1]==='빠짐'}).map(function(r){return r[3]}).join(', ')+' 도면이 빠집니다. 계속 쓰는 도면이면 파일을 더 올리거나 전달 모드를 교체로 바꿔 주세요.</div>':'')+'<p class="dc-h">보내고 나면: '+sum+'</p><ul>'+res.map(function(r){return'<li class="'+r[0]+'"><img src="'+r[2]+'" alt=""><span class="dc-tag '+r[0]+'">'+r[1]+'</span> '+r[3]+'</li>'}).join('')+'</ul></div>':'')
+  +'</div><div class="modal-footer">'+(st.msg?'<span class="dc-msg'+(st.sent?' ok':'')+'" role="status">'+st.msg+'</span>':'')+'<button class="btn btn-secondary">취소</button><button class="btn btn-primary" id="send">전달하기</button></div></div></div>';
+}
+function now(){var th=function(s){return'<span class="dfx-thumb"><img src="'+s+'" alt=""></span>'},u=S.all.up();return'<div class="modal mk-modal"><div class="modal-content"><div class="modal-header"><h5 class="modal-title"><i class="fas fa-paper-plane"></i> 도면 전달</h5><button class="btn-close" aria-label="닫기"></button></div><div class="modal-body"><div class="dfx-picks"><div class="dfx-pick-head">올린 파일마다 어느 옛 도면을 이어받는지 골라 주세요.</div>'+u.map(function(v){return'<div class="dfx-pick-row"><div class="dfx-pick-name">'+th(v.src)+v.file+'</div><div class="dfx-pick-chips">'+OLD.map(function(o){return'<button class="dfx-chip has-thumb">'+th(o.src)+'도면 '+o.no+'</button>'}).join('')+'<button class="dfx-chip">새 도면</button></div></div>'}).join('')+'</div></div></div></div>'}
+/* 화면 가득 견줘 보기: 두 그림이 같은 자리에서 함께 움직인다 */
+var z={s:1,x:0,y:0,one:false,side:1},pts={},last=null;
+function zopen(){z={s:1,x:0,y:0,one:false,side:1};zdraw();document.body.style.overflow='hidden';Q('#dz [data-zx]').focus()}
+function zdraw(){var u=st.up[st.at],o=typeof u.to==='number'?OLD[u.to]:null,d=Q('#dz');d.hidden=false;if(!o){z.one=true;z.side=1}
+ var A=o?'<div class="dz-pane"><span class="dc-tag old">지금 도면 '+o.no+'번 · '+o.name+'</span><img draggable="false" src="'+o.src+'" alt="지금 도면"></div>':'',B='<div class="dz-pane is-new"><span class="dc-tag new">새 도면 · '+u.file+'</span><img draggable="false" src="'+u.src+'" alt="새 도면"></div>';
+ d.innerHTML='<div class="dz-bar">'+(o?'<button data-zm="0" class="'+(z.one?'':'on')+'">나란히</button><button data-zm="1" class="'+(z.one?'on':'')+'">번갈아</button>'+(z.one?'<button data-zs><i class="fas fa-exchange-alt"></i> '+(z.side?'지금 도면 보기':'새 도면 보기')+'</button>':''):'')+'<button data-zz="1.4" aria-label="크게">+</button><button data-zz=".714" aria-label="작게">−</button><button data-zz="0">처음 크기</button><button class="x" data-zx>닫기</button></div><div class="dz-panes'+(z.one?' one':'')+'">'+(z.one?(z.side?B:A):A+B)+'</div>';zmove()}
+function zmove(){var p=Q('.dz-pane');if(!p)return;var w=p.clientWidth,h=p.clientHeight;z.x=Math.min(0,Math.max(w-w*z.s,z.x));z.y=Math.min(0,Math.max(h-h*z.s,z.y));[].forEach.call(document.querySelectorAll('.dz-pane img'),function(i){i.style.transform='translate('+z.x+'px,'+z.y+'px) scale('+z.s+')'})}
+function zby(f,x,y){var s=Math.min(8,Math.max(1,z.s*f));z.x=x-(x-z.x)*s/z.s;z.y=y-(y-z.y)*s/z.s;z.s=s;zmove()}
+function zclose(){Q('#dz').hidden=true;document.body.style.overflow='';pts={}}
+var dz=Q('#dz');
+dz.addEventListener('wheel',function(e){var p=e.target.closest('.dz-pane');if(!p)return;e.preventDefault();var r=p.getBoundingClientRect();zby(e.deltaY<0?1.2:1/1.2,e.clientX-r.left,e.clientY-r.top)},{passive:false});
+dz.addEventListener('pointerdown',function(e){var p=e.target.closest('.dz-pane');if(!p)return;pts[e.pointerId]={x:e.clientX,y:e.clientY,p:p};last=null});
+window.addEventListener('pointermove',function(e){var q=pts[e.pointerId];if(!q)return;var ids=Object.keys(pts);if(ids.length===1){z.x+=e.clientX-q.x;z.y+=e.clientY-q.y;q.x=e.clientX;q.y=e.clientY;zmove()}else{q.x=e.clientX;q.y=e.clientY;var a=pts[ids[0]],b=pts[ids[1]],d=Math.hypot(a.x-b.x,a.y-b.y),r=q.p.getBoundingClientRect();if(last)zby(d/last,(a.x+b.x)/2-r.left,(a.y+b.y)/2-r.top);last=d}});
+['pointerup','pointercancel'].forEach(function(n){window.addEventListener(n,function(e){delete pts[e.pointerId];last=null})});
+document.addEventListener('keydown',function(e){if(dz.hidden)return;if(e.key==='Escape')zclose();if(e.key===' '&&z.one&&typeof st.up[st.at].to==='number'){e.preventDefault();z.side=1-z.side;zdraw()}});
+document.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var d=b.dataset,u=st.up&&st.up[st.at];
+ if('zx'in d)return zclose();if(d.zm)return z.one=d.zm==='1',zdraw();if('zs'in d)return z.side=1-z.side,zdraw();
+ if(d.zz){if(d.zz==='0'){z.s=1;z.x=z.y=0;return zmove()}var p=Q('.dz-pane');return zby(+d.zz,p.clientWidth/2,p.clientHeight/2)}
+ if(d.tab)return load(d.tab);if('zoom'in d)return zopen();if(!u)return;
+ var y=scrollY;st.msg='';st.sent=false;
+ if(d.at)st.at=+d.at;
+ else if('ok'in d){u.ok=true;st.up.forEach(function(v){if(v!==u&&v.to===u.to)v.to=null});var n=st.up.findIndex(function(v){return!done(v)});if(n>=0){st.at=n;y=0}}
+ else if(d.to){u.to=d.to==='NEW'?'NEW':+d.to;u.rec=false;u.item=null;st.up.forEach(function(v){if(v!==u&&u.to!=='NEW'&&v.to===u.to)v.to=null})}
+ else if(d.item)u.item=+d.item;
+ else if(d.swap){u.to=+d.swap;u.item=null;st.mode='REPLACE'}
+ else if(b.id==='send'){n=st.up.findIndex(function(v){return!done(v)});if(n>=0){st.at=n;st.msg='아직 확인하지 않은 도면이 있습니다. 두 도면을 견줘 봐 주세요.'}else{st.sent=true;st.msg='시안은 여기까지입니다. 실제로는 도면이 전달됩니다.'}}
+ else return;
+ draw();scrollTo(0,y)});
+document.addEventListener('change',function(e){if(e.target.id==='mode'){st.mode=e.target.value;draw()}});
+load(phone?'all':(S[location.hash.slice(1)]?location.hash.slice(1):'one'));
+</script></body></html>

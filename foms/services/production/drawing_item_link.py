@@ -18,6 +18,7 @@ from typing import Any, Iterable, Optional
 
 from foms.services.orders.drawing_confirm_partial import file_item_uids
 from foms.services.orders.drawing_fix_transfer import refusal
+from foms.services.orders.drawing_item_keep import fixed_refs
 from foms.services.orders.drawing_transfer_plan import is_manual_file
 from foms.services.production.date_groups import split_day_items
 
@@ -98,7 +99,8 @@ def check_item_links(order: Any, sd: Any, raw: Any, *, new_files: Iterable[dict[
 def write_item_links(sd: dict[str, Any], links: dict[str, list[str]]) -> None:
     """고른 제품을 도면 줄의 ``item_uids`` 에 적는다. 줄은 새 dict 로 바꾼다(전달 이력의 옛 목록과 같은 dict 를 나눠 쓴다)."""
     if links:
+        links = {key: fixed_refs(sd, refs) for key, refs in links.items()}
         sd["drawing_current_files"] = [
-            {**f, "item_uids": list(links[_key(f)])} if _key(f) in links else f
+            {**f, "item_uids": links[_key(f)]} if _key(f) in links else f
             for f in sd.get("drawing_current_files") or []
         ]
