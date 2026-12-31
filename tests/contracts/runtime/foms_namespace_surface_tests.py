@@ -1961,6 +1961,7 @@ def test_strict_canonical_docs_taxonomy() -> None:
     docs = _REPO_ROOT / "docs"
     allowed_dirs = frozenset(
         {
+            "areas",
             "specs",
             "plans",
             "evolution",
