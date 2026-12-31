@@ -29,7 +29,7 @@ from foms.services.orders.field_restore import (
     describe_restorability,
     plan_restore,
 )
-from foms.services.orders.revision import RevisionError, execute_order_mutation
+from foms.services.orders.revision import RevisionError, execute_order_mutation, lock_order_row
 from foms.services.orders.change_reason import (
     REASON_CODES,
     REASON_OTHER,
@@ -704,7 +704,7 @@ def api_compensate_change_event(order_id, event_id):
         if handler is None:
             return jsonify({'success': False, 'message': '이 변경 유형은 되돌릴 수 없습니다.'}), 400
 
-        order = db.query(Order).filter(Order.id == order_id).first()
+        order = lock_order_row(db, order_id)
         if not order:
             return jsonify({'success': False, 'message': '주문을 찾을 수 없습니다.'}), 404
 

@@ -692,7 +692,11 @@ def edit_order(order_id):
         if _legacy_open is not None:
             return _legacy_open
     db = get_db()
-    order = db.query(Order).filter(Order.id == order_id, Order.not_deleted_filter()).first()
+    found = db.query(Order).filter(Order.id == order_id, Order.not_deleted_filter())
+    if request.method == 'POST':
+        # 다른 사람이 저장하는 중이면 끝나기를 기다린다. 먼저 읽으면 그 사람이 적은 것을 옛 문서로 덮어쓴다.
+        found = found.populate_existing().with_for_update()
+    order = found.first()
 
     if not order:
         flash('주문을 찾을 수 없거나 이미 삭제되었습니다.', 'error')
