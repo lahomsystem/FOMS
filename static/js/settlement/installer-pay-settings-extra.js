@@ -247,16 +247,22 @@
       return { key: r.getAttribute('data-ip-key'), label: label, amount: amount === null ? NaN : amount };
     });
     // 옛 이름 칸은 화면에서 뺐다(시안) — 저장된 옛 이름은 그대로 다시 보내 잃지 않는다.
-    var workers = [], saved = {};
+    var workers = [], saved = {}, branches = P.collectBranches ? P.collectBranches(body) : null;
     (settings.workers || []).forEach(function (w) { if (w && w.name) saved[w.name] = w.aliases || []; });
+    if (!branches) {   // 지사 상자가 없으면 저장된 지사 설정을 그대로 다시 보내 잃지 않는다
+      branches = {};
+      (settings.workers || []).forEach(function (w) { if (w && w.branch) branches[w.name] = w.branch; });
+    }
     q('[data-ip-worker]').forEach(function (r) {
       var name = r.getAttribute('data-ip-worker'), pick = r.querySelector('input[type=radio]:checked');
       var aliases = (saved[name] || []).slice();
       var pickU = r.querySelector('[data-ip-uid-pick]'), uid = pickU && pickU.value !== 'null' ? pickU.value : '';
       var regions = P.collectRegions ? P.collectRegions(r) : [];   // 지역 운임표(없으면 빈 목록 = 거리 운임)
-      if (!r.hasAttribute('data-ip-known') && !(pick && pick.value) && !uid && !aliases.length && !regions.length) return;   // 건드리지 않은 새 이름은 저장하지 않는다
-      workers.push({ name: name, aliases: aliases, tax_type: pick && pick.value ? pick.value : null, user_id: uid ? parseInt(uid, 10) : null,
-        freight_regions: regions });
+      if (!r.hasAttribute('data-ip-known') && !(pick && pick.value) && !uid && !aliases.length && !regions.length && !branches[name]) return;   // 건드리지 않은 새 이름은 저장하지 않는다
+      var row = { name: name, aliases: aliases, tax_type: pick && pick.value ? pick.value : null, user_id: uid ? parseInt(uid, 10) : null,
+        freight_regions: regions };
+      if (branches[name]) row.branch = branches[name];
+      workers.push(row);
     });
     var addr = s.val(body, 'data-ip-origin'), old = settings.origin || {};
     var origin = addr === (old.address || '')

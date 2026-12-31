@@ -21,7 +21,8 @@ class="s-pane" role="tabpanel" id="foms-settle-pane-{{ name }}"
 <link rel="stylesheet" href="{{ asset_url('css/settlement/settlement-installer-pay-issues.css') }}">
 <link rel="stylesheet" href="{{ asset_url('css/settlement/settlement-installer-pay-charts.css') }}">
 <link rel="stylesheet" href="{{ asset_url('css/settlement/settlement-installer-pay-settings.css') }}">
-<link rel="stylesheet" href="{{ asset_url('css/settlement/settlement-installer-pay-remake.css') }}">{% endif %}
+<link rel="stylesheet" href="{{ asset_url('css/settlement/settlement-installer-pay-remake.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/settlement/settlement-installer-pay-branch.css') }}">{% endif %}
 <div class="container-fluid erp-dashboard erp-pro erp-settlement erp-mobile-shell"
   data-erp-mobile-v2="{{ 'true' if erp_mobile_v2_enabled else 'false' }}">
   {% set erp_sub_nav_active = 'settlement' %}
@@ -195,6 +196,7 @@ class="s-pane" role="tabpanel" id="foms-settle-pane-{{ name }}"
 <script src="{{ asset_url('js/settlement/installer-pay-settings-regions.js') }}" defer></script>
 <script src="{{ asset_url('js/settlement/installer-pay-settings-extra.js') }}" defer></script>
 <script src="{{ asset_url('js/settlement/installer-pay-settings-phone.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-settings-branch.js') }}" defer></script>
 <script src="{{ asset_url('js/settlement/installer-pay-extra.js') }}" defer></script>
 <script src="{{ asset_url('js/settlement/installer-pay-override.js') }}" defer></script>
 <script src="{{ asset_url('js/settlement/installer-pay-issues-fix.js') }}" defer></script>
@@ -210,6 +212,8 @@ class="s-pane" role="tabpanel" id="foms-settle-pane-{{ name }}"
 <script src="{{ asset_url('js/settlement/installer-pay-inquiry.js') }}" defer></script>
 <script src="{{ asset_url('js/settlement/installer-pay-advance.js') }}" defer></script>
 <script src="{{ asset_url('js/settlement/installer-pay-detail-manual.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-branch-edit.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-branch.js') }}" defer></script>
 <script src="{{ asset_url('js/settlement/installer-pay-detail.js') }}" defer></script>
 <script src="{{ asset_url('js/settlement/installer-pay-close.js') }}" defer></script>
 <script src="{{ asset_url('js/settlement/installer-pay-footbar.js') }}" defer></script>

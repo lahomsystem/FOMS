@@ -182,6 +182,7 @@
     body.textContent = '';
     add(body, rateBox(versions, v, cats), extraBox(v), P.buildFreightBox(ctx, body, settings, v),
       ruleBox(rules, Object.keys(cats).concat([NOT_PAY])), P.buildAsBox(v), P.buildWorkersBox(settings, names || []),
+      typeof P.buildBranchBox === 'function' ? P.buildBranchBox(ctx, settings, names || []) : null,   // 지사 실측비 · 운영비용
       typeof P.buildPhoneBox === 'function' ? P.buildPhoneBox(settings) : null);   // ⑥ 기사님 폰에 보일 범위
     if (body.dataset.ipBound !== '1') {   // 화면을 다시 열어도 리스너는 한 번만
       body.dataset.ipBound = '1';

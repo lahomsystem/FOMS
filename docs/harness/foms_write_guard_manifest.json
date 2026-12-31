@@ -1081,6 +1081,22 @@
       "mode": "guard",
       "rule": "/api/installer-pay/manual-lines"
     },
+    "installer_pay_api.save_branch_measure": {
+      "mode": "guard",
+      "rule": "/api/installer-pay/branch/measures"
+    },
+    "installer_pay_api.save_branch_monthly": {
+      "mode": "guard",
+      "rule": "/api/installer-pay/branch/monthly"
+    },
+    "installer_pay_api.void_branch_entry": {
+      "mode": "guard",
+      "rule": "/api/installer-pay/branch/entries/<int:entry_id>/void"
+    },
+    "installer_pay_api.measure_branch_distances": {
+      "mode": "guard",
+      "rule": "/api/installer-pay/branch/distances"
+    },
     "installer_pay_api.void_manual_line": {
       "mode": "guard",
       "rule": "/api/installer-pay/manual-lines/<int:entry_id>/void"
