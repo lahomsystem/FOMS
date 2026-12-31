@@ -82,6 +82,7 @@ from foms.services.orders.drawing_hotfix_factory import apply_hotfix_factory, ch
 from foms.services.orders.final_pen_guard import pen_loss_refusal
 from foms.services.orders.final_pen_save import keep_picked_identity
 from foms.services.orders.drawing_key_safety import history_referenced_keys, split_deletable_keys
+from foms.services.orders.drawing_item_keep import keep_items, manual_pairs, sure_pairs
 from foms.services.orders.drawing_remove_one import drop_removed, removed_keys_since_latest_transfer
 from foms.services.orders.drawing_revision_files import is_revision_reference_key
 from foms.services.orders.revision import execute_single_order_write, lock_order_row
@@ -250,6 +251,13 @@ def _register_transfer_drawing_files(db, s_data, order_id, actor_uid, *, new_fil
                 ))
                 existing_keys.add(nf_key)
 
+
+
+def _history_mode(mode, *, one_file_retransfer: bool, targets: list, sheet_numbers: list) -> str:
+    """전달 이력에 적는 방식 — '추가'로 보냈어도 옛 도면이 바뀌었으면 '교체'로 적는다."""
+    if (mode or 'APPEND').upper() == 'APPEND' and (sheet_numbers or (one_file_retransfer and not targets)):
+        return 'REPLACE'
+    return mode if mode else ('REPLACE' if targets or sheet_numbers else 'APPEND')
 
 
 def _notify_remake_to_factory(db, order, actor_user_id):
@@ -441,13 +449,8 @@ def perform_drawing_transfer(
         'files_count': len(new_files),
         'files': new_files,
         'previous_current_files': old_files,  # 취소 시 복원용
-        'mode': (
-            'REPLACE'
-            if (is_retransfer and not other_sheet_only and not replace_target_keys
-                and (mode or 'APPEND').upper() == 'APPEND' and len(old_files) <= 1)
-            or (sheet_replaced_numbers and (mode or 'APPEND').upper() == 'APPEND')
-            else (mode if mode else ('REPLACE' if replace_target_keys or sheet_replaced_numbers else 'APPEND'))
-        ),
+        'mode': _history_mode(mode, one_file_retransfer=is_retransfer and not other_sheet_only and len(old_files) <= 1,
+                              targets=replace_target_keys, sheet_numbers=sheet_replaced_numbers),
         'replace_target_keys': replace_target_keys if replace_target_keys else None,
         'replace_target_numbers': replaced_target_numbers if replaced_target_numbers else None,
         'replace_target_key': replace_target_keys[0] if len(replace_target_keys) == 1 else None,
@@ -471,8 +474,9 @@ def perform_drawing_transfer(
         _apply_hotfix_confirm(s_data, now_str=now_str, user_id=user_id, user_name=user_name)
     if prepare_structured is not None:
         prepare_structured(s_data)
+    pairs = sure_pairs(plan, old_files, new_files, picks)
     if final_upload and not hotfix:   # 손 파일로 최종 도면을 바꿔도 그 장의 신원 · 공장 지정을 이어받는다(펜 저장과 같은 길)
-        keep_picked_identity(picks, old_files)(s_data)
+        keep_picked_identity({**picks, **manual_pairs(pairs, new_files)}, old_files)(s_data)
     fix_result = None
     if hotfix:
         # 같은 사본에서 — 고치는 중 풀림 · 파일 이어받기 · 손 처리 풀기(생산) · 패킹 줄 체크 풀기(설계서 2026-11-25 §3-4 ~ §3-7).
@@ -481,6 +485,7 @@ def perform_drawing_transfer(
             by_name=user_name, at_iso=now_utc_naive().isoformat() + '+00:00',
         )
         apply_hotfix_factory(db, order, s_data, current_user, factory_items)
+    keep_items(s_data, pairs=pairs, old_files=old_files, new_files=new_files)   # 바뀌는 도면의 제품을 이어받는다 — 고른 제품이 이긴다
     write_item_links(s_data, item_links)
     # 생산·시공 단계: 새 key 는 파트 표시가 없어 '안 봄'이다 — 카드로 일한 파트의 공정 칸을 같은 사본에서 맞춘다
     # (설계서 §15.5 ②, 바로 반영 확정이 목록을 다시 쓴 뒤라 쓰기 직전에 본다).
