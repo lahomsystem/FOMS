@@ -27,6 +27,12 @@ data class CssRect(val x: Float, val y: Float, val w: Float, val h: Float) {
 fun penInside(rect: CssRect?, clip: CssRect?, cx: Float, cy: Float): Boolean =
     rect != null && rect.contains(cx, cy) && (clip == null || clip.contains(cx, cy))
 
+/**
+ * 앱이 붙들고 있는 묶음(손바닥이 남은 필기 · 버리는 손) 도중 새로 닿은 포인터를 웹 단추 누름으로 넘길까(0.4.4).
+ * [penHeld] 펜이 쓰는 중 · [onDrawing] 앱이 펜을 맡은 그림 칸 안 · [palm] 손바닥만큼 넓게 닿음.
+ */
+fun passToWeb(penHeld: Boolean, onDrawing: Boolean, palm: Boolean): Boolean = !penHeld && !onDrawing && !palm
+
 /** 웹이 알려 준 도구. name 은 웹 pen-ink.js 의 이름 그대로(pen · marker · arrow · eraser · text). */
 data class InkTool(val name: String, val color: Int, val width: Float, val alpha: Float) {
     /** pen · marker 는 앱이 젖은 선을 그리고 stroke 로 보낸다. 나머지는 feed 로 넘긴다. */

@@ -48,6 +48,7 @@ private typealias Summary = Map<String, Any>
  * 길잡이([dispatchTouchEvent]) — BRIDGE.md "앱이 펜을 가로채는 조건":
  * open 이고 lock 이 아니며, 사건에 STYLUS/ERASER 포인터가 있고 그 DOWN 위치가 rect 안이면 앱이 가로챈다.
  * 손가락만 있으면 통째로 WebView. 펜이 떠난 지 0.6초 안의 손가락과 touchMajor 가 큰 손바닥은 버린다.
+ * 단, 그림 칸 밖(머리 줄 단추)에 새로 닿은 펜 · 손가락은 손바닥이 남아 있어도 따로 WebView 로 보낸다(0.4.4, [sideTouch]).
  * 가로챈 묶음은 WebView 로 안 보낸다(이미 WebView 가 받던 중이면 ACTION_CANCEL 하나만).
  *
  * pen · marker: PenGate 를 통과한 점만 젖은 선으로 그리고, 획 잇기([Stitcher]) 기다림이 끝나면 stroke 로 보낸다.
@@ -81,6 +82,10 @@ class InkOverlay(
     private var route = Route.WEB
     private var penPointer = -1
     private var lastPenUpMs = Long.MIN_VALUE / 2
+
+    /** 앱이 붙든 묶음 가운데 웹 단추로 따로 넘기는 포인터(-1 = 없음)와 그 닿은 때. */
+    private var sidePointer = -1
+    private var sideDownMs = 0L
 
     // ── 지금 열린 조각(펜 DOWN ~ UP) ──
     private var segTool: InkTool? = null
@@ -162,6 +167,7 @@ class InkOverlay(
         when (ev.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 penPointer = -1
+                sidePointer = -1
                 route = firstRoute(ev)
                 Rec.mark(RecFormat.MK_ROUTE, route.ordinal, ev.getToolType(0))
             }
@@ -173,8 +179,12 @@ class InkOverlay(
         }
         val handled = when (route) {
             Route.WEB -> super.dispatchTouchEvent(ev)
-            Route.DROP -> true
+            Route.DROP -> {
+                sideTouch(ev)
+                true
+            }
             Route.INK -> {
+                sideTouch(ev)
                 handleInk(ev)
                 true
             }
@@ -188,10 +198,64 @@ class InkOverlay(
         if (!bridge.capturing) return Route.WEB
         if (isPen(ev.getToolType(0))) return if (insideRect(ev, 0)) Route.INK else Route.WEB
         if (ev.getToolType(0) == MotionEvent.TOOL_TYPE_FINGER) {
-            if (ev.eventTime - lastPenUpMs < FINGER_AFTER_PEN_MS) return Route.DROP
-            if (ev.getTouchMajor(0) > palmMajorPx) return Route.DROP
+            if (isPalm(ev, 0)) return Route.DROP
+            if (insideRect(ev, 0) && ev.eventTime - lastPenUpMs < FINGER_AFTER_PEN_MS) return Route.DROP
         }
         return Route.WEB
+    }
+
+    private fun isPalm(ev: MotionEvent, index: Int): Boolean =
+        ev.getToolType(index) == MotionEvent.TOOL_TYPE_FINGER && ev.getTouchMajor(index) > palmMajorPx
+
+    /**
+     * 손바닥이 남아 있는 동안 머리 줄 단추를 누르면 그 포인터만 떼어 WebView 에 한 손 누름으로 보낸다.
+     * 예전에는 손을 다 뗄 때까지 모든 누름을 버려, 필기 뒤 [저장] · [닫기] · [내 기록 쓰기]가 가끔 안 눌렸다(2026-12-31).
+     */
+    private fun sideTouch(ev: MotionEvent) {
+        val m = ev.actionMasked
+        val i = ev.actionIndex
+        if (m == MotionEvent.ACTION_POINTER_DOWN) {
+            if (sidePointer >= 0) {
+                if (canInk(ev, i)) endSide(ev, MotionEvent.ACTION_CANCEL)
+                return
+            }
+            val onDrawing = bridge.capturing && insideRect(ev, i)
+            if (passToWeb(penPointer >= 0, onDrawing, isPalm(ev, i))) {
+                sidePointer = ev.getPointerId(i)
+                sideDownMs = ev.eventTime
+                sendSide(ev, i, MotionEvent.ACTION_DOWN)
+            }
+            return
+        }
+        if (sidePointer < 0) return
+        val at = ev.findPointerIndex(sidePointer)
+        val lifted = (m == MotionEvent.ACTION_UP || m == MotionEvent.ACTION_POINTER_UP) && i == at
+        when {
+            at < 0 -> sidePointer = -1
+            m == MotionEvent.ACTION_CANCEL -> endSide(ev, MotionEvent.ACTION_CANCEL)
+            lifted -> {
+                val canceled = Build.VERSION.SDK_INT >= 33 && (ev.flags and MotionEvent.FLAG_CANCELED) != 0
+                endSide(ev, if (canceled) MotionEvent.ACTION_CANCEL else MotionEvent.ACTION_UP)
+            }
+            m == MotionEvent.ACTION_MOVE -> sendSide(ev, at, MotionEvent.ACTION_MOVE)
+        }
+    }
+
+    private fun endSide(ev: MotionEvent, action: Int) {
+        val at = ev.findPointerIndex(sidePointer)
+        if (at >= 0) sendSide(ev, at, action)
+        sidePointer = -1
+    }
+
+    private fun sendSide(ev: MotionEvent, index: Int, action: Int) {
+        val props = MotionEvent.PointerProperties().also { ev.getPointerProperties(index, it) }
+        val coords = MotionEvent.PointerCoords().also { ev.getPointerCoords(index, it) }
+        val one = MotionEvent.obtain(
+            sideDownMs, ev.eventTime, action, 1, arrayOf(props), arrayOf(coords),
+            ev.metaState, ev.buttonState, ev.xPrecision, ev.yPrecision, ev.deviceId, ev.edgeFlags, ev.source, 0,
+        )
+        super.dispatchTouchEvent(one)
+        one.recycle()
     }
 
     private fun canInk(ev: MotionEvent, index: Int): Boolean =
