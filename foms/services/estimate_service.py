@@ -123,6 +123,14 @@ def _parse_money_amount(value) -> int:
     return int(digits) if digits else 0
 
 
+def _item_price(value) -> int:
+    """제품 줄의 단가를 읽는다. 휴대폰 새 주문은 화면에 보이는 '1,200,000원' 을 그대로 저장한다."""
+    try:
+        return int(value or 0)
+    except (TypeError, ValueError):
+        return _parse_money_amount(value)
+
+
 def _coerce_manual_row_after_index(value, item_count: int) -> int:
     try:
         after_index = int(value)
@@ -375,7 +383,7 @@ def extract_estimate_data_from_order(order: Order) -> dict:
         if not isinstance(item, dict):
             continue
         quantity = int(item.get("quantity") or 1)
-        unit_price = int(item.get("price") or 0)
+        unit_price = _item_price(item.get("price"))
         estimate_items.append(
             {
                 "product_name": item.get("product_name") or "",
