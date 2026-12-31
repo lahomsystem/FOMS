@@ -196,7 +196,7 @@
   "foms/web/installer_pay.py": ["a27989c883318c8e", "bf2dc86d2b624ac4"],
   "foms/web/orders/listing.py": ["2b1d8212572aeaf4", "69c8cddd57ad5971"],
   "foms/web/sales_commission.py": ["1e1e39e18693ec57", "b55093fe93554dd0"],
-  "models.py": ["b21a1d0f9a4faaf7", "948534e27ebb3f65"],
+  "models.py": ["16a221439825b3d1", "fd9fe74a628b4972"],
   "run.py": ["031e54196c52db56", "915965f819e46e43"],
   "static/css/components/foms-a2hs-bar.css": ["1c4db9bf4e975938", "b51c3727a0c67573"],
   "static/css/components/foms-alpine-toast.css": ["5a36a25e48da8367", "2562f5620f4fe6f8"],
@@ -402,7 +402,7 @@
     "foms/services/security/session_guard.py": "ed3dec429dbd9e3b",
     "foms/services/security_log_writer.py": "71f9de9e71e89ef7",
     "foms/web/auth/routes.py": "8d69b914a69ea65d",
-    "models.py": "b21a1d0f9a4faaf7",
+    "models.py": "16a221439825b3d1",
     "tools/qa/moves/core/people.json": "89cfc4000b70d5d3"
    },
    "rest": {},
