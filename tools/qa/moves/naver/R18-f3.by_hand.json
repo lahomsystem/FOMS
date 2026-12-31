@@ -29,11 +29,11 @@
   },
   "_buyer_claim_superseded": {
     "why": "몸은 그대로고, 부르는 함수가 새 구역의 것이 됐다",
-    "test": "tests/areas/naver/test_twin_f3.py::test_지금_상태로_다시_가린다"
+    "test": "tests/areas/naver/test_twin_f3_ask.py::test_지금_상태로_다시_가린다"
   },
   "fresh_claim_statuses": {
     "why": "몸은 그대로고, 부르는 함수가 새 구역의 것이 됐다",
-    "test": "tests/areas/naver/test_twin_f3.py::test_지금_상태로_다시_가린다"
+    "test": "tests/areas/naver/test_twin_f3_ask.py::test_지금_상태로_다시_가린다"
   },
   "is_return_rejectable": {
     "why": "몸은 그대로고, 부르는 함수가 새 구역의 것이 됐다",

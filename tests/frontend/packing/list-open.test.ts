@@ -33,7 +33,7 @@ it('볼 수만 있는 사람에게는 옛것처럼 체크 칸과 단추를 막�
 
 it.each([
   ['거절', refuse('주문이 없습니다.', 404), '주문이 없습니다.'],
-  ['끊김', 'cut' as const, 'Failed to fetch'],
+  ['끊김', 'cut' as const, '연결이 끊겼어요. 다시 연결되면 한 번 더 눌러 주세요.'],
   ['글이 아닌 답', [502, '<html>'] as [number, string], '요청에 실패했습니다.'],
 ])('열다가 못 읽으면(%s) 옛것과 같은 오류 글을 적고, 다시 열면 지운다', async (_name, answer, text) => {
   const seen = await same({ answers: [answer, ok({ items: ITEMS })], steps: [click('#list1'), click('#list2')] });

@@ -9,7 +9,7 @@ from typing import Any
 from sqlalchemy.orm.attributes import flag_modified
 
 from foms.areas.order_rules.service.balance_payment_method import normalize_balance_method
-from foms.areas.order_save.queries.payment_confirm import find_active_order, find_user
+from foms.areas.order_save.queries.payment_confirm import find_user, lock_active_order
 from foms.areas.order_save.schemas.save import PAYMENT_TYPE_LABELS, logger
 from foms.core.auth import log_access
 from foms.core.cache import DASHBOARD_FAMILY_ORDERS, invalidate_dashboard_families
@@ -33,7 +33,7 @@ def confirm_payment(order_id: Any, read_payload: Callable[[], Any], user_id: Any
 
 
 def _confirm(db: Any, order_id: Any, read_payload: Callable[[], Any], user_id: Any, username: Any) -> Answer:
-    order = find_active_order(db, order_id)
+    order = lock_active_order(db, order_id)
     if not order:
         return {'success': False, 'message': '주문을 찾을 수 없습니다.'}, 404
 

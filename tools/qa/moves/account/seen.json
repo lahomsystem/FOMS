@@ -102,7 +102,7 @@
   "foms/services/erp_template_filters.py": ["94a6909021687842", "c1d6f8cb5e3847ae"],
   "foms/services/erp_utils.py": ["8f505c3e24e3caa2", "ce948b5c910a06a1"],
   "foms/services/error_logging.py": ["59f67d4c37f8b3ea", "1d3255b825ed38e8"],
-  "foms/services/estimate_service.py": ["65808599a77d3254", "e2c9ad92ce1b2417"],
+  "foms/services/estimate_service.py": ["4a242493cb5f9fd4", "f0fe971a1cdb508c"],
   "foms/services/feature_flags.py": ["a33b705f1b3d5f65", "356de4e7f2d7977f"],
   "foms/services/files/cpu_offload.py": ["ad6d02ea8565a955", "9934f4a34d680d81"],
   "foms/services/files/list_thumb.py": ["2fac4c7cef9192c7", "225af203dde2186f"],

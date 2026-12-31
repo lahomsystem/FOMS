@@ -9,6 +9,7 @@ from foms.services.estimate_service import (
     _extract_discount_amount,
     _extract_free_input_amount,
     _extract_free_input_text,
+    _item_price,
     _parse_free_input_lines,
     _parse_money_amount,
     resolve_manager_phone_from_measurement_settings,
@@ -155,7 +156,7 @@ def _order_items(structured_data: dict) -> list[dict]:
         if not isinstance(item, dict):
             continue
         quantity = int(item.get("quantity") or 1)
-        unit_price = int(item.get("price") or 0)
+        unit_price = _item_price(item.get("price"))
         rows.append(
             {
                 "product_name": item.get("product_name") or "",

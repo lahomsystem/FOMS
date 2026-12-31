@@ -106,9 +106,9 @@
     },
     "frontend/packing/factory/main.ts": {
       "from": [
-        "static/js/shipment/foms-packing-factory.js:@214 as onClick",
-        "static/js/shipment/foms-packing-factory.js:@242 as onChange",
-        "static/js/shipment/foms-packing-factory.js:@251 as onSubmit"
+        "static/js/shipment/foms-packing-factory.js:@215 as onClick",
+        "static/js/shipment/foms-packing-factory.js:@243 as onChange",
+        "static/js/shipment/foms-packing-factory.js:@252 as onSubmit"
       ]
     }
   }

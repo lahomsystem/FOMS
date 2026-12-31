@@ -5,6 +5,9 @@
 import { actOnFirst } from './lib/clicks';
 import type { ClickTable } from './lib/clicks';
 import { armDepart } from './list/depart';
+import { sheetEl } from './list/parts';
+import { state } from './list/requests';
+import { renderRows } from './list/rows';
 import { openSheet, postPacking, submitDepart } from './list/sheet';
 
 type SharedWindow = Window & {
@@ -49,10 +52,12 @@ function onChange(event: Event): void {
   if (!check) return;
   const row = check.closest<HTMLElement>('.foms-packing-row');
   if (!row) return;
-  const checked = check.checked;
-  row.classList.toggle('foms-packing-row--checked', checked);
-  void postPacking({ updates: [{ key: row.dataset.key, checked }] }).then((ok) => {
-    if (!ok) check.checked = !checked;
+  const orderId = state.orderId;
+  row.classList.toggle('foms-packing-row--checked', check.checked);
+  void postPacking({ updates: [{ key: row.dataset.key, checked: check.checked }] }).then((ok) => {
+    const el = sheetEl();
+    // 저장하지 못하면 서버가 마지막으로 알려 준 줄로 되돌린다. 그새 다른 주문을 열었으면 그대로 둔다.
+    if (!ok && el && orderId === state.orderId) renderRows(el, state.items);
   });
 }
 

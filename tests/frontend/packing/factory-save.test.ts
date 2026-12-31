@@ -20,7 +20,7 @@ it.each<[string, Answer, Answer, string]>([
   ['거절되고 이제 공장마다 나누지 않음', refuse(), LIST, '못 합니다'],
   ['message 로 온 거절', [200, { success: false, message: '권한 없음' }], answer(), '권한 없음'],
   ['글이 아닌 답', [502, '<html>'], answer(), '요청에 실패했습니다.'],
-  ['끊김', 'cut', 'cut', 'Failed to fetch'],
+  ['끊김', 'cut', 'cut', '연결이 끊겼어요. 다시 연결되면 한 번 더 눌러 주세요.'],
 ])('체크를 저장하지 못하면(%s) 옛것처럼 다시 읽어 그리고 까닭을 적는다', async (_name, answered, again, text) => {
   const seen = await same({ answers: [answer(), answered, again], steps: [OPEN, check('b')] });
   expect(sentOf(seen)).toHaveLength(3);

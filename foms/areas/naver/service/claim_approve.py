@@ -105,7 +105,9 @@ def _record_cancel_approved(by_id: dict[str, ExternalOrderLink], ok_ids: list[st
                                               "approve_skipped_reason": ""})
     cleared = clear_settled_failures([by_id[pid] for pid in ok_ids], approve_action="cancel-approve", stamp=stamp)
     for pid, why in failures.items():
-        write_cancel_axis_state(by_id[pid], {"approve_skipped_reason": f"승인 실패: {why}"[:500]})
+        # 그사이 상태가 바뀐 줄은 앞에서 까닭을 적고 뺐다. 여기서 멈추면 이미 환불된 줄의 승인 기록까지 사라진다.
+        if pid in by_id:
+            write_cancel_axis_state(by_id[pid], {"approve_skipped_reason": f"승인 실패: {why}"[:500]})
     # 화면의 실패 알림은 처리 상태 칸만 읽으므로 그 칸에도 적는다.
     mark_failures(by_id, failures, action="cancel-approve", stamp=stamp)
     return cleared

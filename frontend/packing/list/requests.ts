@@ -60,7 +60,7 @@ export async function request(orderId: string, options: RequestInit): Promise<Pa
     credentials: 'same-origin',
     headers: { 'X-Requested-With': 'XMLHttpRequest' },
     ...options,
-  });
+  }).catch(() => { throw new Error('연결이 끊겼어요. 다시 연결되면 한 번 더 눌러 주세요.'); });
   const data = await res.json().catch(() => ({})) as PackingAnswer;
   if (!res.ok || !data.success) {
     throw new Error(reasonText(data.error) || data.message || '요청에 실패했습니다.');

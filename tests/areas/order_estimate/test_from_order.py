@@ -27,7 +27,7 @@ def _item(rng: random.Random) -> object:
     return {
         "product_name": rng.choice(_NAMES), "spec": rng.choice([None, "", "2400x600"]), "spec_rows": _spec_rows(rng),
         "color": rng.choice([None, "", "화이트"]), "option_detail": rng.choice([None, "손잡이"]),
-        "quantity": rng.choice([None, 0, 1, 3, "2"]), "price": rng.choice([None, 0, 1000, "250000", 990.7]),
+        "quantity": rng.choice([None, 0, 1, 3, "2"]), "price": rng.choice([None, 0, 1000, "250000", 990.7, "1,200,000원", "협의"]),
     }
 
 

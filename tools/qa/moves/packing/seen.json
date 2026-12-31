@@ -325,14 +325,14 @@
     "static/js/shipment/foms-packing-factory-view.js:hm → frontend/packing/factory/nodes.ts:hm": {"old": "000a45008b57af57", "new": "37f479c84ec27b53", "verdict": "다름"},
     "static/js/shipment/foms-packing-factory-view.js:issueBox → frontend/packing/factory/draw.ts:issueBox": {"old": "2e1772b7d63e777d", "new": "85e5e06f728fa48d", "verdict": "다름"},
     "static/js/shipment/foms-packing-factory-view.js:row → frontend/packing/factory/draw.ts:row": {"old": "404e1b92ba253566", "new": "ea1ba2643b367694", "verdict": "다름"},
-    "static/js/shipment/foms-packing-factory.js:@214 → frontend/packing/factory/main.ts:onClick": {"old": "3cd7f19b10807ed8", "new": "f6342393d4749fdf", "verdict": "다름"},
-    "static/js/shipment/foms-packing-factory.js:@242 → frontend/packing/factory/main.ts:onChange": {"old": "30728062dd2a3c9d", "new": "23843315ffbad169", "verdict": "다름"},
-    "static/js/shipment/foms-packing-factory.js:@251 → frontend/packing/factory/main.ts:onSubmit": {"old": "f28ca89d1ec2f3c6", "new": "1b11a65058c27ddd", "verdict": "다름"},
+    "static/js/shipment/foms-packing-factory.js:@215 → frontend/packing/factory/main.ts:onClick": {"old": "3cd7f19b10807ed8", "new": "f6342393d4749fdf", "verdict": "다름"},
+    "static/js/shipment/foms-packing-factory.js:@243 → frontend/packing/factory/main.ts:onChange": {"old": "30728062dd2a3c9d", "new": "23843315ffbad169", "verdict": "다름"},
+    "static/js/shipment/foms-packing-factory.js:@252 → frontend/packing/factory/main.ts:onSubmit": {"old": "f28ca89d1ec2f3c6", "new": "1b11a65058c27ddd", "verdict": "다름"},
     "static/js/shipment/foms-packing-factory.js:ARM_MS → frontend/packing/factory/load.ts:ARM_MS": {"old": "e026b056f74d393c", "new": "e026b056f74d393c", "verdict": "선언만 다름"},
     "static/js/shipment/foms-packing-factory.js:addDraft → frontend/packing/factory/sheet.ts:readDraft": {"old": "af4e8f53624646a2", "new": "5039967f172abab4", "verdict": "다름", "calls": {"q → addFields": ""}},
     "static/js/shipment/foms-packing-factory.js:arm → frontend/packing/factory/load.ts:arm": {"old": "357dc87c29ab4958", "new": "ab6ec4b31f485766", "verdict": "다름"},
     "static/js/shipment/foms-packing-factory.js:badge → frontend/packing/factory/sheet.ts:badge": {"old": "9e1f7fbc2d808ffb", "new": "77bb1fc2782df3b1", "verdict": "다름"},
-    "static/js/shipment/foms-packing-factory.js:call → frontend/packing/factory/requests.ts:call": {"old": "ec0d69a6ceb24950", "new": "3f281aab56ab4e2a", "verdict": "다름"},
+    "static/js/shipment/foms-packing-factory.js:call → frontend/packing/factory/requests.ts:call": {"old": "ccc89146b6d1e6cf", "new": "3f281aab56ab4e2a", "verdict": "다름"},
     "static/js/shipment/foms-packing-factory.js:disarm → frontend/packing/factory/load.ts:disarm": {"old": "78fd6c49cbd9aa27", "new": "1deba940afe29f4f", "verdict": "다름"},
     "static/js/shipment/foms-packing-factory.js:leave → frontend/packing/factory/sheet.ts:leave": {"old": "8a5036566957c623", "new": "6df4bed2f5a74e10", "verdict": "다름"},
     "static/js/shipment/foms-packing-factory.js:open → frontend/packing/factory/sheet.ts:open": {"old": "da7bb07f8eb5ffe1", "new": "6f89785acdbe6b60", "verdict": "다름"},
@@ -342,7 +342,7 @@
     "static/js/shipment/foms-packing-factory.js:showError → frontend/packing/factory/sheet.ts:showError": {"old": "2d5d802695b442ac", "new": "5ba66059454f443c", "verdict": "다름"},
     "static/js/shipment/foms-packing-factory.js:st → frontend/packing/factory/requests.ts:state": {"old": "0a87636348f83725", "new": "177c2bedb320eeab", "verdict": "다름"},
     "static/js/shipment/foms-packing.js:@357 → frontend/packing/main.ts:onClick": {"old": "7c308767b5c9cbce", "new": "ff3e4dca45c2d79e", "verdict": "다름"},
-    "static/js/shipment/foms-packing.js:@395 → frontend/packing/main.ts:onChange": {"old": "0df96136a7a48675", "new": "bcc070790ac8de2a", "verdict": "다름"},
+    "static/js/shipment/foms-packing.js:@395 → frontend/packing/main.ts:onChange": {"old": "448d4eb0b91865a2", "new": "727ee7b9e07afcfd", "verdict": "다름"},
     "static/js/shipment/foms-packing.js:@408 → frontend/packing/main.ts:onSubmit": {"old": "6d952730555b9590", "new": "f259ea1febc21983", "verdict": "다름"},
     "static/js/shipment/foms-packing.js:DEPART_ARM_MS → frontend/packing/list/depart.ts:DEPART_ARM_MS": {"old": "46bc16f6620dbd8c", "new": "46bc16f6620dbd8c", "verdict": "선언만 다름"},
     "static/js/shipment/foms-packing.js:DEPART_LABEL → frontend/packing/list/depart.ts:DEPART_LABEL": {"old": "32e596900aa9421b", "new": "8d4b2b9723a7bbad", "verdict": "선언만 다름"},
@@ -364,7 +364,7 @@
     "static/js/shipment/foms-packing.js:renderPackingSkeleton → frontend/packing/list/parts.ts:renderPackingSkeleton": {"old": "64d1a9e9c8087493", "new": "ec0bb1c3fb7d6b6b", "verdict": "다름"},
     "static/js/shipment/foms-packing.js:renderRows → frontend/packing/list/rows.ts:renderRows": {"old": "e46f75ba1d56fb1a", "new": "be80b38300761733", "verdict": "다름"},
     "static/js/shipment/foms-packing.js:renderSummary → frontend/packing/list/parts.ts:renderSummary": {"old": "cfcd97af832073cc", "new": "67e5fc87b4d4c6af", "verdict": "선언만 다름"},
-    "static/js/shipment/foms-packing.js:request → frontend/packing/list/requests.ts:request": {"old": "ca629355b9acf471", "new": "1bc09d2482d5a26d", "verdict": "다름"},
+    "static/js/shipment/foms-packing.js:request → frontend/packing/list/requests.ts:request": {"old": "f10fb4b1e1222852", "new": "1673ce10a3a7a65c", "verdict": "다름"},
     "static/js/shipment/foms-packing.js:resetDepartArm → frontend/packing/list/depart.ts:resetDepartArm": {"old": "3eb847dbdcc29fa7", "new": "c48d579ca2c56808", "verdict": "다름"},
     "static/js/shipment/foms-packing.js:rowMeta → frontend/packing/list/rows.ts:rowMeta": {"old": "eab01c6dfd2061cf", "new": "e84af70d6cff8135", "verdict": "다름"},
     "static/js/shipment/foms-packing.js:setCanCheck → frontend/packing/list/sheet.ts:setCanCheck": {"old": "f5205b95bd17419d", "new": "1ca8e4b767ad40af", "verdict": "선언만 다름"},
@@ -386,20 +386,20 @@
     "frontend/packing/lib/words.ts": "cb096bb24e23c3ad",
     "frontend/packing/list/depart.ts": "fd8da04a278f791f",
     "frontend/packing/list/parts.ts": "0a5ca88978859b65",
-    "frontend/packing/list/requests.ts": "7d094a4fb72c7447",
+    "frontend/packing/list/requests.ts": "afb892366ff40ff6",
     "frontend/packing/list/rows.ts": "9bae160266ae5278",
     "frontend/packing/list/sheet.ts": "9469faf2d24f752f",
-    "frontend/packing/main.ts": "7edf01ef706971db",
+    "frontend/packing/main.ts": "cfedb9838f8356ce",
     "static/js/shipment/foms-packing-factory-view.js": "752231cf7d43b162",
-    "static/js/shipment/foms-packing-factory.js": "3c0c0d03bd8c5484",
-    "static/js/shipment/foms-packing.js": "22ec28d7ed0fe78c"
+    "static/js/shipment/foms-packing-factory.js": "487bc79695d59ba2",
+    "static/js/shipment/foms-packing.js": "0abf25ffabf3bd8a"
    },
    "rest": {
     "static/js/shipment/foms-packing-factory-view.js": "eb991f02f261c921",
     "static/js/shipment/foms-packing-factory.js": "8c6b4713e4eea968",
     "static/js/shipment/foms-packing.js": "4c6a79242c98fb67"
    },
-   "text": "a52984b07928004b"
+   "text": "ab921e56e9bf01f6"
   }
  }
 }

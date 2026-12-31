@@ -21,11 +21,18 @@ it.each<[string, Answer, string]>([
   ['message 로 온 거절', [200, { success: false, message: '권한 없음' }], '권한 없음'],
   ['객체로 온 거절', refuse({ code: 'X' }, 400), '요청에 실패했습니다.'],
   ['글이 아닌 답', [502, '<html>'], '요청에 실패했습니다.'],
-  ['끊김', 'cut', 'Failed to fetch'],
+  ['끊김', 'cut', '연결이 끊겼어요. 다시 연결되면 한 번 더 눌러 주세요.'],
 ])('체크를 저장하지 못하면(%s) 옛것처럼 체크를 되돌리고 까닭을 적는다', async (_name, answer, text) => {
   await same({ answers: [START, answer], steps: [click('#list1'), check('b')] }, text);
   expect(need<HTMLInputElement>(document, '[data-key="b"] input').checked).toBe(false);
+  expect(need(document, '[data-key="b"]').classList.contains('foms-packing-row--checked')).toBe(false);
   expect(textOf(document, '[data-foms-packing-error]')).toBe(text);
+});
+
+it('답이 오기 전에 같은 줄을 두 번 누르고 둘 다 저장하지 못하면 옛것처럼 저장된 모습으로 되돌린다', async () => {
+  await same({ answers: [START, 'cut', 'cut'], steps: [click('#list1'), together(check('b'), check('b'))] }, '연결이 끊겼어요. 다시 연결되면 한 번 더 눌러 주세요.');
+  expect(need<HTMLInputElement>(document, '[data-key="b"] input').checked).toBe(false);
+  expect(need(document, '[data-key="b"]').classList.contains('foms-packing-row--checked')).toBe(false);
 });
 
 it('저장은 옛것처럼 공용 저장 함수로 보내고 읽기는 그냥 읽는다', async () => {
