@@ -1,0 +1,16 @@
+{#- 내 시공비 실측 내역. 지사로 정산하는 분에게만 나온다. 자료는 view.measures. -#}
+{% if view.measures %}
+<div class="foms-ip__sec">실측 내역 <small>실측비는 달 합계에만 들어갑니다</small></div>
+<details class="foms-ip__day">
+  <summary>
+    <div class="foms-ip__mid"><div class="foms-ip__a">실측 {{ view.measures.count }}건</div></div>
+    <span class="foms-ip__won">{{ view.measures.won }}</span><i class="fas fa-chevron-right foms-ip__car" aria-hidden="true"></i>
+  </summary>
+  <div class="foms-ip__lines">
+    {% for m in view.measures.rows %}
+    <div class="foms-ip__ln{% if m.hold %} is-hold{% endif %}"><div class="foms-ip__t"><b>{{ m.name }}</b><span class="foms-ip__lv">{{ m.won }}</span></div>
+      <div class="foms-ip__meta">{{ m.meta }}</div></div>
+    {% endfor %}
+  </div>
+</details>
+{% endif %}
