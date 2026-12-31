@@ -1973,7 +1973,9 @@ def api_payment_confirm(order_id):
     """예약금/잔금 확인 토글 API."""
     db = get_db()
     try:
-        order = db.query(Order).filter(Order.id == order_id, Order.active_filter()).first()
+        # 다른 사람이 저장하는 중이면 끝나기를 기다렸다가 읽는다. 먼저 읽으면 그 사람이 적은 금액을 옛 값으로 되돌린다.
+        order = (db.query(Order).filter(Order.id == order_id, Order.active_filter())
+                 .populate_existing().with_for_update().first())
         if not order:
             return jsonify({'success': False, 'message': '주문을 찾을 수 없습니다.'}), 404
 
