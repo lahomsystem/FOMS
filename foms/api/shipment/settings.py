@@ -217,14 +217,16 @@ def _invalidate_shipment_after_workers(order: Order) -> None:
         logger.warning("[ERP_SHIPMENT] shipment cache invalidate failed", exc_info=True)
 
 
-def _sync_linked_as_workers(db: Any, order: Order, actor_id: Any) -> None:
-    """시공자 저장이 커밋된 뒤 이 출고 주문에 묶인 AS 시공자도 같게 맞춘다(2026-12-16 핫픽스). 실패는 로그만."""
+def _sync_linked_as_workers(db: Any, order: Order, actor_id: Any, version: Optional[int]) -> Optional[int]:
+    """시공자 저장이 커밋된 뒤 이 출고 주문에 묶인 AS 시공자도 같게 맞추고, 화면에 줄 판 번호를 준다. 실패는 로그만."""
     try:
-        if sync_linked_as_workers(db, ship_order=order, actor_user_id=actor_id):
+        changed, version = sync_linked_as_workers(db, ship_order=order, actor_user_id=actor_id, saved_version=version)
+        if changed:
             invalidate_after_as_recommendation_commit("shipment_workers_sync_linked_as")
     except Exception:  # noqa: BLE001 - 출고 저장은 이미 끝났다
         db.rollback()
         logger.warning("[ERP_SHIPMENT] 묶인 AS 시공자 맞추기 실패 order=%s", getattr(order, "id", None), exc_info=True)
+    return version
 
 
 #: 제품별 상차지 본문 열쇠(``{참조: 1|2}`` — 설계서 2026-12-07 상차지 정하기).
@@ -469,17 +471,14 @@ def api_erp_shipment_update(order_id: int):
     load_changes = captured.get("load") or {}
     # AS 내용 · AS 순서(2026-12-08)도 출고 표에 바로 보여야 한다 — 출고 캐시(최대 300초)를 같이 비운다.
     as_keys = {"as_note", "as_seq"} & set(payload)
+    version = (result.body.get("resources") or [{}])[0].get("resulting_version")
     if not result.replayed and worker_keys and not main_row:
-        _sync_linked_as_workers(db, order, actor_id)
+        version = _sync_linked_as_workers(db, order, actor_id, version)
     if not result.replayed and (worker_keys or load_changes or as_keys):
         _invalidate_shipment_after_workers(order)
     if not result.replayed and worker_keys and not main_row and captured.get("names"):  # 같은 요청 다시 보냄 = 알림 없음
         notify_installer_assigned(db, order, added_names(*captured["names"]), actor_user_id=actor_id)
-    resource = (result.body.get("resources") or [{}])[0]
-    data: dict[str, Any] = {
-        "version": resource.get("resulting_version"),
-        "mutation_receipt": result.read_receipt_id,
-    }
+    data: dict[str, Any] = {"version": version, "mutation_receipt": result.read_receipt_id}
     saved_sd = getattr(order, "structured_data", None) if worker_keys else None
     if main_row and saved_sd is not None:
         saved_sd = main_view(saved_sd)  # 화면 칸이 본 시공자를 다시 그리게

@@ -136,6 +136,20 @@ def test_drawer_as_row_has_as_info_and_lazy_as_tab_log(client) -> None:
     assert PRICE not in html
 
 
+@pytest.mark.parametrize("query", ["", "?face=pc"])
+def test_drawer_does_not_ask_for_log_when_order_is_not_in_as_tab(client, query) -> None:
+    """상태만 AS 로 바꾼 주문은 AS 탭에 없다. 404 가 나는 기록 주소 대신 여기서는 볼 수 없다고 적는다."""
+    _login(client, "ADMIN", "CS")
+    order_id = _order("상태만AS고객", status="CONSTRUCTION").id
+    changed = client.post("/api/update_order_status", json={"order_id": order_id, "status": "AS_RECEIVED"})
+    assert changed.status_code == 200, changed.get_json()
+    assert client.get(f"/erp/as/timeline/{order_id}?readonly=1").status_code == 404
+
+    html = _sheet(client, order_id, query)
+    assert "AS 정보" in html and "AS 탭에 없는 주문이라 여기서는 기록을 볼 수 없어요" in html
+    assert "data-ship-as-log-url" not in html and "AS 탭에서 열기" not in html
+
+
 def test_shipment_list_and_sheets_show_latest_as_memo(client, monkeypatch) -> None:
     _login(client, "STAFF", "SHIPMENT")
     order = _order("출고AS고객", status="AS_RECEIVED", extra={
