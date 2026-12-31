@@ -1,5 +1,5 @@
 /* 도면 전달 창에서 지금 도면과 새 도면을 크게 견주는 칸과 화면 가득 견줘 보기.
-   글자 크기에 --foms-fs 를 곱해, PC 의 80% 배율에서도 글자가 작아지지 않게 한다. */
+   글자 크기에 --foms-fs 를 곱해 화면마다 고른 글자 크기를 따른다. */
 @import './transfer-compare-zoom.css';
 
 .dc-dialog {
@@ -211,6 +211,11 @@
     color: #0b6b3a;
     font-size: calc(15px * var(--foms-fs, 1));
     font-weight: 600;
+}
+
+.dc-only {
+    color: #5b4a00;
+    font-size: calc(14px * var(--foms-fs, 1));
 }
 
 .dc-item.ask {

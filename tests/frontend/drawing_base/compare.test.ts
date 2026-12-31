@@ -1,7 +1,7 @@
 /** 도면 전달 창의 비교 칸. 어느 도면을 바꾸는지와 어느 제품인지를 고르고, 고른 것이 보내는 값이 되는지 본다. */
 import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { attach, links, picked, sheetTargets, targets } from '../../../frontend/drawing_base/compare/outcome';
-import { check, sendPlan, startCompare } from '../../../frontend/drawing_base/compare/panel';
+import { check, latestPlan, sendPlan, startCompare } from '../../../frontend/drawing_base/compare/panel';
 import { need, press, textOf, textsOf } from '../support/screen';
 
 const ITEMS = [{ ref: 'r1', name: '붙박이장' }, { ref: 'r2', name: '신발장' }, { ref: 'r3', name: '거실장', day: '1/6(수)' }];
@@ -203,6 +203,28 @@ describe('바꿀 도면', () => {
     expect(document.querySelector('[data-dc="zoom"]')).toBeNull();
   });
 
+  it('한쪽만 그림이면 단추에 보이는 것만 적고, 나머지를 보는 길을 알린다', () => {
+    open({ mode: 'REPLACE', link: null });
+    upload(file('새.pdf'));
+    to('k/1.jpg');
+    expect([textOf(document, '.dc-under [data-dc="zoom"]'), textOf(document, '.dc-only')]).toEqual(['지금 도면 화면 가득 보기', '새 도면은 그림 파일이 아니라서 [열어 보기]로 봐 주세요.']);
+    upload(file('새.jpg'));
+    to('k/3.pdf');
+    expect([textOf(document, '.dc-under [data-dc="zoom"]'), textOf(document, '.dc-only')]).toEqual(['새 도면 화면 가득 보기', '지금 도면은 그림 파일이 아니라서 [열어 보기]로 봐 주세요.']);
+    to('k/1.jpg');
+    expect([textOf(document, '.dc-under [data-dc="zoom"]'), document.querySelector('.dc-only')]).toEqual(['화면 가득 견줘 보기', null]);
+  });
+
+  it('파일을 고르면 견줄 자리로 내려 주고, 전달 모드만 바꾸면 그대로 둔다', () => {
+    open({ mode: 'REPLACE' });
+    const moved = vi.spyOn(Element.prototype, 'scrollIntoView');
+    upload(file('새.jpg'));
+    expect(moved.mock.contexts).toEqual([need(document, '[data-dc-root]')]);
+    setMode('APPEND');
+    upload();
+    expect(moved).toHaveBeenCalledTimes(1);
+  });
+
   it('작은 그림이 아직 없으면 원본을 대신 보인다', () => {
     open({ mode: 'REPLACE' });
     upload(file('새.jpg'));
@@ -344,6 +366,19 @@ describe('제품', () => {
 });
 
 describe('미리 보기', () => {
+  it('확인하지 않은 도면이 남았으면 셈한 결과를 내놓지 않는다', async () => {
+    plan = { changed_line: '바뀐 도면: 도면 1 (고침)' };
+    open({ mode: 'REPLACE_ALL', link: null });
+    upload(file('홍길동1.jpg'), file('홍길동2.jpg'));
+    await served();
+    see();
+    await served();
+    expect(latestPlan()).toBeNull();
+    see();
+    await served();
+    expect(latestPlan()).toEqual(plan);
+  });
+
   it('이어서 고르면 한 번만 묻고, 저절로 빠지는 도면은 고르면 그 자리를 이어받는다', async () => {
     plan = { changed: { removed: [1] } };
     open({ mode: 'REPLACE', link: null, status: 'RETURNED' });

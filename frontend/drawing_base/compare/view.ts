@@ -78,12 +78,21 @@ function itemPart(board: Board, row: Placed): Html {
   return html`<span class="dc-item">제품: ${namesOf(row.refs)}${oldOf(board, row)?.refs.length ? ' (바꾸는 도면과 같음)' : ''}</span>`;
 }
 
+/** 화면 가득 보는 단추. 한쪽만 그림이면 견줄 수 없으므로 무엇이 보이는지와 나머지를 보는 길을 적는다. */
+function zoomPart(old: Old | undefined, row: Placed): Html {
+  if (!row.isPicture && !old?.isPicture) return NOTHING;
+  const isPair = Boolean(old?.isPicture && row.isPicture);
+  const words = isPair ? '화면 가득 견줘 보기' : `${row.isPicture ? '새 도면' : '지금 도면'} 화면 가득 보기`;
+  const missing = row.isPicture ? '지금 도면' : '새 도면';
+  return html`<button type="button" class="btn btn-outline-primary" data-dc="zoom"><i class="fas fa-expand"></i> ${old ? words : '화면 가득 보기'}</button>
+    ${old && !isPair ? html`<span class="dc-only">${missing}은 그림 파일이 아니라서 [열어 보기]로 봐 주세요.</span>` : NOTHING}`;
+}
+
 function under(board: Board, row: Placed): Html {
   const old = oldOf(board, row);
-  const canZoom = row.isPicture || old?.isPicture;
   const isLeft = board.rows.some((other) => other.id !== row.id && !other.isDone);
   return html`<div class="dc-under">
-    ${canZoom ? html`<button type="button" class="btn btn-outline-primary" data-dc="zoom"><i class="fas fa-expand"></i> ${old ? '화면 가득 견줘 보기' : '화면 가득 보기'}</button>` : NOTHING}
+    ${zoomPart(old, row)}
     ${itemPart(board, row)}
     ${row.isGuess ? html`<button type="button" class="btn btn-primary ms-auto" data-dc="see">${isLeft ? '맞아요, 다음 도면' : '맞아요'}</button>` : NOTHING}
   </div>`;

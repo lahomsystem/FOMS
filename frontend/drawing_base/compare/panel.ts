@@ -55,7 +55,8 @@ export function sendPlan(): SendPlan {
   };
 }
 
-export const latestPlan = (): Plan => plan;
+/** 서버가 미리 셈한 결과. 확인하지 않은 도면이 남았으면 추천일 뿐이라 내놓지 않는다. */
+export const latestPlan = (): Plan => (board().rows.every(({ isDone }) => isDone) ? plan : null);
 
 function tell(text: string): void {
   const line = inModal('[data-dc-msg]');
@@ -137,6 +138,11 @@ const ACTIONS: Record<string, (now: Board, row: Placed, value: string) => void> 
   item: (_now, row, value) => choices.toggleItem(row, value),
 };
 
+/** 올리는 칸 아래에 큰 그림이 있으므로, 파일을 고르면 견줄 자리로 내려 준다. */
+function showCompare(): void {
+  if (board().rows.some(({ fileIndex }) => fileIndex !== undefined)) root()?.scrollIntoView({ block: 'start' });
+}
+
 /** 다시 그려도 키보드로 고르던 자리를 잃지 않게 같은 단추에 초점을 되돌린다. */
 function keepFocus(name: string, value: string): void {
   const same = [...root()?.querySelectorAll<HTMLElement>(`[data-dc="${name}"]`) ?? []].find(({ dataset }) => (dataset.value ?? '') === value);
@@ -172,6 +178,7 @@ function onChange({ target }: Event): void {
   }
   tell('');
   refresh();
+  if (target.id === 'dw-transfer-files') showCompare();
 }
 
 /** 작은 그림을 아직 만들지 못한 도면은 원본을 대신 보인다. */
