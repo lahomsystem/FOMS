@@ -95,7 +95,7 @@
   "foms/services/context_processors.py": ["4c885ce82ad08c2f", "dbf0d025065dc885"],
   "foms/services/datetime_kst.py": ["3ef85447540cfd9f", "1b3821de3eb99c30"],
   "foms/services/db_url_resolver.py": ["0d94a16f31f78799", "f128003ff09ea32f"],
-  "foms/services/erp_dashboard_search.py": ["922c38c00d2e258d", "1324c44faed66bde"],
+  "foms/services/erp_dashboard_search.py": ["3ff7508a7bfc1c5d", "2f0eb254d2513fb4"],
   "foms/services/erp_permissions.py": ["fa7eb49d710c423d", "beaf58f5ac4183a8"],
   "foms/services/erp_search_text_column.py": ["39fbd80077886f64", "538da66e88fc0abc"],
   "foms/services/erp_shipment_settings.py": ["50a55712e4ba5bdc", "517b68b426a3d5ab"],

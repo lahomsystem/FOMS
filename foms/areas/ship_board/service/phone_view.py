@@ -19,9 +19,6 @@ from foms.areas.ship_board.service.phone_rows import (
     search_days,
 )
 from foms.areas.ship_board.service.phone_scope import VIEW_ALL, VIEW_MINE, PhoneScope
-from foms.services.erp_dashboard_search import (
-    SHIPMENT_SEARCH_FOCUS_SCHEDULE_HALF_RANGE_DAYS,
-)
 from foms.services.erp_permissions import is_order_related_to_user
 from foms.services.erp_shipment_settings import normalize_separate_installers
 from foms.services.shipment.packing_factory import packing_glance
@@ -44,15 +41,12 @@ def search_pairs(scoped_query: Any, *, today: datetime.date, columns: tuple, lim
     Returns:
         ``[(Order, 'YYYY-MM-DD')]`` 가까운 날부터. 나갈 날이 없으면 날짜가 ``''`` 다.
     """
-    half = datetime.timedelta(days=SHIPMENT_SEARCH_FOCUS_SCHEDULE_HALF_RANGE_DAYS)
     today_iso = today.isoformat()
     sub = (
         scoped_query.join(OrderScheduleDate, Order.id == OrderScheduleDate.order_id)
         .filter(
             or_(shipment_as_visit_condition(OrderScheduleDate.kind),
                 OrderScheduleDate.kind == 'construction'),
-            OrderScheduleDate.date >= (today - half).isoformat(),
-            OrderScheduleDate.date <= (today + half).isoformat(),
         )
         .with_entities(OrderScheduleDate.order_id.label('oid'), OrderScheduleDate.date.label('day'))
         .distinct()

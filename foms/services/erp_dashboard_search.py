@@ -287,7 +287,3 @@ def visible_order_search_clause(raw_q: str):
             ),
         )
     return erp_order_dashboard_search_predicate(f"%{q}%", raw_query=q)
-
-
-# 출고 검색 포커스 날짜: OrderScheduleDate 후보 범위 (오늘 기준 ±일수)
-SHIPMENT_SEARCH_FOCUS_SCHEDULE_HALF_RANGE_DAYS = 730
