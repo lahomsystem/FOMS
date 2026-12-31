@@ -50,7 +50,10 @@ export interface Parts {
     hide(): void;
     confirmVisit(target: VisitTarget): void;
   };
-  settings: { open(): void };
+  settings: {
+    /** 지사 이름을 주면 그 지사의 거점 주소 칸으로 바로 간다. */
+    open(branch?: string): void;
+  };
 }
 
 const nothing = (): void => undefined;

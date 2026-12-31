@@ -1,5 +1,6 @@
 /** 한 달이나 하루를 볼 때의 표. 한 사람이 한 줄이고, 지급 방식마다 소계를 둔다. */
 
+import { branchSmall } from '../branch/totals';
 import { decoratePerson } from '../closing/check-cell';
 import { isPaid } from '../closing/paid';
 import { add, make, need } from '../dom';
@@ -59,7 +60,7 @@ function personRow(tab: Tab, person: Person): HTMLTableRowElement {
     add(make('td'), taxPill(type)),
     numberCell(person.days ? `${person.days.length}일` : '—'),
     numberCell(unitsText(unitsOf(tab, person))),
-    numberCell(won(money.construction)),
+    add(numberCell(won(money.construction)), branchSmall(tab, person)),
     numberCell(won(money.freight)),
     extrasCell(money.extras, money.adjustment),
     boldCell(won(money.total)),

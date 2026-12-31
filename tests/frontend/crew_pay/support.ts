@@ -14,9 +14,9 @@ import type { Reply, Server } from '../support/server';
 const DRAWN_BY_PARTS = ['[data-settlement-ip-filters]', '[data-settlement-ip-view]'];
 /** 옛 화면이 스크립트를 싣던 차례. */
 const OLD_ORDER = [
-  'num', 'core', 'settings-rules', 'settings', 'settings-regions', 'settings-extra', 'settings-phone', 'extra', 'override',
+  'num', 'core', 'settings-rules', 'settings', 'settings-regions', 'settings-extra', 'settings-phone', 'settings-branch', 'extra', 'override',
   'issues-fix', 'issues-fix2', 'issues-region', 'issues', 'detail-edited', 'detail-picks', 'detail-as', 'detail-pending',
-  'detail-cells', 'detail-check', 'inquiry', 'advance', 'detail-manual', 'detail', 'close', 'footbar', 'day-close', 'row-menu', 'statement-img', 'adjust',
+  'detail-cells', 'detail-check', 'inquiry', 'advance', 'detail-manual', 'branch-edit', 'branch', 'detail', 'close', 'footbar', 'day-close', 'row-menu', 'statement-img', 'adjust',
   'charts', 'filters', 'kpis', 'rows', 'detail-remake', 'url', 'table',
 ];
 const OLD_SCRIPTS = OLD_ORDER.map((name) => readFileSync(`static/js/settlement/installer-pay-${name}.js`, 'utf8'));

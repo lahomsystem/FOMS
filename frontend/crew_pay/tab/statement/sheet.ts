@@ -1,5 +1,6 @@
 /** 명세서 한 장에 적을 글을 고른다. 돈은 서버가 준 값을 쓰고, 날짜 줄만 그날 금액을 더해 보인다. 고객 이름과 주소는 넣지 않는다. */
 
+import type { Branch } from '../branch/types';
 import type { DayLine, ManualLine } from '../line-types';
 import type { Day, Month, Person, Tax } from '../types';
 import { dayMinText, koreanDay, netPay, shortDay, weekday, won } from '../words';
@@ -119,9 +120,28 @@ function daySheet(day: Day): DaySheet | null {
   };
 }
 
-function sumLines({ construction, freight, extras, adjustment }: Person): Line[] {
+/** 지사의 실측 내역 한 묶음. 금액이 정해진 집만 적는다. */
+function measureSheet({ measures = [], measure_total: total }: Branch): DaySheet | null {
+  const rows = measures.filter(({ status }) => status === 'ok').map(({ day, order_id: order, km, mode, amount }) => {
+    const isByKm = km !== null && km !== undefined && mode !== 'amt' && mode !== 'off';
+    return { name: `${shortDay(day)} 실측`, meta: `주문 ${order}${isByKm ? ` · ${Number(km).toFixed(1)}km` : ''}`, amount: wonText(amount) };
+  });
+  return rows.length ? { label: '실측 내역', meta: `${rows.length}건`, amount: wonText(total), rows } : null;
+}
+
+/** 지사는 시공비를 실측비 · 운영비용과 나눠 적는다. */
+function workLines({ construction, branch }: Person): Line[] {
+  if (!branch) return [{ name: '시공비', amount: wonText(construction) }];
+  return [
+    { name: '시공비', amount: wonText(branch.install_total) }, { name: '실측비', amount: wonText(branch.measure_total) },
+    { name: '운영비용', amount: wonText(branch.monthly_total) },
+  ];
+}
+
+function sumLines(person: Person): Line[] {
+  const { freight, extras, adjustment } = person;
   const lines = [
-    { name: '시공비', amount: wonText(construction) }, { name: '운임', amount: wonText(freight) }, { name: '추가', amount: wonText(extras) },
+    ...workLines(person), { name: '운임', amount: wonText(freight) }, { name: '추가', amount: wonText(extras) },
   ];
   const change = whole(adjustment);
   if (change) lines.push({ name: '지난달 조정', amount: `${change > 0 ? '+' : '−'} ${wonText(Math.abs(change))}` });
@@ -161,6 +181,7 @@ export function sheetOf(person: Person, data: Month, shownMonth: string): Sheet 
   const total = whole(person.total);
   const net = netPay(person);
   const days = (person.days ?? []).map(daySheet).filter((day) => day !== null);
+  const measures = person.branch ? measureSheet(person.branch) : null;
   return {
     worker: person.worker,
     month,
@@ -175,6 +196,6 @@ export function sheetOf(person: Person, data: Month, shownMonth: string): Sheet 
     net: net === null || net === undefined ? '—' : wonText(net),
     note: noteText(taxHead, total),
     dayMeta: joined([`${days.length}일`, unitsText(person.units_filled) || '0자']),
-    days,
+    days: measures ? [...days, measures] : days,
   };
 }

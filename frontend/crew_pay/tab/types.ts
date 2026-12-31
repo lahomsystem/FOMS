@@ -1,8 +1,11 @@
 /** 서버가 주는 답의 모양. 화면 조각이 쓰는 칸만 적는다. */
 
+import type { Branch, BranchSetting } from './branch/types';
 import type { DayClosed, DayCloseStatus } from './day-close-types';
 import type { ExtraLine } from './entries/types';
-import type { Adjustment, Advance, Amount, AsLine, ClearedLine, DayEdits, DayLine, ManualLine, PendingLine, RemakeLine, YearMonth } from './line-types';
+import type { Adjustment, Advance, Amount, AsLine, ClearedLine, DayEdits, DayLine, ManualLine, PendingLine, RemakeLine, Tax, YearMonth } from './line-types';
+
+export type { Tax } from './line-types';
 
 export type TaxType = 'WITHHOLD_3_3' | 'VAT_10' | 'NONE' | 'UNSET';
 
@@ -91,6 +94,8 @@ export interface Person {
   phone?: string | null;
   worker_phone?: string | null;
   tel?: string | null;
+  /** 지사로 정산하는 분에게만 있다. */
+  branch?: Branch | null;
 }
 
 /** 한 달 화면의 답. */
@@ -130,14 +135,6 @@ export interface Year {
   year?: number | string;
   months?: YearMonth[];
   summary?: YearSummary;
-}
-
-export interface Tax {
-  tax_income?: Amount;
-  tax_local?: Amount;
-  income?: Amount;
-  local?: Amount;
-  vat?: Amount;
 }
 
 /** 여러 사람을 더한 한 줄. */
@@ -263,6 +260,7 @@ export interface WorkerSetting {
   tax_type?: TaxType | null;
   user_id?: number | null;
   freight_regions?: RegionFreight[];
+  branch?: BranchSetting | null;
 }
 
 /** 운임을 재는 기준 주소. */

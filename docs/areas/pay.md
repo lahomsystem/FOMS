@@ -28,6 +28,8 @@
 | `/api/installer-pay/entries` · `/manual-lines` · `/ticks` · `/distances/…` | 고치기 · 직접 넣는 줄 · 회계 체크 · 거리 |
 | `/api/installer-pay/checks` · `/day-closings` · `/closings` · `/statements/…` | 확인 끝 · 일 마감 · 달 마감 · 돈 드림 |
 | `/api/installer-pay/my/inquiries` · `/inquiries` | 기사님 문의 · 답 |
+| `/api/installer-pay/branch/measures` · `/monthly` · `/entries/<번호>/void` | 지사 실측비 고치기와 더하기 · 운영비용 바꾸기 · 되돌리기 |
+| `/api/installer-pay/branch/distances` · `/fee-preview` | 거점에서 거리 지금 재기 · 거리마다 얼마인지 묻기 |
 
 ## 주요 파일
 
@@ -35,6 +37,7 @@
 
 - 시공비 주소 `foms/api/installer_pay/`, 셈 `foms/services/installer_pay/`, 휴대폰 화면 `foms/web/installer_pay.py`
 - 시공비 화면 `static/js/settlement/installer-pay-*.js`, `static/css/contexts/settlement/`
+- 지사 실측비 · 운영비용: 규칙과 설정 검사 `branch_rules.py`, 실측한 주문 고르기 `branch_orders.py`, 셈 `branch_pay.py`, 거리 `branch_distance.py`(밤) · `branch_measure.py`(바로 재기), 고치기 `branch_entries.py`, 휴대폰 `phone_branch.py`. 화면은 `installer-pay-branch.js`(정산서) · `-branch-edit.js`(창) · `-settings-branch.js`(설정)
 - 수수료 `foms/api/sales_commission.py`, `foms/services/sales_commission/`, `foms/web/sales_commission.py`
 - 밤에 거리 재기 `tools/cron/installer_pay_distances.py`(이번 달과 다음 달 것만 잰다)
 
@@ -45,7 +48,9 @@
 | `crew_pay` 시공비 | `foms/areas/crew_pay/` | `frontend/crew_pay/`(`tab` 회계팀, `my` 휴대폰) |
 | `commission` 수수료 | `foms/areas/commission/` | `frontend/commission/` |
 
-**시험**: 구역마다 돌릴 시험은 `tools/qa/test_lists/crew_pay.txt` 와 `commission.txt` 에 있다. 화면 시험은 `tests/frontend/crew_pay` 다.
+새 코드의 지사 화면은 `frontend/crew_pay/tab/branch/` 와 `tab/settings/branch/` 에 있다.
+
+**시험**: 구역마다 돌릴 시험은 `tools/qa/test_lists/crew_pay.txt` 와 `commission.txt` 에 있다. 화면 시험은 `tests/frontend/crew_pay` 다. 지사는 `tests/domains/test_installer_pay_branch.py`, 화면을 찍을 자료는 `tools/qa/fixtures/installer_pay_branch.py` 다.
 
 **달 화면의 셈 차례**(`foms/services/installer_pay/month_view.py` 의 `_compute`): 주문 읽기 → 고친 기록 → 거리 → 줄 만들기 → 직접 넣은 줄 → 하루 셈 → 사람 합계와 세금 → 확인 필요.
 
@@ -88,6 +93,7 @@
 | 새 화면 코드 | `npx vitest run tests/frontend/crew_pay` | 1분 39초 |
 | 시공비 시험, 옛 코드로 | 아래 첫째 줄 | 45초 |
 | 시공비 시험, 새 코드로 | 아래 둘째 줄 | 48초 |
+| 지사 화면 그림 | `side_by_side.py` 는 지사 자료를 쓰지 않는다. `installer_pay_branch` 자료로 서버를 띄워 찍는다 | 1분 |
 | 화면 그림(옛것과 새것을 나란히) | `python -X utf8 tools/qa/side_by_side.py crew_pay <그림 폴더> --sizes pc,phone` | 아직 재지 않음 |
 
 ```bash
@@ -97,21 +103,29 @@
 
 ## 지금 하는 것과 다음에 할 것
 
-**수당-002: 지사(협력사) 기사님의 실측비와 운영비용.** 2026년 12월 정산부터 쓰고, 스테이징까지만 올린다.
+**수당-002: 지사(협력사) 기사님의 실측비와 운영비용.** 2026년 12월 정산부터 쓴다. 옛 코드와 새 코드에 모두 넣어 스테이징에 올렸고, 운영에는 아직 없다.
 
-- 된 것: DB. 고친 기록의 종류에 `MEASURE`(실측비)와 `MONTHLY`(달마다 주는 운영비용)를 더했다(`instpay_05`). 만들거나 읽는 코드는 아직 없다.
-- 남은 것, 이 차례로:
-  1. 설정: 기사님 줄에 선택 칸 `branch`(거점 주소, 실측비 규칙, 운영비용). 달마다 시작한 때를 붙여 여러 벌 둔다. 비어 있으면 내보내지 않는다.
-  2. 셈: 새 파일 `branch_pay.py`. 실측비는 거점에서 잰 거리로 셈하고, 1km 가 안 되는 거리는 버리며, 정한 거리를 다 채워야 더한다. 운임 셈(`freight.py`)은 고치지 않는다.
-  3. 합계 · 세금 · 확인 끝 지문 · 드린 달 조정 · 마감. 지사 설정이 없는 기사님의 금액과 지문은 그대로여야 한다.
-  4. 고치기 주소: 실측비 고치기 · 되돌리기 · 더하기, 운영비용 이 달만 고치기 · 어느 달부터 바꾸기.
-  5. 정산서 화면과 설정 화면, 확인 필요 두 가지(거점 주소 없음, 실측 거리 못 잼).
-  6. 엑셀 · 한 해 보기 · 휴대폰 · 명세서 그림.
-  7. 밤 거리 재기: 본사뿐 아니라 거점에서도 실측한 집까지 잰다.
-- 거점 주소는 비워 둔다. 주소가 없으면 실측비가 저절로 나오지 않으니 화면에서 바로 알린다.
+셈하는 법
+
+- 실측비: 설정의 '지사 실측비 · 운영비용' 상자에 더한 지사만 센다. 주문의 대표 담당자가 그 지사이고 실측일이 지난 집마다, 실측한 날마다 한 번이다. 거점에서 집까지 찻길로 가는 편도 거리이고, 1km가 안 되는 거리는 버린다. 정한 거리를 다 채워야 한 번 더한다.
+- 취소된 주문도 실측일이 지났으면 준다. 같은 날 같은 집에 주문이 둘이면 둘 다 주고 '같은 날 같은 집' 표시를 단다. 한 주문에 실측일이 둘이면 날마다 주고 '실측일이 둘 이상' 표시를 단다.
+- 금액을 고친 뒤 주문의 실측일이나 담당자가 바뀌면 그 줄은 합계에서 빼고 확인 필요에 올린다. 모르고 두 번 주지 않게 하려는 것이다.
+- 거점 주소가 비었거나 거리를 못 잰 집은 합계에 넣지 않고 확인 필요에 올린다. 거리나 금액을 직접 넣으면 들어간다.
+- 운영비용은 시공이 없는 달에도 준다. 한 달만, 그 달부터, 다음 달부터 바꿀 수 있다.
+- 실측비와 운영비용은 시공비에 더해 세금을 셈한다.
+
+알아 둘 것
+
+- 거점 주소는 아직 비어 있다. 12월을 마감하기 전에 주소를 넣거나 집마다 금액을 적어야 실측비가 들어간다.
+- 밤에 거리를 재는 일은 옛 코드만 부른다. 새 코드를 켜도 셈은 같다.
+- 설정 카드에는 보고 있는 달에 쓰는 기준이 채워진다. 새로 정할 때의 시작 달은 이번 달이다. 다른 달 기준은 접힌 곳에서 지운다.
+- 설정을 저장하는 화면은 기사님 줄에 `branch` 를 꼭 함께 보낸다. 빠지면 지사 설정이 지워진다.
 - 금액과 이름, 시안과 설계서 주소는 비공개 메모 `tab_pay.md` 에 있다.
+
+다음에 할 것: 운영에 올릴지 여쭙기.
 
 ## 실제 기기로 사람이 볼 것
 
+- 지사 기사님 휴대폰: '내 시공비'의 실측 내역
 - 기사님 휴대폰: '내 시공비'의 줄 펼치기와 문의 보내기
 - 새 코드를 켠 뒤 회계팀 PC: 내역 창의 스크롤 자리, 숫자 칸에 쉼표가 붙는 것, 한글 입력 중 Enter

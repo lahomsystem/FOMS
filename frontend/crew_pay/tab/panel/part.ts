@@ -1,6 +1,7 @@
 /** 표에서 기사님을 누르면 열리는 오른쪽 내역 창. */
 
 import { syncAddress } from '../address';
+import { drawBranch } from '../branch/panel';
 import { add, chip, make } from '../dom';
 import type { Parts } from '../parts';
 import { canWrite } from '../state';
@@ -54,6 +55,7 @@ function fillPanel(tab: Tab, person: Person): HTMLDivElement {
   drawManualLines(tab, person, body);
   gatherButtons(body);
   addTickColumn(tab, person);
+  drawBranch(tab, person, body);
   return body;
 }
 

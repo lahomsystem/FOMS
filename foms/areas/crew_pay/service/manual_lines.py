@@ -48,11 +48,13 @@ def attach_manuals(lines: Any, entries: Iterable[Any], canon: Callable[[str], st
 
 
 def fixed_money(lines: Any) -> Iterator[tuple[str, int, int]]:
-    """단가로 셈하지 않는 줄의 ``(기사님, 시공비, 운임)`` — 재시공 재방문(정한 금액만)과 직접 넣은 줄."""
+    """단가로 셈하지 않는 줄의 ``(기사님, 시공비, 운임)`` — 재시공 재방문(정한 금액만) · 직접 넣은 줄 · 지사 몫."""
     for r in lines.remake_lines:   # 재시공 운임은 하루 운임에서 이미 셈
         yield r.worker, int(r.amount) if r.decided else 0, 0
     for m in lines.manual_lines:
         yield m.worker, m.work, m.freight
+    for name, amount in lines.branch_money:
+        yield name, amount, 0
 
 
 def add_day_manuals(db: Any, people: list[dict[str, Any]], lines: Any, info: Mapping[int, Mapping[str, Any]],

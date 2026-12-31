@@ -33,6 +33,7 @@ export function drawForm(form: HTMLElement, draft: Draft, boxes: ExtraBoxes): vo
     ruleBox(rules, categories),
     boxes.asItems(draft),
     boxes.workers(draft),
+    boxes.branch(draft),
     phoneBox(settings),
   );
   boxes.drawn(draft);

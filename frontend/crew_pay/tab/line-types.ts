@@ -237,3 +237,11 @@ export interface Adjustment {
   after?: Amount;
   amount?: Amount;
 }
+
+export interface Tax {
+  tax_income?: Amount;
+  tax_local?: Amount;
+  income?: Amount;
+  local?: Amount;
+  vat?: Amount;
+}

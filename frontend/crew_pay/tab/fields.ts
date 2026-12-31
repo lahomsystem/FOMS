@@ -8,7 +8,7 @@ type Value = string | number | null | undefined;
 const FORM_TAGS = ['INPUT', 'SELECT', 'TEXTAREA'];
 let fieldCount = 0;
 
-function inputOf(kind: 'num' | 'text' | 'date', value: Value, placeholder: string): HTMLInputElement {
+function inputOf(kind: 'num' | 'text' | 'date' | 'month', value: Value, placeholder: string): HTMLInputElement {
   const box = make('input', `s-ip-in s-ip-in--${kind}`);
   box.type = kind === 'num' ? 'text' : kind;
   if (kind === 'num') box.inputMode = 'numeric';
@@ -23,6 +23,10 @@ export function textInput(value: Value, placeholder = ''): HTMLInputElement {
 
 export function dateInput(value: Value, placeholder = ''): HTMLInputElement {
   return inputOf('date', value, placeholder);
+}
+
+export function monthInput(value: Value): HTMLInputElement {
+  return inputOf('month', value, '');
 }
 
 /** 쉼표를 넣지 않는 숫자 칸. 주문 번호에 쓴다. */

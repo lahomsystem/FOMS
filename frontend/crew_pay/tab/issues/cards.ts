@@ -15,12 +15,16 @@ const LEFT_OUT: Readonly<Record<string, string>> = {
   FILL: '5자 채움이 빠졌습니다',
   FREIGHT: '운임이 빠졌습니다',
   OVERRIDE: '고친 금액이 빠졌습니다',
+  MEASURE: '실측비가 빠졌습니다',
   PAY: '지급액에서 빠졌습니다',
 };
 
 const TONES: Readonly<Record<string, ChipTone>> = {
   NO_CATEGORY: 'warn',
   NO_DISTANCE: 'teal',
+  NO_BRANCH_ORIGIN: 'teal',
+  NO_BRANCH_DISTANCE: 'teal',
+  BRANCH_MOVED: 'org',
   NO_WORKER: 'bad',
   UNKNOWN_NAME: 'vio',
   ZERO_UNITS: 'org',
@@ -42,6 +46,9 @@ const TONES: Readonly<Record<string, ChipTone>> = {
 const REASONS: Readonly<Record<string, string>> = {
   NO_CATEGORY: '이름에 맞는 분류 규칙이 없어 1자 단가를 정하지 못했습니다.',
   NO_DISTANCE: '주소를 찾지 못해 거리를 재지 못했습니다. 운임을 정할 수 없습니다.',
+  NO_BRANCH_ORIGIN: '거점 주소가 비었거나 위치를 찾지 못해 실측비를 계산하지 못했습니다.',
+  NO_BRANCH_DISTANCE: '거점에서 이 집까지 거리를 재지 못했습니다. 실측비를 정할 수 없습니다.',
+  BRANCH_MOVED: '실측비를 고친 뒤에 주문의 실측일이나 담당자가 바뀌었습니다. 고친 금액은 합계에서 뺐습니다.',
   NO_WORKER: '시공자가 비어 있어 누구 몫인지 알 수 없습니다.',
   ZERO_UNITS: '자수가 0으로 들어와 있어 시공비가 0원이 됩니다.',
   AS_PAY_DECIDE: '월급 받는 AS 기사님이 다녀온 유상 AS 입니다. 시공비를 따로 드릴지 회계 담당자가 정해 주세요.',

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import logging
 import time
 from dataclasses import dataclass
@@ -13,6 +12,8 @@ from typing import Any, Callable, Iterable, Mapping, Optional
 from sqlalchemy import or_
 from sqlalchemy.exc import IntegrityError
 
+from foms.areas.crew_pay.service.branch_distance import branch_runs
+from foms.areas.crew_pay.service.distance_keys import month_window, origin_key_for
 from foms.areas.crew_pay.service.freight import km_from_meters
 from foms.core.address import FOMSAddressConverter
 from foms.services.datetime_kst import get_today_kst, now_utc_naive
@@ -99,20 +100,6 @@ class MeasureTarget:
 # --------------------------------------------------------------------------- #
 # 본사 좌표 지문
 # --------------------------------------------------------------------------- #
-def origin_key_for(lat: Any, lng: Any) -> Optional[str]:
-    """본사 좌표 지문(64자). 소수 여섯 자리(약 10cm)로 맞춰 sha256 한다. 좌표가 없거나 깨졌으면 None.
-
-    본사를 옮기면 지문이 바뀌어 거리 기억이 전부 새로 시작한다.
-    """
-    try:
-        la, ln = float(lat), float(lng)
-    except (TypeError, ValueError):
-        return None
-    if not (-90.0 <= la <= 90.0 and -180.0 <= ln <= 180.0):
-        return None
-    return hashlib.sha256(f"{la:.6f},{ln:.6f}".encode("utf-8")).hexdigest()
-
-
 def origin_from_settings(settings: Optional[Mapping[str, Any]]) -> Optional[tuple[str, float, float]]:
     """시공비 설정의 ``origin`` 에서 ``(origin_key, lat, lng)``. 좌표가 없으면 None."""
     origin = (settings or {}).get("origin") if isinstance(settings, Mapping) else None
@@ -199,17 +186,6 @@ def _reading_from_row(row: Optional[InstallerPayDistance]) -> DistanceReading:
 # --------------------------------------------------------------------------- #
 # 재기 — 밤 일꾼용
 # --------------------------------------------------------------------------- #
-def month_window(today: date) -> tuple[str, str]:
-    """지난달 1일 ~ 다음 달 말일(``YYYY-MM-DD`` 글, 양 끝 포함). 날짜 찾기 표의 날짜 칸이 글이라 글로 돌려준다."""
-    y, m = today.year, today.month
-    py, pm = (y - 1, 12) if m == 1 else (y, m - 1)
-    ny, nm = (y + 1, 1) if m == 12 else (y, m + 1)
-    after_y, after_m = (ny + 1, 1) if nm == 12 else (ny, nm + 1)
-    first = date(py, pm, 1)
-    last = date.fromordinal(date(after_y, after_m, 1).toordinal() - 1)
-    return first.isoformat(), last.isoformat()
-
-
 def measure_window(db: Any, today: date) -> tuple[str, str]:
     """밤에 잴 날짜 범위 — 이번 달 1일 ~ 다음 달 말일.
 
@@ -247,15 +223,16 @@ def _candidate_orders(db: Any, today: date) -> list[Order]:
 _KIND_ORDER = {"REFRESH": 0, "NEW": 1, "RETRY": 2}
 
 
-def pick_targets(db: Any, origin_key: str, today: date, limit: Optional[int] = None) -> tuple[list[MeasureTarget], int]:
+def pick_targets(db: Any, origin_key: str, today: date, limit: Optional[int] = None,
+                 orders: Optional[Iterable[Order]] = None) -> tuple[list[MeasureTarget], int]:
     """밤에 잴 주소를 고른다 → ``(잴 것 앞에서 limit 개, 잴 것 전체 수)``.
 
     조건: :func:`measure_window` 안에 시공일 · AS 방문일이 든 주문(휴지통 · 초안 · 취소 뺌)이고, 좌표 채우기가 success 이며 지금 주소의
     지문이 기억한 지문과 같은 것 가운데, ``(origin_key, address_hash)`` 행이 없거나 ``RETRY`` · ``REFRESH`` 인 것.
-    같은 주소의 주문은 한 번만 센다. 차례는 다시 재기를 누른 것 → 처음 재는 것 → 잠깐 실패한 것(같은 무리 안은 주문 번호순).
+    ``orders`` 를 주면 그 주문들에서 고른다(지사 거점). 같은 주소의 주문은 한 번만 센다. 차례는 다시 재기를 누른 것 → 처음 재는 것 → 잠깐 실패한 것(같은 무리 안은 주문 번호순).
     """
     by_hash: dict[str, Order] = {}
-    for order in _candidate_orders(db, today):
+    for order in _candidate_orders(db, today) if orders is None else orders:
         if _address_gate(order):
             continue  # 지금 주소가 기억한 주소와 다르면 아직 좌표를 채우는 중이라 잴 수 없다
         by_hash.setdefault(order.address_hash, order)
@@ -429,13 +406,22 @@ def run_nightly(
 ) -> dict[str, Any]:
     """밤 한 번의 거리 재기. 한 건마다 커밋해서 시간 제한에 걸려도 잰 만큼은 남는다.
 
-    본사 좌표가 설정에 없으면 아무것도 하지 않고 ``{"status": "no_origin"}`` 만 돌려준다.
+    본사에서 시공 · AS 집을 잰 다음, 지사 거점마다 그 지사가 실측한 집을 잰다(:mod:`branch_distance`). 수와 시간의 상한은 함께 쓴다.
+    좌표가 있는 곳이 하나도 없으면 아무것도 하지 않고 ``{"status": "no_origin"}`` 만 돌려준다.
     ``apply`` 가 거짓이면 잴 수만 세고 카카오를 부르지 않으며 아무것도 쓰지 않는다.
     """
+    today = today or get_today_kst()
     origin = origin_from_settings(settings)
-    if origin is None:
+    runs = [(origin, None)] if origin else []
+    runs += branch_runs(db, settings, today)
+    if not runs:
         return {"status": "no_origin", "pending": 0, "measured": 0}
-    targets, pending = pick_targets(db, origin[0], today or get_today_kst(), limit=max_per_night)
+    targets: list[tuple[tuple[str, float, float], MeasureTarget]] = []
+    pending = 0
+    for place, orders in runs:
+        found, total = pick_targets(db, place[0], today, limit=max_per_night - len(targets), orders=orders)
+        targets += [(place, t) for t in found]
+        pending += total
     summary: dict[str, Any] = {"status": "done", "pending": pending, "measured": 0, "ok": 0, "retry": 0,
                                "route_fail": 0, "skipped": 0, "left": pending, "applied": bool(apply)}
     if not apply or not targets:
@@ -443,11 +429,11 @@ def run_nightly(
     if converter is None:
         converter = FOMSAddressConverter()
     started = clock()
-    for target in targets:
+    for (origin_key, o_lat, o_lng), target in targets:
         if clock() - started >= time_budget_seconds:
             summary["status"] = "time_budget"
             break
-        outcome = _measure_and_commit(db, target, origin=origin, converter=converter, now=now,
+        outcome = _measure_and_commit(db, target, origin=(origin_key, o_lat, o_lng), converter=converter, now=now,
                                       failed_note="[installer_pay_distances] 거리 저장 실패")
         key = {"OK": "ok", "RETRY": "retry", "ROUTE_FAIL": "route_fail"}.get(outcome or "", "skipped")
         summary[key] += 1

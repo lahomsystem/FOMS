@@ -26,6 +26,8 @@ interface Screen {
   loaded: SavedSettings | null;
   /** 저장한 뒤의 답에는 계정이 없어, 불러올 때 받은 것을 계속 쓴다. */
   accounts: CrewAccount[];
+  /** 다음에 그릴 때 거점 주소 칸으로 갈 지사 이름. 없으면 빈 글이다. */
+  focusBranch: string;
   saving: boolean;
   /** 저장하지 않은 내용이 있다. */
   dirty: boolean;
@@ -61,8 +63,10 @@ function clear(screen: Screen): void {
   setDirty(screen, false);
 }
 
-function draw({ form, tab, accounts, boxes }: Screen, settings: Settings): void {
-  drawForm(form, { settings, version: versionToEdit(settings), names: tab.state.names, accounts }, boxes);
+function draw(screen: Screen, settings: Settings): void {
+  const { form, tab, accounts, boxes, focusBranch } = screen;
+  screen.focusBranch = '';
+  drawForm(form, { settings, version: versionToEdit(settings), names: tab.state.names, accounts, focusBranch }, boxes);
 }
 
 async function read({ tab }: Screen): Promise<SavedSettings> {
@@ -198,6 +202,7 @@ export function settingsPart(tab: Tab): Parts['settings'] {
     boxes: extraBoxes(tab, form),
     loaded: null,
     accounts: [],
+    focusBranch: '',
     saving: false,
     dirty: false,
   };
@@ -206,5 +211,10 @@ export function settingsPart(tab: Tab): Parts['settings'] {
   listenToForm(form);
   screen.boxes.listen();
   askBeforeLeaving(screen);
-  return { open: () => { void open(screen); } };
+  return {
+    open: (branch) => {
+      if (branch !== undefined) screen.focusBranch = branch;
+      void open(screen);
+    },
+  };
 }

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from foms.areas.crew_pay.routes import (
+    branch,
     closing,
     entries,
     export,
@@ -17,6 +18,7 @@ __all__ = ["NEW_VIEWS"]
 
 #: endpoint 이름 → 새 view.
 NEW_VIEWS = {
+    **branch.NEW_VIEWS,
     **closing.NEW_VIEWS,
     **entries.NEW_VIEWS,
     **export.NEW_VIEWS,

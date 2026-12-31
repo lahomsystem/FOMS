@@ -20,12 +20,9 @@ from tests.domains.test_installer_pay_export import _read
 from foms.services import datetime_kst
 from foms.services.geocode_helpers import compute_address_hash
 from foms.services.installer_pay import distance as nightly
-from foms.services.installer_pay import month_view as mv
-from foms.services.installer_pay.adjust import amount_keys
-from foms.services.installer_pay.export import build_export
-from foms.services.installer_pay.statements import person_fingerprint
 from models import InstallerPayDistance, InstallerPayEntry, InstallerPayStatement, Order, OrderScheduleDate, SecurityLog
 from tests.domains.test_installer_pay_ticks import DAY, MONTH, URL, _Reading, _client, _order, _settings
+from tests.support.crew_pay_paths import amount_keys, build_export, month_view as mv, person_fingerprint
 
 BRANCH = "다라지사"
 NEXT = "2031-04"

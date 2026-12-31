@@ -68,9 +68,30 @@ function fixDay(target: 'FREIGHT' | 'FILL') {
   };
 }
 
+/** 거점 주소는 설정의 그 지사 카드에서 넣는다. */
+function enterOrigin({ tab, issue, side }: Cell): void {
+  add(side, fixRow(cardButton('거점 주소 넣기', 'main', () => {
+    tab.parts.issues.hide();
+    tab.parts.settings.open(issue.worker ?? '');
+  })));
+}
+
+/** 거리는 그 지사의 내역에서 집마다 고친다. */
+function fixInBranchPanel({ tab, issue, side }: Cell): void {
+  add(side, fixRow(cardButton('내역에서 고치기', 'main', () => {
+    const person = (tab.state.data?.people ?? []).find((one) => one.worker === issue.worker);
+    if (!person) return;
+    tab.parts.issues.hide();
+    tab.parts.detail.open(person.worker_key);
+  })));
+}
+
 const FIXES: Readonly<Record<string, (cell: Cell) => void>> = {
   NO_CATEGORY: pickCategory,
   NO_DISTANCE: fixDistance,
+  NO_BRANCH_ORIGIN: enterOrigin,
+  NO_BRANCH_DISTANCE: fixInBranchPanel,
+  BRANCH_MOVED: fixInBranchPanel,
   NO_WORKER: (cell) => {
     pickWorker(cell);
     add(cell.side, fixRow(dismissButton(cell)));

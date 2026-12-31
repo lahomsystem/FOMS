@@ -6,3 +6,4 @@ tests/domains/test_remake_pay_*.py
 tests/domains/test_remake_shipment_pay_screen.py
 tests/postgres/test_installer_pay_*_pg.py
 tests/visual/test_fixture_installer_pay.py
+tests/domains/test_installer_pay_branch.py

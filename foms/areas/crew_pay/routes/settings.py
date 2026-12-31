@@ -9,6 +9,7 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from foms.areas.crew_pay.routes.access import SAVE_FAILED, accounting_user, fail, ok, request_body
 from foms.areas.crew_pay.service import live_cache
+from foms.areas.crew_pay.service.branch_rules import measure_origins
 from foms.areas.crew_pay.service.distance import measure_now, origin_from_settings
 from foms.areas.crew_pay.service.distance_refresh import mark_for_refresh
 from foms.areas.crew_pay.service.freight import freight_for_km
@@ -37,8 +38,23 @@ def _geocode(address: str):
 
 
 def _fill_origin_coords(settings) -> str | None:
-    """기준 주소가 있는데 좌표가 비었으면 찾아 채운다(제자리 수정). 못 하면 화면에 보일 까닭, 되면 None."""
-    origin = settings.get("origin") if isinstance(settings, dict) else None
+    """기준 주소와 지사 거점 주소에 좌표가 비었으면 찾아 채운다(제자리 수정). 못 하면 화면에 보일 까닭, 되면 None."""
+    if not isinstance(settings, dict):
+        return None
+    if error := _fill_coords(settings.get("origin"), "기준 주소"):
+        return error
+    found: dict[str, dict] = {}   # 같은 주소는 한 번만 찾는다
+    for origin in measure_origins(settings):
+        address = str(origin.get("address") or "").strip()
+        if address in found and origin.get("lat") in (None, ""):
+            origin.update(found[address])
+        elif error := _fill_coords(origin, "거점 주소"):
+            return error
+        found[address] = {"lat": origin.get("lat"), "lng": origin.get("lng")}
+    return None
+
+
+def _fill_coords(origin, label: str) -> str | None:
     if not isinstance(origin, dict):
         return None
     address = str(origin.get("address") or "").strip()
@@ -47,10 +63,10 @@ def _fill_origin_coords(settings) -> str | None:
     try:
         lat, lng = _geocode(address)
     except Exception:  # 열쇠 없음 · 끊김 — 주소 탓이 아니다
-        logger.exception("[INSTALLER_PAY] 기준 주소 좌표 찾기 실패")
-        return _ORIGIN_LOOKUP_FAILED
+        logger.exception("[INSTALLER_PAY] %s 좌표 찾기 실패", label)
+        return _ORIGIN_LOOKUP_FAILED.replace("기준 주소", label)
     if lat is None or lng is None:
-        return _ORIGIN_NOT_FOUND
+        return _ORIGIN_NOT_FOUND.replace("기준 주소", label)
     origin["lat"], origin["lng"] = float(lat), float(lng)
     return None
 

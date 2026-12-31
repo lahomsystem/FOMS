@@ -70,7 +70,23 @@ def amount_keys(person: Optional[Mapping[str, Any]]) -> tuple[dict[Key, int], se
         value = int(d.get("fill") or 0) + int(d.get("freight") or 0) + int(d.get("extras_total") or 0)
         if value:
             amounts[key] = amounts.get(key, 0) + value
+    _branch_keys((person or {}).get("branch"), amounts, unsure)
     return amounts, unsure, names
+
+
+def _branch_keys(branch: Any, amounts: dict[Key, int], unsure: set[Key]) -> None:
+    """지사의 실측비(집마다)와 운영비용(그 달 1일)."""
+    if not isinstance(branch, Mapping):
+        return
+    for m in branch.get("measures") or []:
+        key: Key = ("measure", str(m.get("day") or ""), m.get("order_id"), None)
+        if m.get("status") in ("no_origin", "no_distance"):
+            unsure.add(key)
+        elif m.get("amount"):
+            amounts[key] = int(m["amount"])
+    monthly = branch.get("monthly") or {}
+    if monthly.get("amount"):
+        amounts[("monthly", str(monthly.get("day") or ""), None, None)] = int(monthly["amount"])
 
 
 def _closed_adjustments(rows: Iterable[Any], source: str) -> Iterator[tuple[str, Mapping[str, Any]]]:

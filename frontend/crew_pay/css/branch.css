@@ -1,0 +1,115 @@
+/* 설치 시공비 — 지사(협력사)의 실측비 · 운영비용. 내역 창(tab/branch)과 설정 상자(tab/settings/branch).
+ * 모든 이름이 `.s-ipb-*` 다. 글자 크기는 정산 셸 배율(--s-fs)을 문다. */
+
+/* ── 내역 창: 알림 · 보기 단추 ── */
+.foms-settle .s-ipb-note { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.foms-settle .s-ipb-btn {
+  min-height: 40px; padding: 0 14px; border: 0; border-radius: 8px; background: var(--foms-color-brand-500, #5a67d8); color: #ffffff;
+  font-family: inherit; font-size: calc(15px * var(--s-fs, 1)); font-weight: 700; cursor: pointer;
+}
+.foms-settle .s-ipb-btn:disabled { opacity: .6; cursor: default; }
+.foms-settle .s-ipb-views { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 2px; }
+.foms-settle .s-ipb-view {
+  min-height: 40px; padding: 0 14px; border: 1px solid var(--foms-color-neutral-300, #c1c7d0); border-radius: 8px; background: var(--foms-color-neutral-0, #fff);
+  color: var(--foms-color-brand-700, #3a4490); font-family: inherit; font-size: calc(15px * var(--s-fs, 1)); font-weight: 700; cursor: pointer;
+}
+.foms-settle .s-ipb-view[aria-pressed="true"] { border-color: var(--foms-color-brand-500, #5a67d8); background: var(--foms-color-brand-500, #5a67d8); color: #ffffff; }
+
+/* ── 내역 창: 묶음 머리 · 줄 ── */
+.foms-settle .s-ipp-det .s-ipb-head td { padding: 8px 10px; background: #eaeffb; border-bottom: 1px solid var(--foms-color-neutral-300, #c1c7d0); font-size: calc(15px * var(--s-fs, 1)); font-weight: 800; }
+.foms-settle .s-ipb-sum { margin-left: 10px; font-weight: 400; color: var(--foms-color-neutral-600, #4b525d); font-variant-numeric: tabular-nums; }
+.foms-settle .s-ipp-det .s-ipb-plus { margin: 0 0 0 14px; }
+.foms-settle .s-ipb-row.is-warn td { background: #fff6dc; }
+.foms-settle .s-ipb-row.is-off td { color: var(--foms-color-neutral-600, #4b525d); }
+.foms-settle .s-ipb-row.is-fee td { background: var(--foms-color-brand-50, #f3f4ff); }
+.foms-settle .s-ipb-row .s-ipp-date .s-ip-chip { margin-top: 4px; padding: 2px 6px; }
+.foms-settle .s-ipp-det .s-ipb-empty { padding: 14px 10px; color: var(--foms-color-neutral-600, #4b525d); }
+
+/* ── 내역 창: 세전 · 세후 합계표 ── */
+.foms-settle .s-ipb-total { max-width: 900px; margin: 18px 0 0 auto; }
+.foms-settle .s-ipb-totalbox { border: 1px solid var(--foms-color-neutral-300, #c1c7d0); border-radius: 10px; overflow: hidden; }
+.foms-settle .s-ipb-total table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.foms-settle .s-ipb-total th,
+.foms-settle .s-ipb-total td { padding: 9px 12px; text-align: right; font-size: calc(15px * var(--s-fs, 1)); }
+.foms-settle .s-ipb-total thead th { background: var(--foms-color-neutral-50, #f7f8fa); font-size: calc(14px * var(--s-fs, 1)); color: var(--foms-color-neutral-600, #4b525d); }
+.foms-settle .s-ipb-total th:first-child { text-align: left; }
+.foms-settle .s-ipb-total .is-after th,
+.foms-settle .s-ipb-total .is-after td { background: #e1eafb; font-size: calc(18px * var(--s-fs, 1)); font-weight: 800; }
+.foms-settle .s-ipb-total .s-ipp-phelp { text-align: right; }
+
+/* ── 설정 상자 ── */
+.foms-settle .s-ipb-card { margin-top: 12px; padding: 14px 16px 16px; border: 1px solid var(--foms-color-brand-200, #c5c9ff); border-radius: 10px; scroll-margin-top: 120px; }
+.foms-settle .s-ipb-cardhead { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.foms-settle .s-ipb-card h4 { margin: 0 0 8px; font-size: calc(16px * var(--s-fs, 1)); font-weight: 700; }
+.foms-settle .s-ipb-cardhead h4 { margin: 0; font-size: calc(18px * var(--s-fs, 1)); font-weight: 800; }
+.foms-settle .s-ipb-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px 28px; margin-top: 12px; }
+.foms-settle .s-ipb-need { margin: 8px 0 0; }
+.foms-settle .s-ipb-from { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0 0; }
+.foms-settle .s-ip-set .s-ip-in.s-ip-set-in.s-ipb-month { width: 190px; }
+.foms-settle .s-ipb-why { display: block; font-size: calc(14px * var(--s-fs, 1)); color: var(--ip-text2); }
+.foms-settle .s-ipb-samples { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; margin-top: 10px; }
+.foms-settle .s-ipb-sample { padding: 6px 4px; border: 1px solid var(--foms-color-brand-200, #c5c9ff); border-radius: 8px; background: var(--ip-base); text-align: center; font-variant-numeric: tabular-nums; }
+.foms-settle .s-ipb-sample span { display: block; font-size: calc(14px * var(--s-fs, 1)); color: var(--ip-text2); }
+
+/* ── 폰 · 좁은 창 ── */
+@media (max-width: 1100px) {
+  .foms-settle .s-ipb-cols { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+  .foms-settle .s-ipp-det.is-branch,
+  .foms-settle .s-ipp-det.is-branch .s-ipb-part { display: block; }
+  .foms-settle .s-ipp-det.is-branch .s-ipb-part[hidden] { display: none; }
+  .foms-settle .s-ipb-head,
+  .foms-settle .s-ipb-head td { display: block; }
+  .foms-settle .s-ipb-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 10px 8px; border-bottom: 1px solid #e8ebf0; }
+  .foms-settle .s-ipb-row.is-warn { background: #fff6dc; }
+  .foms-settle .s-ipb-row.is-fee { background: var(--foms-color-brand-50, #f3f4ff); }
+  .foms-settle .s-ipp-det .s-ipb-row td { padding: 0; border: 0; background: none; }
+  .foms-settle .s-ipb-row td.s-ipt-cell,
+  .foms-settle .s-ipb-row td.s-ipb-none,
+  .foms-settle .s-ipb-row td.s-ipp-tot { display: none; }
+  .foms-settle .s-ipb-row .s-ipp-date { display: flex; align-items: center; gap: 6px; }
+  .foms-settle .s-ipb-row .s-ipp-date .s-ip-chip { margin: 0; }
+  .foms-settle .s-ipb-row td:nth-last-child(6),
+  .foms-settle .s-ipb-row td:nth-last-child(7) { grid-column: 1 / -1; grid-row: auto; }
+  .foms-settle .s-ipb-row td.s-ipp-num:not(.s-ipb-none):not(.s-ipp-tot) { grid-column: 2; grid-row: 1; }
+  /* 시공 · AS 줄도 카드로. 칸 이름은 머리 줄 대신 숫자 위에 붙인다 */
+  .foms-settle .s-ipp-det.is-branch > thead { display: none; }
+  .foms-settle .is-branch > [data-ipb-part="install"] { display: block; }
+  .foms-settle .is-branch > [data-ipb-part="install"][hidden] { display: none; }
+  .foms-settle .is-branch [data-ipb-part="install"] > .s-ipp-row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px 8px; padding: 10px 8px; border-top: 1px solid var(--foms-color-neutral-300, #c1c7d0); }
+  .foms-settle .is-branch [data-ipb-part="install"] > .s-ipp-row.is-warn { background: #fff6dc; }
+  .foms-settle .is-branch [data-ipb-part="install"] > .s-ipp-row td { padding: 0; border: 0; background: none; grid-column: span 2; }
+  .foms-settle .is-branch [data-ipb-part="install"] > .s-ipp-row .s-ipt-cell { grid-column: span 1; }
+  .foms-settle .is-branch [data-ipb-part="install"] > .s-ipp-row .s-ipp-date { grid-column: span 5; }
+  .foms-settle .is-branch [data-ipb-part="install"] > .s-ipp-row .s-ipp-date .s-ipp-small { display: inline-block; margin-left: 6px; }
+  .foms-settle .is-branch [data-ipb-part="install"] > .s-ipp-row td:nth-last-child(7) { grid-column: 1 / span 3; }
+  .foms-settle .is-branch [data-ipb-part="install"] > .s-ipp-row td:nth-last-child(6) { grid-column: 4 / span 3; }
+  .foms-settle .is-branch [data-ipb-part="install"] > .s-ipp-row td:nth-last-child(-n+5) { text-align: left; }
+  .foms-settle .is-branch [data-ipb-part="install"] > .s-ipp-row td:nth-last-child(-n+5)::before { display: block; color: var(--foms-color-neutral-600, #4b525d); font-size: 13px; font-weight: 400; }
+  .foms-settle .is-branch [data-ipb-part="install"] > .s-ipp-row td:nth-last-child(5)::before { content: "자수"; }
+  .foms-settle .is-branch [data-ipb-part="install"] > .s-ipp-row td:nth-last-child(4)::before { content: "시공비"; }
+  .foms-settle .is-branch [data-ipb-part="install"] > .s-ipp-row td:nth-last-child(3)::before { content: "추가"; }
+  .foms-settle .is-branch [data-ipb-part="install"] > .s-ipp-row td:nth-last-child(2) { grid-column: 1 / span 4; }
+  .foms-settle .is-branch [data-ipb-part="install"] > .s-ipp-row td:nth-last-child(2)::before { content: "운임"; }
+  .foms-settle .is-branch [data-ipb-part="install"] > .s-ipp-row td:nth-last-child(1)::before { content: "합계"; }
+  .foms-settle .is-branch [data-ipb-part="install"] > .s-ipm-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; padding: 12px 8px; border-top: 1px solid var(--foms-color-neutral-300, #c1c7d0); }
+  .foms-settle .is-branch [data-ipb-part="install"] > .s-ipm-form td { padding: 0; border: 0; }
+  .foms-settle .is-branch [data-ipb-part="install"] > .s-ipm-form td:empty { display: none; }
+  .foms-settle .s-ipb-total th,
+  .foms-settle .s-ipb-total td { padding: 8px 5px; font-size: 13px; }
+  .foms-settle .s-ipb-total .is-after th,
+  .foms-settle .s-ipb-total .is-after td { font-size: 14px; }
+  /* 다른 상자의 넓은 표가 화면을 밀지 않게 상자 안에서 옆으로 넘긴다 */
+  .foms-settle .s-ip-set-box { overflow-x: auto; }
+  /* 설정 상자 — 겹친 여백을 줄이고 요금 줄은 이름 아래에 칸을 둔다 */
+  .foms-settle .s-ipb-card { padding: 12px 10px; }
+  .foms-settle .s-ipb-card .s-ip-set-calc { padding: 10px; }
+  .foms-settle .s-ipb-card .s-ip-set-tbl,
+  .foms-settle .s-ipb-card .s-ip-set-tbl tbody { display: block; }
+  .foms-settle .s-ipb-card .s-ip-set-tbl thead { display: none; }
+  .foms-settle .s-ipb-card .s-ip-set-tbl tr { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; padding: 8px 0; border-bottom: 1px solid var(--ip-rowline); }
+  .foms-settle .s-ipb-card .s-ip-set-tbl td { padding: 0; border: 0; white-space: nowrap; }
+  .foms-settle .s-ipb-card .s-ip-set-tbl td:first-child { flex: 1 1 100%; white-space: normal; }
+  .foms-settle .s-ipb-samples { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}

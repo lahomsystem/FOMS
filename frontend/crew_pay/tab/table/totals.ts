@@ -1,5 +1,6 @@
 /** 표 위의 숫자 칸 넷. 지급할 합계 · 시공비 · 운임비 · 확인 필요. */
 
+import { branchKpiText } from '../branch/totals';
 import { add, make } from '../dom';
 import type { Parts } from '../parts';
 import type { Tab } from '../state';
@@ -52,6 +53,13 @@ function yearSum(tab: Tab): Sum {
   return sumOf(pickedPeople(tab, people ?? []), 0);
 }
 
+/** 시공비 칸의 설명. 한 달을 통째로 볼 때는 지사의 실측비와 운영비용도 알린다. */
+function constructionNote(tab: Tab, extras: Amount): string {
+  const { mode, data } = tab.state;
+  const branch = mode !== 'year' && !showsSomeDays(tab) ? branchKpiText(pickedPeople(tab, data?.people ?? [])) : '';
+  return `${branch ? `${branch} · ` : ''}추가 ${won(numberOr0(extras))}원은 따로 셉니다`;
+}
+
 function draw(tab: Tab): void {
   const { boxes, state } = tab;
   const isYear = state.mode === 'year';
@@ -59,7 +67,7 @@ function draw(tab: Tab): void {
   boxes.totals.textContent = '';
   add(boxes.totals,
     moneyBox('지급할 합계', sum.total, `부가세 별도 · 시공비 + 운임 + 추가${state.picked ? ' · 고른 시공자' : ''}`, 's-ip-kpi s-ip-kpi--main'),
-    moneyBox('시공비', sum.construction, `추가 ${won(numberOr0(sum.extras))}원은 따로 셉니다`),
+    moneyBox('시공비', sum.construction, constructionNote(tab, sum.extras)),
     moneyBox('운임비', sum.freight, '기사님 하루 한 번'),
     checksBox(numberOr0(sum.checks), isYear));
 }

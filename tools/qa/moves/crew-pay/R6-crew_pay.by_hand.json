@@ -314,5 +314,45 @@
   "foms/services/installer_pay/inquiry_lines.py:assert_my_line": {
     "why": "이름만 바꾼 함수라 없애고 is_month_wide 를 바로 부른다",
     "test": "tests/domains/test_crew_pay_phone_same.py::test_inquiries_same"
+  },
+  "foms/api/installer_pay/branch_api.py:_SAVE_FAILED": {
+    "why": "routes/access.py 의 SAVE_FAILED 하나로 모았다. 글은 같다",
+    "test": "tests/domains/test_installer_pay_branch.py"
+  },
+  "foms/api/installer_pay/branch_api.py:_body": {
+    "why": "routes/access.py 의 request_body 하나로 모았다. 하는 일은 같다",
+    "test": "tests/domains/test_installer_pay_branch.py"
+  },
+  "foms/api/installer_pay/branch_api.py:_saved": {
+    "why": "저장하고 되돌리는 차례를 save_or_refuse 하나로 모았다",
+    "test": "tests/domains/test_installer_pay_branch.py"
+  },
+  "foms/api/installer_pay/branch_api.py:_log": {
+    "why": "routes/entries.py 의 같은 함수를 함께 쓴다",
+    "test": "tests/domains/test_installer_pay_branch.py"
+  },
+  "foms/api/installer_pay/branch_api.py:api_measure_distances": {
+    "why": "길 찾기 문과 요청 본문 읽기를 새 코드의 것으로 부른다. 하는 일은 같다",
+    "test": "tests/domains/test_installer_pay_branch.py"
+  },
+  "foms/services/installer_pay/branch_entries.py:void_branch_entry": {
+    "why": "잠가서 읽는 조회를 queries/branch_entries.py 로 옮겼다",
+    "test": "tests/domains/test_installer_pay_branch.py"
+  },
+  "foms/services/installer_pay/branch_entries.py:save_monthly": {
+    "why": "잠가서 읽는 조회를 queries/branch_entries.py 로 옮겼다",
+    "test": "tests/domains/test_installer_pay_branch.py"
+  },
+  "foms/services/installer_pay/branch_entries.py:_replace": {
+    "why": "잠가서 읽는 조회를 queries/branch_entries.py 로 옮겼다",
+    "test": "tests/domains/test_installer_pay_branch.py"
+  },
+  "foms/services/installer_pay/branch_distance.py:__all__": {
+    "why": "바로 재기를 branch_measure.py 로 옮겼다(서로 부르는 import 를 없앰)",
+    "test": "tests/domains/test_installer_pay_branch.py"
+  },
+  "foms/services/installer_pay/branch_pay.py:_HELD": {
+    "why": "쓰지 않는 가져오기를 빼고 새 자리에서 가져온다. 값은 같다",
+    "test": "tests/domains/test_installer_pay_branch.py"
   }
 }

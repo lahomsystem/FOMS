@@ -7,6 +7,7 @@ from datetime import date
 from typing import Any, Optional
 
 from foms.areas.crew_pay.schemas.settings_key import SETTINGS_KEY
+from foms.areas.crew_pay.service.branch_rules import clean_branch
 from foms.areas.crew_pay.service.classify import DEFAULT_CATEGORY_RULES, DEFAULT_HEIGHT_RULES, HEIGHT_MAX_MM, match_key
 from foms.areas.crew_pay.service.days import DEFAULT_MIN_DAY_UNITS
 from foms.areas.crew_pay.service.freight import normalize_freight_rule
@@ -346,6 +347,8 @@ def _clean_workers(db, raw: Any, previous: Any = None) -> list[dict[str, Any]]:
                   "user_id": _clean_account(db, item.get("user_id"), name, owners=owners, previous=previous)}
         if regions := _clean_freight_regions(item.get("freight_regions"), name):
             worker["freight_regions"] = regions
+        if branch := clean_branch(item.get("branch"), name, _clean_origin, InstallerPaySettingsError):   # 지사 정산(선택)
+            worker["branch"] = branch
         out.append(worker)
     return out
 

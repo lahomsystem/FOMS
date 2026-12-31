@@ -35,6 +35,9 @@ __all__ = [
     "DISMISS_CODES",
     "ISSUE_KINDS",
     "IssueKind",
+    "REASON_BRANCH_MOVED",
+    "REASON_NO_BRANCH_DISTANCE",
+    "REASON_NO_BRANCH_ORIGIN",
     "SOURCE_DAY",
     "SOURCE_ITEM",
     "SOURCE_LINE",
@@ -43,6 +46,10 @@ __all__ = [
     "collect_issues",
     "reason_for_issue_kind",
 ]
+
+REASON_NO_BRANCH_ORIGIN = "거점 주소 없음"
+REASON_NO_BRANCH_DISTANCE = "실측 거리 못 잼"
+REASON_BRANCH_MOVED = "고친 뒤 실측일 바뀜"
 
 #: 확인 필요 한 건이 어디에 걸렸는가 — 제품 · AS 줄, 줄이 없는 품목 · 주문, 기사님 하루, 사람.
 SOURCE_LINE = "line"
@@ -104,6 +111,12 @@ ISSUE_KINDS: tuple[IssueKind, ...] = (
               "그날 다른 줄의 확인 필요를 먼저 풀면 5자 채움이 셈해져요."),
     IssueKind("FREIGHT_HELD", REASON_FREIGHT_HELD, "FREIGHT",
               "그날 누가 다녀왔는지 먼저 확인해 주세요."),
+    IssueKind("NO_BRANCH_ORIGIN", REASON_NO_BRANCH_ORIGIN, "MEASURE",
+              "시공비 설정에서 거점 주소를 넣어 주세요. 주소를 넣기 전에는 내역 창에서 집마다 금액을 직접 넣을 수 있습니다."),
+    IssueKind("NO_BRANCH_DISTANCE", REASON_NO_BRANCH_DISTANCE, "MEASURE",
+              "내역 창에서 이 집의 거리나 금액을 직접 넣어 주세요."),
+    IssueKind("BRANCH_MOVED", REASON_BRANCH_MOVED, "MEASURE",
+              "내역 창에서 이 줄의 금액을 눌러 확인해 주세요. 되돌리면 줄이 없어지고, 바뀐 실측일의 줄만 남습니다."),
 )
 
 #: 먼저 늘어놓는 여덟 가지.

@@ -1,9 +1,11 @@
 /** 설정의 기사님별 지급 방식: 로그인 계정, 세금 처리, 지역 운임표. */
 
+import type { BranchSetting } from '../branch/types';
 import { add, chip, make } from '../dom';
 import type { CrewAccount, Settings, TaxType, WorkerSetting } from '../types';
 import { TAX_LABELS, TAX_NOTES } from '../words';
 import { accountPick, pickedAccount } from './account-pick';
+import { collectBranches } from './branch/collect';
 import { cell, settingBox, settingTable } from './kit';
 import { collectRegions, regionRow } from './regions';
 
@@ -71,7 +73,10 @@ export function showPayNote(changed: Element): void {
   if (radio && note) note.textContent = payNote(radio.value);
 }
 
-function workerOf(row: Element, aliases: string[]): Required<WorkerSetting> {
+/** 화면의 지급 방식 줄에서 읽는 칸. 지사 설정은 지사 상자에서 읽는다. */
+type RowValues = Required<Omit<WorkerSetting, 'branch'>>;
+
+function workerOf(row: Element, aliases: string[]): RowValues {
   const choice = row.querySelector<HTMLInputElement>('input[type=radio]:checked')?.value;
   return {
     name: row.getAttribute('data-ip-worker') ?? '',
@@ -82,16 +87,24 @@ function workerOf(row: Element, aliases: string[]): Required<WorkerSetting> {
   };
 }
 
-function isBlank({ aliases, tax_type, user_id, freight_regions }: Required<WorkerSetting>): boolean {
+function isBlank({ aliases, tax_type, user_id, freight_regions }: RowValues): boolean {
   return !tax_type && user_id === null && !aliases.length && !freight_regions.length;
+}
+
+/** 지사 상자가 없으면 저장돼 있던 지사 설정을 그대로 다시 보내 잃지 않는다. */
+function branchesOf(form: ParentNode, saved: readonly WorkerSetting[]): Map<string, BranchSetting> {
+  return collectBranches(form) ?? new Map(saved.flatMap(({ name, branch }) => branch ? [[name, branch] as const] : []));
 }
 
 /** 옛 이름은 화면에 칸이 없어 저장된 그대로 다시 보낸다. 손대지 않은 새 이름은 보내지 않는다. */
 export function collectWorkers(form: ParentNode, { workers: saved = [] }: Settings): WorkerSetting[] {
   const aliases = new Map(saved.map((worker) => [worker.name, worker.aliases ?? []]));
+  const branches = branchesOf(form, saved);
   const rows = [...form.querySelectorAll('[data-ip-worker]')];
   return rows.flatMap((row) => {
     const worker = workerOf(row, [...aliases.get(row.getAttribute('data-ip-worker') ?? '') ?? []]);
+    const branch = branches.get(worker.name);
+    if (branch) return [{ ...worker, branch }];
     return !row.hasAttribute('data-ip-known') && isBlank(worker) ? [] : [worker];
   });
 }

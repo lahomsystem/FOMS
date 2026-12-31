@@ -15,6 +15,7 @@ const COLUMNS = ['원래 달', '날짜', '주문', '무엇'];
 const NUMBER_COLUMNS = ['전에 드린 돈', '지금 셈', '조정'];
 const KINDS: Readonly<Record<string, string>> = {
   as: 'AS 방문', day: '그날 최소 자수 채움 · 운임 · 추가', carry: '지난달 남은 금액', manual: '직접 넣은 줄',
+  measure: '실측비', monthly: '운영비용',
 };
 
 /** 표의 확인 끝과 같은 이름을 달아, 누르면 같은 일을 한다. */

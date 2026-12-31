@@ -1,10 +1,11 @@
-/** 설정 화면에 끼우는 나머지 상자: 운임표, AS 항목, 기사님별 지급 방식, 지난 버전 보기. */
+/** 설정 화면에 끼우는 나머지 상자: 운임표, AS 항목, 기사님별 지급 방식, 지사, 지난 버전 보기. */
 
 import type { Tab } from '../state';
 import type { AsItem, CrewAccount, Origin, PriceVersion, Settings, WorkerSetting } from '../types';
 import { addAsRow, asBox, collectAsItems, removeAsRow } from './as-box';
 import { collectFreight, collectOrigin, freightBox } from './freight-box';
 import { FreightPreview } from './freight-preview';
+import { branchBox } from './branch/box';
 import { toggleHistory } from './history';
 import { collectWorkers, showPayNote, workersBox } from './workers-box';
 
@@ -16,6 +17,8 @@ export interface Draft {
   /** 출고 설정에 있는 기사님 이름. */
   names: readonly string[];
   accounts: readonly CrewAccount[];
+  /** 그리고 나서 거점 주소 칸으로 갈 지사 이름. */
+  focusBranch?: string;
 }
 
 /** 이 상자들의 칸에서 모은 값. */
@@ -33,6 +36,7 @@ export interface ExtraBoxes {
   freight(draft: Draft): HTMLElement | null;
   asItems(draft: Draft): HTMLElement | null;
   workers(draft: Draft): HTMLElement | null;
+  branch(draft: Draft): HTMLElement | null;
   /** 상자를 모두 화면에 붙인 뒤에 할 일. */
   drawn(draft: Draft): void;
   /** 틀린 칸이 있으면 직원이 읽을 글을 단 Error 를 던진다. */
@@ -61,6 +65,7 @@ export function extraBoxes(tab: Tab, form: HTMLElement): ExtraBoxes {
     freight: ({ settings, version }) => freightBox(version.freight ?? {}, settings.origin ?? {}),
     asItems: ({ version }) => asBox(version),
     workers: ({ settings, names, accounts }) => workersBox(settings.workers ?? [], names, accounts),
+    branch: ({ settings, names, focusBranch }) => branchBox(tab, settings, names, focusBranch),
     drawn: ({ settings }) => {
       shown = settings;
       void preview.run();
