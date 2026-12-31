@@ -270,7 +270,8 @@ def _approve_one(client: Any, by_id: dict[str, ExternalOrderLink], pid: str, det
         write_return_state(by_id[pid], {"approve_skipped_reason": f"승인 실패: {exc}"[:500]})
         logger.error("[NAVER] 반품 승인 실패 link=%s pid=%s: %s", link_id, pid, exc, exc_info=True)
         return []
-    ok, refused = split_result(response, [pid])
+    # 우리 주문에 없는 번호의 거절로 멈추면 앞에서 환불된 제품의 승인 기록까지 사라진다.
+    ok, refused = split_result(response, [pid], known=by_id)
     if ok:
         write_return_state(by_id[pid], done)
     for refused_pid, why in refused.items():

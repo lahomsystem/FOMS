@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Container
 from datetime import datetime
 from typing import Any, Optional
 
@@ -124,21 +125,25 @@ def cancel_guard(session: Session, links: list[ExternalOrderLink], *,
     raise FulfillmentError(reason)
 
 
-def _refusals(data: dict[str, Any]) -> tuple[dict[str, str], list[str]]:
-    """답에 든 거절을 ``({상품주문번호: 까닭}, [번호 없이 온 까닭])`` 으로 읽는다."""
+def _refusals(data: dict[str, Any], known: Optional[Container[str]]) -> tuple[dict[str, str], list[str], bool]:
+    """답에 든 거절을 ``({상품주문번호: 까닭}, [누구 것인지 모르는 까닭], 우리 주문에 없는 번호가 왔는지)`` 로 읽는다."""
     failures: dict[str, str] = {}
     nameless: list[str] = []
+    strange = False
     for row in (data.get("failProductOrderInfos") or []):
         if not isinstance(row, dict):
             continue
         reason = str(row.get("message") or row.get("failMessage")
                      or row.get("reason") or "네이버가 실패로 처리했습니다.")[:500]
         pid = str(row.get("productOrderId") or "").strip()
-        if pid:
+        if pid and (known is None or pid in known):
             failures[pid] = reason
-        else:
-            nameless.append(reason)
-    return failures, nameless
+            continue
+        nameless.append(reason)
+        if pid:
+            strange = True
+            logger.warning("[NAVER] 우리 주문에 없는 번호를 거절했다는 답이 옴 pid=%s: %s", pid, reason)
+    return failures, nameless, strange
 
 
 def _accepted(data: dict[str, Any]) -> Optional[set[str]]:
@@ -151,16 +156,18 @@ def _accepted(data: dict[str, Any]) -> Optional[set[str]]:
     return {str(pid) for pid in accepted if pid} if isinstance(accepted, list) else None
 
 
-def _unconfirmed_reason(accepted: Optional[set[str]], nameless: list[str]) -> str:
+def _unconfirmed_reason(accepted: Optional[set[str]], nameless: list[str], strange: bool) -> str:
     """받았다는 말도 거절했다는 말도 없는 상품주문에 적을 까닭."""
     said = "; ".join(nameless)[:400]
     if accepted is not None:
         return "네이버가 성공 목록에 넣지 않았습니다." + (f" 사유: {said}" if said else "")
-    return (f"네이버가 실패를 알렸으나 상품주문번호가 없습니다: {said} "
+    whose = "우리 주문에 없는 번호입니다" if strange else "상품주문번호가 없습니다"
+    return (f"네이버가 실패를 알렸으나 {whose}: {said} "
             "— 다시 보내기 전에 판매자센터에서 처리 상태를 확인하세요.")
 
 
-def split_result(payload: Any, ids: list[str]) -> tuple[list[str], dict[str, str]]:
+def split_result(payload: Any, ids: list[str], *,
+                 known: Optional[Container[str]] = None) -> tuple[list[str], dict[str, str]]:
     """네이버의 답을 상품주문마다 성공과 실패로 가른다.
 
     네이버는 상태 코드 200 을 주면서 몸에 거절을 담기도 한다. 이를 놓치면 나가지 않은 주문에 보냈다는
@@ -170,6 +177,8 @@ def split_result(payload: Any, ids: list[str]) -> tuple[list[str], dict[str, str
     Args:
         payload: 클라이언트가 돌려준 답.
         ids: 이번에 보낸 상품주문번호.
+        known: 우리가 아는 상품주문번호. 주면 그 밖의 번호로 온 거절은 번호 없이 온 거절처럼 센다.
+            누구의 거절인지 알 수 없어, 성공이라고 적혀 오지 않은 건은 성공으로 치지 않는다.
 
     Returns:
         ``(성공한 번호, {실패한 번호: 까닭})``.
@@ -178,10 +187,10 @@ def split_result(payload: Any, ids: list[str]) -> tuple[list[str], dict[str, str
     if not isinstance(data, dict):
         data = payload if isinstance(payload, dict) else {}
 
-    failures, nameless = _refusals(data)
+    failures, nameless, strange = _refusals(data, known)
     accepted = _accepted(data)
     if accepted is not None or nameless:
-        reason = _unconfirmed_reason(accepted, nameless)
+        reason = _unconfirmed_reason(accepted, nameless, strange)
         for pid in ids:
             if pid not in (accepted or ()) and pid not in failures:
                 failures[pid] = reason

@@ -196,6 +196,20 @@ def test_네이버_답을_가른다(name, caplog) -> None:
     assert len(said) == (0 if refused or name.startswith(("모두", "숫자")) else 2) and len(set(said)) <= 1
 
 
+@pytest.mark.parametrize("name", REPLIES)
+def test_아는_번호를_함께_주고_답을_가른다(name) -> None:
+    for known in ({"1", "2"}, {"1", "2", "9"}):
+        done, failures = same_answer(OLD + "_split_result", REPLIES[name][0], ["1", "2"], known=known).result
+        assert set(failures) <= known and not set(done) & set(failures)
+
+
+def test_모르는_번호의_거절은_번호_없는_거절처럼_센다() -> None:
+    said = {"data": {"failProductOrderInfos": [{"productOrderId": "9", "message": "거절"}]}}
+    done, failures = same_answer(OLD + "_split_result", said, ["1", "2"], known={"1", "2"}).result
+    assert done == [] and list(failures) == ["1", "2"]
+    assert all("우리 주문에 없는 번호입니다: 거절" in why for why in failures.values())
+
+
 def test_한_건짜리_답은_모양을_몰라도_조용하다(caplog) -> None:
     ids = ["1"]
     assert same_answer(OLD + "_split_result", {"data": {}}, ids).result == (["1"], {})

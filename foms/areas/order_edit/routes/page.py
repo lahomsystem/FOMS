@@ -2,7 +2,7 @@
 
 from flask import current_app, flash, jsonify, make_response, redirect, render_template, request, session, url_for
 
-from foms.areas.order_edit.queries.orders import find_order
+from foms.areas.order_edit.queries.orders import find_order, lock_order
 from foms.areas.order_edit.routes.edit_form import (
     collect_edit_changes,
     log_and_respond_order_edit,
@@ -167,7 +167,7 @@ def edit_order(order_id):
         if moved is not None:
             return moved
     db = get_db()
-    order = find_order(db, order_id)
+    order = lock_order(db, order_id) if request.method == 'POST' else find_order(db, order_id)
     if not order:
         flash('주문을 찾을 수 없거나 이미 삭제되었습니다.', 'error')
         return redirect(url_for('order_pages.index'))

@@ -6,6 +6,7 @@ import datetime
 from typing import Any, NamedTuple
 
 from foms.core.company import current_company
+from foms.core.order_doc import item_price
 from foms.services.auth.partner_scope import partner_mark_name
 from foms.services.erp_display import (
     _ensure_dict,
@@ -284,13 +285,6 @@ def _nearest_schedule(sd: dict) -> str:
 
 
 def _items_total(sd: dict) -> int:
-    return sum(_price(item) for item in sd.get('items') or [] if isinstance(item, dict))
-
-
-def _price(item: dict) -> int:
-    """제품 값. 숫자로 읽을 수 없는 글은 0원으로 친다."""
-    raw = item.get('price') or item.get('amount') or 0
-    try:
-        return int(str(raw).replace(',', '').strip() or 0)
-    except ValueError:
-        return 0
+    """제품 값의 합. 휴대폰에서 넣은 주문은 값이 '1,200,000원' 같은 글이다."""
+    return sum(item_price({'price': item.get('price') or item.get('amount')})
+               for item in sd.get('items') or [] if isinstance(item, dict))

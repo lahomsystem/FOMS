@@ -3,7 +3,7 @@
  "files": {
   "foms/api/erp_estimates.py": ["766a8735c829ebe4", "19e327d396a6d9af", "_company_info_for_order", "_estimate_info_variants", "_is_factory2", "_payment_info_for_order", "get_estimate_preview"],
   "foms/api/wdcalculator/__init__.py": ["7dd7b4ed3cc056e8", "3a59223c77166395"],
-  "foms/api/wdcalculator/blueprint.py": ["0bc304d0c5322e6f", "fd4ab84048d92472", "SPEC_PRESET_FIELDS", "WD_ADDITIONAL_OPTIONS_PATH", "WD_CALCULATOR_DATA_PATH", "WD_NOTES_CATEGORIES_PATH", "WD_SPEC_FIELD_PRESETS_PATH", "_CATALOG_KINDS", "_PROJECT_ROOT", "_audit_catalog", "_build_estimate_multi_field_filter", "_build_order_match_payload", "_build_order_payment_payload", "_build_settings_record", "_build_settings_seed", "_clear_wdc_estimate_meta_link", "_deepcopy_json", "_estimate_search_digits", "_extract_order_payment_amount", "_first_erp_product_label", "_get_product_settings", "_load_json_file", "_normalize_spec_field_presets", "_not_found", "_parse_order_payment_amount", "_populate_missing_settings_fields", "_seed_additional_option_categories_from_file", "_seed_notes_categories_from_file", "_seed_products_from_file", "_seed_spec_field_presets_from_file", "api_wdcalculator_delete_category", "api_wdcalculator_delete_notes_category", "api_wdcalculator_delete_notes_option", "api_wdcalculator_delete_option", "api_wdcalculator_delete_product", "api_wdcalculator_delete_spec_field_preset", "api_wdcalculator_estimate", "api_wdcalculator_get_categories", "api_wdcalculator_get_notes_categories", "api_wdcalculator_get_order_estimates", "api_wdcalculator_get_products", "api_wdcalculator_get_spec_field_presets", "api_wdcalculator_match_order", "api_wdcalculator_save_category", "api_wdcalculator_save_estimate", "api_wdcalculator_save_notes_category", "api_wdcalculator_save_notes_option", "api_wdcalculator_save_option", "api_wdcalculator_save_product", "api_wdcalculator_save_spec_field_preset", "api_wdcalculator_search_estimates", "api_wdcalculator_search_orders", "api_wdcalculator_unmatch_order", "clean_categories_data", "load_additional_option_categories", "load_notes_categories", "load_products", "load_spec_field_presets", "save_additional_option_categories", "save_notes_categories", "save_products", "save_spec_field_presets", "wdcalculator", "wdcalculator_product_settings"],
+  "foms/api/wdcalculator/blueprint.py": ["8460b4dd0318bc23", "fd4ab84048d92472", "SPEC_PRESET_FIELDS", "WD_ADDITIONAL_OPTIONS_PATH", "WD_CALCULATOR_DATA_PATH", "WD_NOTES_CATEGORIES_PATH", "WD_SPEC_FIELD_PRESETS_PATH", "_CATALOG_KINDS", "_PROJECT_ROOT", "_audit_catalog", "_build_estimate_multi_field_filter", "_build_order_match_payload", "_build_order_payment_payload", "_build_settings_record", "_build_settings_seed", "_clear_wdc_estimate_meta_link", "_deepcopy_json", "_estimate_search_digits", "_extract_order_payment_amount", "_first_erp_product_label", "_get_product_settings", "_load_json_file", "_normalize_spec_field_presets", "_not_found", "_parse_order_payment_amount", "_populate_missing_settings_fields", "_seed_additional_option_categories_from_file", "_seed_notes_categories_from_file", "_seed_products_from_file", "_seed_spec_field_presets_from_file", "api_wdcalculator_delete_category", "api_wdcalculator_delete_notes_category", "api_wdcalculator_delete_notes_option", "api_wdcalculator_delete_option", "api_wdcalculator_delete_product", "api_wdcalculator_delete_spec_field_preset", "api_wdcalculator_estimate", "api_wdcalculator_get_categories", "api_wdcalculator_get_notes_categories", "api_wdcalculator_get_order_estimates", "api_wdcalculator_get_products", "api_wdcalculator_get_spec_field_presets", "api_wdcalculator_match_order", "api_wdcalculator_save_category", "api_wdcalculator_save_estimate", "api_wdcalculator_save_notes_category", "api_wdcalculator_save_notes_option", "api_wdcalculator_save_option", "api_wdcalculator_save_product", "api_wdcalculator_save_spec_field_preset", "api_wdcalculator_search_estimates", "api_wdcalculator_search_orders", "api_wdcalculator_unmatch_order", "clean_categories_data", "load_additional_option_categories", "load_notes_categories", "load_products", "load_spec_field_presets", "save_additional_option_categories", "save_notes_categories", "save_products", "save_spec_field_presets", "wdcalculator", "wdcalculator_product_settings"],
   "foms/services/estimate_service.py": ["4a242493cb5f9fd4", "ed9da3bd57d9f0a0", "_coerce_bool", "_coerce_manual_row_after_index", "_extract_estimate_manual_rows", "_format_spec_rows", "_manual_row_to_estimate_item", "_merge_estimate_manual_rows", "extract_estimate_data_from_order", "is_factory2_order"],
   "foms/services/orders/estimate_defaults.py": ["aefa3de7b5f01519", "7067508e30eaadaf", "ESTIMATE_LEGAL_NOTICE", "ESTIMATE_STATUS"],
   "foms/services/wdcalculator/__init__.py": ["affa80c739f00bc1", "e3b0c44298fc1c14"],
@@ -1077,7 +1077,7 @@
     "foms/web/auth/routes.py:login_required → foms/core/auth.py:login_required": {"old": "2547327a488d6da9", "new": "5e2036655d770a5a", "verdict": "다름", "beside": true}
    },
    "reads": {
-    "foms/api/wdcalculator/blueprint.py": "0bc304d0c5322e6f",
+    "foms/api/wdcalculator/blueprint.py": "8460b4dd0318bc23",
     "foms/areas/estimate_catalog/queries/seed.py": "a44f63902b6a896a",
     "foms/areas/estimate_catalog/queries/settings.py": "b4e9a840d09a209f",
     "foms/areas/estimate_catalog/queries/worker_read.py": "d1c1fbb376b8d9ed",
@@ -1112,7 +1112,7 @@
     "foms/api/wdcalculator/blueprint.py:_build_estimate_multi_field_filter → foms/areas/estimate/queries/estimates.py:_build_estimate_multi_field_filter": {"old": "10359ae1fbe23973", "new": "", "verdict": "없어짐"},
     "foms/api/wdcalculator/blueprint.py:_build_order_match_payload → foms/areas/estimate/service/order_payload.py:_build_order_match_payload": {"old": "e97b74910390c549", "new": "", "verdict": "없어짐"},
     "foms/api/wdcalculator/blueprint.py:_build_order_payment_payload → foms/areas/estimate/service/order_payload.py:_build_order_payment_payload": {"old": "29e25ac20be7fd82", "new": "", "verdict": "없어짐"},
-    "foms/api/wdcalculator/blueprint.py:_clear_wdc_estimate_meta_link → foms/areas/estimate/service/order_link.py:_clear_wdc_estimate_meta_link": {"old": "1d980abf513cebaa", "new": "", "verdict": "없어짐"},
+    "foms/api/wdcalculator/blueprint.py:_clear_wdc_estimate_meta_link → foms/areas/estimate/service/order_link.py:_clear_wdc_estimate_meta_link": {"old": "b0bc55460bc5f100", "new": "", "verdict": "없어짐"},
     "foms/api/wdcalculator/blueprint.py:_estimate_search_digits → foms/areas/estimate/queries/estimates.py:_estimate_search_digits": {"old": "7248548a07af774d", "new": "", "verdict": "없어짐"},
     "foms/api/wdcalculator/blueprint.py:_extract_order_payment_amount → foms/areas/estimate/service/order_payload.py:_extract_order_payment_amount": {"old": "e40b190fb767fddc", "new": "", "verdict": "없어짐"},
     "foms/api/wdcalculator/blueprint.py:_first_erp_product_label → foms/areas/estimate/service/order_payload.py:_first_erp_product_label": {"old": "548ed66d996b1c73", "new": "", "verdict": "없어짐"},
@@ -1145,7 +1145,7 @@
    },
    "reads": {
     "db.py": "e5b0397c25164962",
-    "foms/api/wdcalculator/blueprint.py": "0bc304d0c5322e6f",
+    "foms/api/wdcalculator/blueprint.py": "8460b4dd0318bc23",
     "foms/areas/estimate/queries/estimates.py": "4acc171a66d76000",
     "foms/areas/estimate/queries/matches.py": "3707e13352ba331c",
     "foms/areas/estimate/queries/orders.py": "a5936a2f5b8d4811",
@@ -1155,7 +1155,7 @@
     "foms/areas/estimate/routes/page.py": "f76fecba9513f246",
     "foms/areas/estimate/routes/saved.py": "5bac7b90ae855aaf",
     "foms/areas/estimate/service/freelancer.py": "6ecccc6ce95760ee",
-    "foms/areas/estimate/service/order_link.py": "30022cb9f6a2a084",
+    "foms/areas/estimate/service/order_link.py": "60ca04cf3674de2c",
     "foms/areas/estimate/service/order_payload.py": "7efbc4878ff916a6",
     "foms/areas/estimate/service/refusal.py": "4aae1c478dc9f7f6",
     "foms/areas/estimate/service/save.py": "a76cce998b072ccc",

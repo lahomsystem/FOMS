@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Container, Iterable
 from datetime import datetime
-from typing import Any
+from typing import Any, Optional
 
 from sqlalchemy.orm import Session
 
@@ -16,8 +16,8 @@ from models import ExternalOrderLink
 logger = logging.getLogger("foms.services.integrations.naver_commerce.fulfillment")
 
 
-def send_each(pids: Iterable[str], send: Callable[[str], Any], *, what: str,
-              link_id: int) -> tuple[list[str], dict[str, str]]:
+def send_each(pids: Iterable[str], send: Callable[[str], Any], *, what: str, link_id: int,
+              known: Optional[Container[str]] = None) -> tuple[list[str], dict[str, str]]:
     """상품주문마다 ``send`` 를 부른다. 한 건이 실패해도 나머지를 계속 보낸다.
 
     Args:
@@ -25,6 +25,7 @@ def send_each(pids: Iterable[str], send: Callable[[str], Any], *, what: str,
         send: 번호 하나를 네이버에 보내고 답을 주는 함수.
         what: 로그에 적을 일 이름.
         link_id: 로그에 적을 연결 줄.
+        known: 우리가 아는 상품주문번호. 뜻은 :func:`split_result` 와 같다.
 
     Returns:
         ``(받아 준 번호, {받지 않은 번호: 까닭})``.
@@ -38,7 +39,7 @@ def send_each(pids: Iterable[str], send: Callable[[str], Any], *, what: str,
             failures[pid] = str(exc)[:500]
             logger.error("[NAVER] %s 실패 link=%s pid=%s: %s", what, link_id, pid, exc, exc_info=True)
             continue
-        ok, refused = split_result(response, [pid])
+        ok, refused = split_result(response, [pid], known=known)
         ok_ids.extend(ok)
         failures.update(refused)
     return ok_ids, failures

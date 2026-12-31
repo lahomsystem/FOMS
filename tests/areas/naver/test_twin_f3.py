@@ -297,13 +297,25 @@ def test_승인_전에_상태를_못_읽으면_승인하지_않는다(twin, quer
     assert pressed.answers["집"][0] == "FulfillmentError" and all(pressed.said("집", "return", "approve_skipped_reason"))
 
 
-def test_승인_답이_모르는_번호를_거절하면_멈춘다(twin) -> None:
-    for name, claim in (("request_return", ""), ("approve_return", "RETURN_REQUEST")):
-        options = {"reason": "INTENT_CHANGED", "approve": True} if name == "request_return" else {}
-        house = f"집 {name}"
-        pressed = _Pressed(twin, name, {house: [_row(SENT, claim=claim)]},
-                           _naver({f"{house}-0 approve": _refuse("모르는 번호")}), settled=False, **options)
-        assert pressed.answers[house][0] == "KeyError"
+@pytest.mark.parametrize("name", ["approve_cancel", "approve_return", "request_return"])
+def test_승인_답에_모르는_번호의_거절이_있을_때(twin, name) -> None:
+    claim, options = {"approve_cancel": ("CANCEL_REQUEST", {}), "approve_return": ("RETURN_REQUEST", {}),
+                      "request_return": ("", {"reason": "INTENT_CHANGED", "approve": True})}[name]
+    part, unknown = "cancel" if name == "approve_cancel" else "return", _refuse("모르는 번호")
+    nameless = {"data": {"failProductOrderInfos": unknown["data"]["failProductOrderInfos"]}}
+    named = {"data": {**unknown["data"], "successProductOrderIds": ["받았다고 함-1"]}}
+    pressed = _Pressed(twin, name, {house: [_row(SENT, claim=claim)] * 2 for house in (
+        "빈 성공 목록", "성공 목록 없음", "받았다고 함")}, _naver({
+            "빈 성공 목록-1 approve": unknown, "성공 목록 없음-1 approve": nameless, "받았다고 함-1 approve": named},
+            status=claim or "RETURN_REQUEST"), **options)
+
+    for house, why in (("빈 성공 목록", "성공 목록에 넣지 않았습니다. 사유: 네이버 거절"),
+                       ("성공 목록 없음", "우리 주문에 없는 번호입니다: 네이버 거절")):
+        assert pressed.answers[house][0] == "FulfillmentError"
+        assert [bool(at) for at in pressed.said(house, part, "approved_at")] == [True, False]
+        assert why in pressed.said(house, part, "approve_skipped_reason")[1]
+    assert all(pressed.said("받았다고 함", part, "approved_at"))
+    assert pressed.answers["받았다고 함"]["approved"] == ["받았다고 함-0", "받았다고 함-1"]
 
 
 def test_다시_누르면_접수하지_않는다(twin) -> None:
@@ -429,13 +441,6 @@ def test_일부만_상태가_바뀌었을_때(twin) -> None:
         assert pressed.sent_of(house) == [f"0 {STEP[name]}", f"2 {STEP[name]}"]
         assert pressed.answers[house][0] == "FulfillmentError"
         assert pressed.said(house, *MARK[name]) == [STAMP, None, STAMP]
-
-
-def test_취소_승인_답이_모르는_번호를_거절해도_승인한_것은_적는다(twin) -> None:
-    pressed = _Pressed(twin, "approve_cancel", {"집": [_row(SENT, claim="CANCEL_REQUEST")] * 2},
-                       _naver({"집-1 approve": _refuse("모르는 번호")}, status="CANCEL_REQUEST"))
-    assert pressed.answers["집"][0] == "FulfillmentError" and "모르는 번호" in pressed.answers["집"][1]
-    assert pressed.said("집", "cancel", "approved_at")[0] == STAMP
 
 
 @pytest.mark.parametrize("reason", ["", None, "  ", LONG, "  앞뒤 빈칸  "])

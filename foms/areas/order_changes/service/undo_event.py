@@ -7,10 +7,11 @@ from typing import Any, Optional
 
 from sqlalchemy.orm.attributes import flag_modified
 
-from foms.areas.order_changes.queries.history import find_order, find_user
+from foms.areas.order_changes.queries.history import find_user
 from foms.areas.order_changes.queries.undo import find_event
 from foms.areas.order_changes.service.field_history import Answer
 from foms.areas.order_changes.service.undo_drawing import CompensationRejected, compensate_drawing_assignee
+from foms.core.order_doc import lock_order_row
 from models import OrderEvent, SecurityLog
 
 # 일의 종류마다 되돌리는 함수. 여기 없는 종류는 되돌릴 수 없다.
@@ -24,7 +25,7 @@ def undo_event(db: Any, order_id: int, event_id: int, user_id: Optional[int], re
     event, refusal = _find_undoable_event(db, order_id, event_id, user_id)
     if refusal:
         return refusal
-    order = find_order(db, order_id)
+    order = lock_order_row(db, order_id)
     if not order:
         return _refuse('주문을 찾을 수 없습니다.', 404)
 

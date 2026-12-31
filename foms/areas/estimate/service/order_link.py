@@ -74,6 +74,8 @@ def unmatch_order(estimate_id: Any, order_id: Any, freelancer: Freelancer | None
 
 def _forget_estimate(order: Order, estimate_id: Any) -> None:
     """주문 문서에 적어 둔 견적 번호를 지운다. `estimate_id` 를 주면 그 번호일 때만 지운다."""
+    # 주문을 읽은 뒤에 다른 사람이 저장했을 수 있다. 옛 문서로 덮어쓰지 않게 잠그고 다시 읽는다.
+    get_db().refresh(order, with_for_update=True)
     document = copy.deepcopy(order.structured_data or {})
     meta = document.get("meta")
     linked = meta.get("wdc_estimate_id") if isinstance(meta, dict) else None

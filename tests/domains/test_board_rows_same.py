@@ -111,7 +111,7 @@ def _doc(stage: str | None, number: int) -> dict[str, Any]:
         ][number % 4],
         "items": [
             [{"product_name": "가짜장", "price": "1,200,000"}, {"amount": 5}, "제품이 아닌 글"],
-            [{"price": "값 모름"}, {"price": 0, "amount": " 70 "}],
+            [{"price": "값 모름"}, {"price": 0, "amount": " 70 "}, {"price": "1,300,000원"}],
             [{"price": "1.5"}, {"price": " , "}, {"price": 300}],
             None,
         ][number % 4],

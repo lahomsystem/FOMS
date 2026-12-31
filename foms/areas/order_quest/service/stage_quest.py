@@ -17,12 +17,13 @@ from foms.areas.order_rules.service.quest_approve_cta import display_quest_title
 from foms.areas.order_rules.service.quest_policy import create_quest_from_template
 from foms.core.cache import DASHBOARD_FAMILY_ORDERS, invalidate_dashboard_families
 from foms.core.db import get_db
+from foms.core.order_doc import lock_order_row
 from models import Order, User
 
 
 def read_stage_quest(order_id: int, username: Optional[str]) -> Answer:
     """지금 단계의 할 일을 돌려준다. 저장된 것이 없으면 틀로 만들어 보여 주기만 하고 저장하지 않는다."""
-    order = _find_order(get_db(), order_id)
+    order = get_db().query(Order).filter(Order.id == order_id).first()
     if not order:
         return {'success': False, 'message': '주문을 찾을 수 없습니다.'}, 404
     sd = order.structured_data or {}
@@ -53,7 +54,7 @@ def create_stage_quest(
 ) -> Answer:
     """본문에 적힌 단계(없으면 지금 단계)의 할 일을 틀로 만들어 저장한다. 본문은 주문을 찾은 뒤에 읽는다."""
     db = get_db()
-    order = _find_order(db, order_id)
+    order = lock_order_row(db, order_id)
     if not order:
         return {'success': False, 'message': '주문을 찾을 수 없습니다.'}, 404
     payload = read_payload()
@@ -85,7 +86,7 @@ def create_stage_quest(
 def change_quest_status(order_id: int, read_payload: Callable[[], Any], user_id: Any) -> Answer:
     """지금 단계 할 일의 상태를 손으로 바꾼다. 단계는 옮기지 않는다. 본문은 주문을 찾은 뒤에 읽는다."""
     db = get_db()
-    order = _find_order(db, order_id)
+    order = lock_order_row(db, order_id)
     if not order:
         return {'success': False, 'message': '주문을 찾을 수 없습니다.'}, 404
     payload = read_payload()
@@ -116,10 +117,6 @@ def change_quest_status(order_id: int, read_payload: Callable[[], Any], user_id:
     audit_quest(order, "QUEST_STATUS_CHANGED", user_id, note=status, extra={"status": status, "reason": reason})
     _commit(db)
     return {'success': True, 'quest': changed}, 200
-
-
-def _find_order(db: Any, order_id: int) -> Optional[Order]:
-    return db.query(Order).filter(Order.id == order_id).first()
 
 
 def _find_quest(sd: dict[str, Any], stage_code: str) -> tuple[Optional[dict[str, Any]], int]:

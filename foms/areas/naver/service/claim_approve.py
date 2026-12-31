@@ -87,7 +87,7 @@ def approve_cancel(session: Session, client: Any, *, link_id: int,
     for pid, why in stale.items():
         write_cancel_axis_state(by_id[pid], {"approve_skipped_reason": why[:500]})
     by_id = drop_stale(session, by_id, stale, action="cancel-approve", stamp=stamp)
-    ok_ids, refused = send_each(by_id, client.approve_cancel_product_order, what="취소 승인", link_id=link_id)
+    ok_ids, refused = send_each(by_id, client.approve_cancel_product_order, what="취소 승인", link_id=link_id, known=by_id)
     failures = {**stale, **refused}
     cleared_link_ids = _record_cancel_approved(by_id, ok_ids, failures, actor_user_id=actor_user_id, stamp=stamp)
     session.flush()
