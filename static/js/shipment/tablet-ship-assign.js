@@ -102,29 +102,35 @@
     if (el) el.textContent = text || '';
   }
   function setBusy(on) { busy = on; if (pop) pop.classList.toggle('is-busy', on); }
-  // 저장 한 번(보낸 칸만 바뀐다) — 판 번호(settings_version)는 칸 · 품목 칸을 감싼 칸(data-version)에서 읽는다. 되면 같은 주문 칸 모두의
-  // 판 번호 · 품목 참조를 고치고(ship-item-workers.js synced) 응답 자료를, 안 되면 null 을 넘긴다.
+  // 저장을 줄 세우는 도우미(ship-save-line.js). 배포 전에 받아 둔 화면에는 없을 수 있으니, 없으면 바로 보낸다.
+  function saves() { return window.FomsShipSaves || { line: function (id, send) { return send(false); }, saved: function () {} }; }
+  function versionOf(btn) { var host = btn.closest('[data-version]'); return host && host.getAttribute('data-version'); }
+  // 저장 한 번(보낸 칸만 바뀐다) — 같은 주문의 앞 저장(상차 · 현장주소 덧글)이 끝난 뒤에(ship-save-line.js) 판 번호를 칸(data-version)에서 읽어
+  // 보낸다. 되면 같은 주문 칸 모두의 판 번호 · 품목 참조를 고치고(ship-item-workers.js synced) 응답 자료를, 안 되면 null 을 넘긴다.
   function post(btn, body) {
-    var host = btn.closest('[data-version]');
-    if (host && host.getAttribute('data-version')) body.settings_version = Number(host.getAttribute('data-version'));
-    if (btn.closest('[data-ship-main-row]')) body.main_row = true; setBusy(true); // 본 시공자 줄 — 본 시공자 칸만 고친다
-    setMsg('');
-    return fetch('/api/erp/shipment/update/' + encodeURIComponent(btn.closest('[data-order-id]').getAttribute('data-order-id')), {
-      method: 'POST',
-      credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'Idempotency-Key': newKey() },
-      body: JSON.stringify(body)
-    }).then(function (res) {
-      return res.json().catch(function () { return { success: false, message: '서버 응답 형식 오류' }; })
-        .then(function (data) { return { status: res.status, data: data || {} }; });
-    }).then(function (result) {
+    var id = btn.closest('[data-order-id]').getAttribute('data-order-id'), seen = versionOf(btn); // 고를 때의 번호
+    if (btn.closest('[data-ship-main-row]')) body.main_row = true; // 본 시공자 줄 — 본 시공자 칸만 고친다
+    setBusy(true); setMsg('');
+    return saves().line(id, function (early) { return send(id, btn, body, early ? seen : versionOf(btn)); }, true).catch(function (err) {
       setBusy(false);
-      var data = result.data;
+      console.error('[tablet-ship-assign] 시공자 저장 실패:', err);
+      setMsg('연결이 끊겼어요. 다시 연결되면 한 번 더 눌러 주세요.');
+      return null;
+    });
+  }
+  function send(id, btn, body, version) {
+    if (version) body.settings_version = Number(version);
+    return fetch('/api/erp/shipment/update/' + encodeURIComponent(id), {
+      method: 'POST', credentials: 'same-origin', body: JSON.stringify(body),
+      headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'Idempotency-Key': newKey() }
+    }).then(function (res) {
+      return res.json().catch(function () { return { success: false, message: '서버 응답 형식 오류' }; }).then(function (data) { return { status: res.status, data: data || {} }; });
+    }).then(function (result) {
+      setBusy(false); var data = result.data;
       if (result.status === 409) {
         setMsg('다른 사람이 먼저 고쳤어요. 다시 받을게요');
         changed = true;
-        var mine = pop;
-        window.setTimeout(function () { if (pop === mine) close(); }, 1200);
+        var mine = pop; window.setTimeout(function () { if (pop === mine) close(); }, 1200);
         return null;
       }
       if (result.status === 403 || !data.success) {
@@ -133,12 +139,8 @@
       }
       changed = true;
       if (I()) I().synced(btn, data.data || {});
+      saves().saved(id);
       return data.data || {};
-    }).catch(function (err) {
-      setBusy(false);
-      console.error('[tablet-ship-assign] 시공자 저장 실패:', err);
-      setMsg('연결이 끊겼어요. 다시 연결되면 한 번 더 눌러 주세요.');
-      return null;
     });
   }
   // 칸 하나 저장 — 그날 안 보이는 품목이 있는 주문(data-item-ref)은 그 품목만(item_workers, §2.3-6), 그 밖은 주문 시공자.
