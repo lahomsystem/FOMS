@@ -285,7 +285,7 @@ def test_assets_pins_and_js_rules() -> None:
     assert "'/static/js/shipment/ship-sep-items.js" not in entry and not (ROOT / "static/js/shipment/ship-sep-items.js").exists()
     assert "SHIP_JS_V = '20261228a'" in entry
     scripts = (ROOT / "templates/shipment/partials/dashboard_scripts.html").read_text(encoding="utf-8")
-    assert "shipment-entry.js') }}?v=20270101a" in scripts
+    assert "shipment-entry.js') }}?v=20270101b" in scripts
     main = (ROOT / "templates/shipment/partials/dashboard_main.html").read_text(encoding="utf-8")
     for css, pin in (("tablet-day-sheet.css", "20261211a"), ("pc-card-table.css", "20261211a"), ("separate-install.css", "20261225b")):
         assert f"{css}') }}}}?v={pin}" in main, css
