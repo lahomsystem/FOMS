@@ -10,9 +10,52 @@
   if (window.__FOMS_PACKING_BOUND) return;
   window.__FOMS_PACKING_BOUND = true;
 
+  // 쓰던 자리 지키기 — 줄을 새로 그리거나 누른 단추를 끄면 초점이 창 밖으로 빠져, 부트스트랩이 Esc 를 듣지 못하고 창이 닫히지 않는다.
+  // 공장마다 나눈 창(foms-packing-factory.js)도 함께 쓴다. held = 꺼지거나 사라져 잠시 창에 맡겨 둔 자리.
+  var held = null;
+
+  // 새로 그린 창에서 같은 일을 하는 자리. 누락 까닭은 다시 그리면 접히므로 펴는 단추로 간다.
+  function sameSpot(sheet, node) {
+    if (node.isConnected) return node;
+    var row = node.closest('.foms-packing-row');
+    if (row) {
+      var keyOf = function (li) { return li.dataset.key || li.dataset.pfKey; };
+      var again = Array.from(sheet.querySelectorAll('.foms-packing-row')).find(function (li) { return keyOf(li) === keyOf(row); });
+      return q(again, node.matches('.foms-packing-row__check') ? '.foms-packing-row__check' : '.foms-packing-row__issue-btn');
+    }
+    var load = node.getAttribute('data-pf-load');
+    if (load) return q(sheet, '[data-pf-load="' + load + '"]');
+    var name = node.getAttribute('name');
+    return q(sheet, '[data-pf-add] ' + (name ? '[name="' + name + '"]' : '[type="submit"]'));
+  }
+
+  // 창 안에 초점이 있을 때만 지킨다. 창을 닫았거나 다른 곳으로 옮겼으면 초점을 빼앗지 않는다.
+  function keepFocus(sheet, draw) {
+    var active = document.activeElement;
+    var inside = sheet.contains(active);
+    var node = active === sheet ? held : active;
+    draw();
+    if (!inside) return;
+    var spot = node && sameSpot(sheet, node);
+    var usable = spot && !spot.matches(':disabled') && !spot.closest('.d-none');
+    held = usable ? null : node;  // 쓸 수 없으면 창에 두고, 다시 쓸 수 있게 되면 돌아간다
+    (usable ? spot : sheet).focus({ preventScroll: true });
+  }
+
+  // 누른 단추를 끄기 바로 전에 부른다. 꺼진 단추에서는 초점이 빠진다.
+  function holdFocus(sheet, button) {
+    if (!sheet || !button || document.activeElement !== button) return;
+    held = button;
+    sheet.focus({ preventScroll: true });
+  }
+
+  window.FomsPackingFocus = { keep: keepFocus, hold: holdFocus, forget: function () { held = null; } };
+
   // canCheck: 창을 열 때마다 false("아직 모름")로 시작 — GET/POST 의 can_check(체크할 수 있는 공장들)가 빈 목록이 아니어야 켠다
   // (2026-11-25 보기만: 출고 · CS · 영업 · 매니저 등). 칸이 없는 응답은 지금처럼 쓰기. GET 이 실패하면 쓰기 칸 없이 오류 글만.
-  var state = { orderId: null, trigger: null, items: [], date: '', canCheck: false };
+  // turn: 다른 주문(또는 같은 주문의 다른 날)을 열 때마다 오른다. 누른 단추와 적던 칸을 되돌릴 때 본다. 달라졌으면 이제 다른 주문의 것이다.
+  // rowsOf: 지금 그려 둔 줄이 어느 주문의 것인지. 저장할 때 함께 보내 서버도 견준다(줄 열쇠는 주문이 달라도 같다).
+  var state = { orderId: null, trigger: null, items: [], date: '', canCheck: false, turn: 0, rowsOf: null, counts: null };
   var ISSUE_LABELS = { missing: '미입고', damaged: '파손', short: '수량 부족' };
   // P6: 상차 완료 → 출발 보고 2단 확인. 1탭 arm → DEPART_ARM_MS 내 재탭 확정(미확정 시 자동 해제).
   var DEPART_ARM_MS = 3200;
@@ -83,6 +126,11 @@
 
   function apiUrl(orderId) {
     return '/api/erp/shipment/packing/' + encodeURIComponent(orderId) + (state.date ? '?date=' + encodeURIComponent(state.date) : '');
+  }
+
+  // 답이 왔을 때 그 주문의 그 날 목록이 열려 있는지. 아니면 앞 주문의 답이라 버린다.
+  function isShowing(url) {
+    return !!state.orderId && apiUrl(state.orderId) === url;
   }
 
   function updateBadge(trigger, checked, total) {
@@ -169,15 +217,17 @@
   }
 
   async function submitDepart(btn) {
+    var el = sheetEl();
     resetDepartArm(btn);
+    holdFocus(el, btn);
     btn.disabled = true;
     setDepartLabel(btn, '보고 중...');
+    var turn = state.turn;
     var ok = await postPacking({ departed: true });
     // 성공 시 applyData→renderDepart 가 완료 상태로 전환. 실패 시 재시도 가능하게 복구.
-    if (!ok) {
-      btn.disabled = false;
-      setDepartLabel(btn, DEPART_LABEL);
-    }
+    // 그새 다른 주문을 열었으면 그 단추는 이제 새 주문의 것이다. 같은 주문이면 마지막으로 받은 개수를 보고 켠다.
+    if (ok || !el || turn !== state.turn) return;
+    keepFocus(el, function () { drawCounts(el); });
   }
 
   function rowMeta(item) {
@@ -270,6 +320,13 @@
     if (addForm) addForm.classList.toggle('d-none', !on);
   }
 
+  // 합계와 출발 보고 단추. 아직 받은 것이 없으면 0 으로 그린다.
+  function drawCounts(el) {
+    var c = state.counts || { checked: 0, total: 0 };
+    renderSummary(el, c.checked, c.total);
+    renderDepart(el, c.checked, c.total, c.departedAt, c.departedByName);
+  }
+
   function applyData(el, data) {
     setCanCheck(el, !Array.isArray(data.can_check) || data.can_check.length > 0);
     state.items = Array.isArray(data.items) ? data.items : [];
@@ -277,10 +334,12 @@
     var checked = typeof data.checked_count === 'number'
       ? data.checked_count
       : state.items.filter(function (it) { return it.checked; }).length;
-    renderRows(el, state.items);
-    renderSummary(el, checked, total);
-    updateBadge(state.trigger, checked, total);
-    renderDepart(el, checked, total, data.departed_at, data.departed_by_name);
+    state.counts = { checked: checked, total: total, departedAt: data.departed_at, departedByName: data.departed_by_name };
+    keepFocus(el, function () {
+      renderRows(el, state.items);
+      updateBadge(state.trigger, checked, total);
+      drawCounts(el);
+    });
   }
 
   async function request(orderId, options) {
@@ -302,15 +361,18 @@
   async function loadPacking(orderId) {
     var el = sheetEl();
     if (!el) return;
+    var url = apiUrl(orderId);
     setError(el, '');
     setLoading(el, true);
     try {
       var data = await request(orderId, { method: 'GET' });
-      if (orderId === state.orderId) applyData(el, data);  // 그새 다른 주문을 열었으면 앞 주문 값은 버린다
+      if (!isShowing(url)) return;  // 그새 다른 주문을 열었으면 앞 주문 값은 버린다
+      state.rowsOf = orderId;
+      applyData(el, data);
     } catch (error) {
-      if (orderId === state.orderId) setError(el, String((error && error.message) || error));
+      if (isShowing(url)) setError(el, String((error && error.message) || error));
     } finally {
-      if (orderId === state.orderId) setLoading(el, false);
+      if (isShowing(url)) setLoading(el, false);
     }
   }
 
@@ -318,27 +380,57 @@
     var el = sheetEl();
     if (!el || !state.orderId) return;
     var orderId = state.orderId;
+    var url = apiUrl(orderId);
     setError(el, '');
     try {
       var data = await request(orderId, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-        body: JSON.stringify(payload)
+        body: JSON.stringify(Object.assign({ order_id: state.rowsOf }, payload))
       });
-      if (orderId === state.orderId) applyData(el, data);
+      if (isShowing(url)) {
+        state.rowsOf = orderId;
+        applyData(el, data);
+      }
       return true;
     } catch (error) {
-      if (orderId === state.orderId) setError(el, String((error && error.message) || error));
+      if (isShowing(url)) setError(el, String((error && error.message) || error));
       return false;
     }
+  }
+
+  // 적던 항목과 '보내는 중' 표시는 앞 주문의 것이라 비운다.
+  function resetAddForm(el) {
+    var form = q(el, '[data-foms-packing-add]');
+    if (!form) return;
+    form.dataset.submitting = '';
+    var label = q(form, '[name="label"]');
+    var qty = q(form, '[name="qty"]');
+    var submitBtn = q(form, '[type="submit"]');
+    if (label) label.value = '';
+    if (qty) qty.value = '1';
+    if (submitBtn) submitBtn.disabled = false;
+  }
+
+  // 공장마다 나눈 창이 이 창을 이어 쓴다. 앞 주문의 답이 늦게 와도 그 창의 머리(출발 보고 때)에 적지 않게 한다.
+  function leaveList() {
+    state.orderId = null;
+    state.turn += 1;
   }
 
   function openSheet(trigger) {
     var orderId = trigger.dataset.orderId;
     if (!orderId) return;
-    state.orderId = orderId; state.date = trigger.dataset.date || '';
-    state.trigger = trigger;
+    var date = trigger.dataset.date || '';
     var el = sheetEl();
+    if (orderId !== state.orderId || date !== state.date) {
+      state.turn += 1;
+      resetAddForm(el);
+    }
+    state.orderId = orderId; state.date = date;
+    state.trigger = trigger;
+    state.items = []; state.rowsOf = null; state.counts = null;
+    held = null;
     if (el) {
       var sub = q(el, '[data-foms-packing-subtitle]');
       if (sub) sub.textContent = '주문 #' + orderId + ' · 제품별 패킹 항목을 체크하세요.';
@@ -346,8 +438,7 @@
       if (list) list.textContent = '';
       // 이전 주문의 합계 · 출발 보고 상태 · 쓰기 칸이 로드 전까지 잔상으로 남지 않게 초기화("아직 모름" — 쓰기 칸 없음).
       setCanCheck(el, false);
-      renderSummary(el, 0, 0);
-      renderDepart(el, 0, 0, null, null);
+      drawCounts(el);
       var instance = getSheetInstance(el);
       if (instance) instance.show();
     }
@@ -361,6 +452,7 @@
       openSheet(trigger);
       return;
     }
+    if (event.target.closest('[data-foms-pf-trigger]')) { leaveList(); return; }
     var departBtn = event.target.closest('[data-foms-packing-depart]');
     if (departBtn) {
       event.preventDefault();
@@ -397,11 +489,12 @@
     if (!check) return;
     var row = check.closest('.foms-packing-row');
     if (!row) return;
-    var orderId = state.orderId;
+    var turn = state.turn;
     row.classList.toggle('foms-packing-row--checked', check.checked);
     postPacking({ updates: [{ key: row.dataset.key, checked: check.checked }] }).then(function (ok) {
       // 저장하지 못하면 서버가 마지막으로 알려 준 줄로 되돌린다. 그새 다른 주문을 열었으면 그대로 둔다.
-      if (!ok && orderId === state.orderId) renderRows(sheetEl(), state.items);
+      var el = sheetEl();
+      if (!ok && el && turn === state.turn) keepFocus(el, function () { renderRows(el, state.items); });
     });
   });
 
@@ -422,15 +515,25 @@
     if (!qty || qty < 1) qty = 1;
     var submitBtn = form.querySelector('[type="submit"]');
     form.dataset.submitting = '1';
+    var el = sheetEl();
+    holdFocus(el, submitBtn);
     if (submitBtn) submitBtn.disabled = true;
+    var turn = state.turn;
     postPacking({ add: { label: label, qty: qty } }).then(function (ok) {
+      if (turn !== state.turn) return;  // 이 칸은 이제 다른 주문의 것이다
       form.dataset.submitting = '';
-      if (submitBtn) submitBtn.disabled = false;
+      if (el) keepFocus(el, function () { if (submitBtn) submitBtn.disabled = false; });
       if (ok && labelInput) {
         labelInput.value = '';
         if (qtyInput) qtyInput.value = '1';
         labelInput.focus();
       }
     });
+  });
+
+  // 누르고 있는 Enter 는 처음 한 번만 듣는다. 저장이 거절되면 초점이 누른 단추로 돌아와, 그대로 두면 저장을 거듭 보낸다.
+  document.addEventListener('keydown', function (event) {
+    if (event.key !== 'Enter' || !event.repeat || !event.target.closest) return;
+    if (event.target.closest('[data-foms-packing-sheet]')) event.preventDefault();
   });
 })();

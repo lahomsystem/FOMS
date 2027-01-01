@@ -18,6 +18,10 @@
 
   // 그리기(DOM)는 foms-packing-factory-view.js — 셸이 두 파일을 어떤 차례로 실어도 되게 쓸 때 찾는다.
   function V() { return window.FomsPackingFactoryView; }
+  // 쓰던 자리 지키기는 foms-packing.js 에 있다. 배포 전에 그 파일을 실은 탭에는 없으므로, 없으면 그리기만 한다.
+  function F() {
+    return window.FomsPackingFocus || { keep: function (_sheet, draw) { draw(); }, hold: function () {}, forget: function () {} };
+  }
   function sheet() { return document.querySelector('[data-foms-packing-sheet]'); }
   function q(root, sel) { return root ? root.querySelector(sel) : null; }
   function root(sh) {
@@ -42,19 +46,21 @@
     st.id = null; st.trigger = null; st.data = null;
   }
 
+  // 읽은 자료에는 어느 주문의 것인지(order_id)를 적어 둔다. 저장할 때 함께 보내 서버도 견준다('철물' 줄의 열쇠는 주문이 달라도 같다).
   async function call(method, body) {
+    var id = st.id;
     var write = method !== 'GET';
     var doFetch = (write && window.fomsWriteFetch) ? window.fomsWriteFetch : fetch;
     var opts = { method: method, credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } };
     if (write) {
       opts.headers['Content-Type'] = 'application/json';
-      opts.body = JSON.stringify(body || {});
+      opts.body = JSON.stringify(Object.assign({ order_id: st.data && st.data.order_id }, body));
     }
-    var res = await doFetch('/api/erp/shipment/packing/' + encodeURIComponent(st.id), opts)
+    var res = await doFetch('/api/erp/shipment/packing/' + encodeURIComponent(id), opts)
       .catch(function () { throw new Error('연결이 끊겼어요. 다시 연결되면 한 번 더 눌러 주세요.'); });
     var data = await res.json().catch(function () { return {}; });
     if (!res.ok || !data.success) throw new Error(data.error || data.message || '요청에 실패했습니다.');
-    return data.data || {};
+    return Object.assign({}, data.data, { order_id: id });
   }
 
   function showError(message) {
@@ -82,8 +88,11 @@
     showError('');
     var id = st.id;
     try {
-      st.data = await call('POST', body);
-      render();
+      var saved = await call('POST', body);
+      if (id !== st.id) return true;  // 그새 다른 주문을 열었으면 앞 주문의 줄을 그리지 않는다
+      st.data = saved;
+      var typing = body.add ? null : addDraft();  // 체크하는 사이 적던 '항목 추가' 글은 남긴다
+      render(function () { if (typing) addDraft(typing); });
       return true;
     } catch (err) {
       var message = String((err && err.message) || err);
@@ -93,9 +102,10 @@
         if (fresh && id === st.id && fresh.layout === 'factory') st.data = fresh;
       } catch (_) { /* 지금 자료로 그린다 */ }
       if (id !== st.id) return false;
-      render();
-      if (draft) addDraft(draft);
-      showError(message);
+      render(function () {
+        if (draft) addDraft(draft);
+        showError(message);
+      });
       return false;
     }
   }
@@ -121,12 +131,21 @@
       : d.checked_count + '/' + d.total));
   }
 
-  function render() {
+  // after = 그린 뒤 초점을 되돌리기 전에 할 일. 안내를 초점 뒤에 펴면 브라우저가 화면을 밀어 안내가 가려진다.
+  function render(after) {
     var sh = sheet();
     var r = root(sh);
+    if (!r || !V()) return;
+    F().keep(sh, function () {
+      draw(sh, r);
+      if (after) after();
+    });
+    badge();
+  }
+
+  function draw(sh, r) {
     var v = V();
     var d = st.data || {};
-    if (!r || !v) return;
     disarm();
     r.textContent = '';
     var status = q(sh, '[data-foms-packing-departed]');
@@ -144,7 +163,6 @@
     });
     if ((d.can_check || []).length) r.appendChild(v.addForm(d));
     r.appendChild(v.actions(d));
-    badge();
   }
 
   function disarm() {
@@ -160,6 +178,7 @@
     if (btn.disabled) return;
     if (btn.getAttribute('data-armed') === 'true') {
       disarm();
+      F().hold(sheet(), btn);
       btn.disabled = true;
       btn.textContent = '처리 중...';
       post({ loaded: Number(btn.getAttribute('data-pf-load')) });  // 실패면 post 가 다시 읽어 그리고 안내를 남긴다
@@ -177,6 +196,7 @@
     var sh = sheet();
     if (!sh || !trigger.getAttribute('data-order-id')) return;
     disarm();
+    F().forget();
     st.id = trigger.getAttribute('data-order-id');
     st.trigger = trigger;
     st.data = null;
@@ -261,6 +281,7 @@
     if (form.elements.factory) add.factory = Number(form.elements.factory.value);
     var btn = form.querySelector('[type="submit"]');
     form.dataset.submitting = '1';
+    F().hold(sheet(), btn);
     if (btn) btn.disabled = true;
     post({ add: add }).then(function () {
       form.dataset.submitting = '';

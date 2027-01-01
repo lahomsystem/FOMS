@@ -53,12 +53,21 @@ NOT_ALL_CHECKED_MESSAGE = "전 항목 체크 후 출발 보고"  # 지금 글 �
 NOT_DONE_MESSAGE = "{label} 제작 완료 뒤에 상차 완료할 수 있어요."  # 공장 꼴 상차 완료 문(사장님 2026-11-24)
 
 
+ROW_NOT_HERE = "PACKING_ROW_NOT_HERE"
+ROW_NOT_HERE_MESSAGE = "저장하지 못했어요. 화면을 다시 열어 주세요."  # 영어 표에 있는 두 문장
+
+
 class PackingRefusal(Exception):
     """패킹 쓰기를 거절하는 까닭(상태 · 코드 · 글) — API 가 되감은 뒤 응답으로 바꾼다."""
 
     def __init__(self, status: int, code: str, message: str, extra: Optional[dict[str, Any]] = None) -> None:
         super().__init__(message)
         self.status, self.code, self.message, self.extra = status, code, message, extra or {}
+
+
+def row_not_here() -> PackingRefusal:
+    """이 주문의 목록에 없는 줄 — 다른 주문의 줄이거나, 화면을 연 뒤 도면 · 제품이 바뀌어 사라진 줄."""
+    return PackingRefusal(409, ROW_NOT_HERE, ROW_NOT_HERE_MESSAGE)
 
 
 # --------------------------------------------------------------------------- #
@@ -303,7 +312,7 @@ def apply_factory_write(sd: dict[str, Any], *, updates: Any, add: Optional[dict[
 
     Args:
         sd: 잠근 주문 ``structured_data`` 의 사본.
-        updates: ``[{key, checked?, issue?}]``(모양은 API 가 봤다). 지금 목록에 없는 열쇠는 지금처럼 건너뛴다.
+        updates: ``[{key, checked?, issue?}]``(모양은 API 가 봤다). 지금 목록에 없는 열쇠가 하나라도 있으면 모두 거절한다.
         add: ``{label, qty, factory?}`` 또는 None(label 은 API 가 다듬었다).
         loaded: 상차 완료할 공장(1 · 2) 또는 None.
         departed: 옛 [상차 완료 → 출발 보고] 단추(남은 공장을 모두 상차 완료로 — 모든 줄 체크가 문).
@@ -315,7 +324,7 @@ def apply_factory_write(sd: dict[str, Any], *, updates: Any, add: Optional[dict[
         False = 이미 산 상차 완료 · 이미 한 출발 보고를 다시 보냈고 그 밖에 바꾼 것도 없음(부르는 쪽은 쓰지 않고 되감는다).
 
     Raises:
-        PackingRefusal: 남의 공장 줄(403) · 공장 값(400) · 그 공장 줄이 다 체크 안 됨(400) · 출발 보고 문(400).
+        PackingRefusal: 이 주문에 없는 줄(409) · 남의 공장 줄(403) · 공장 값(400) · 그 공장 줄이 다 체크 안 됨(400) · 출발 보고 문(400).
     """
     shipment = sd.get("shipment") if isinstance(sd.get("shipment"), dict) else {}
     sd["shipment"] = shipment
@@ -330,9 +339,11 @@ def apply_factory_write(sd: dict[str, Any], *, updates: Any, add: Optional[dict[
     revising = {} if packing.get("departed_at") else _revising_lines(sd)  # 출발 보고 뒤는 그대로(사장님 답 Q10)
     changed = bool(add)
     for upd in updates or []:
-        line = view.get(upd.get("key")) if isinstance(upd, dict) else None
-        if line is None:
+        if not isinstance(upd, dict):
             continue
+        line = view.get(upd.get("key"))
+        if line is None:
+            raise row_not_here()
         _require(line["factory"], mine)
         if "checked" in upd and line["key"] in revising:  # 고치는 도면 줄은 체크 · 체크 풀기 모두 막는다(C5)
             raise PackingRefusal(409, DRAWING_REVISING, REVISING_MESSAGE, {"numbers": [revising[line["key"]]]})
