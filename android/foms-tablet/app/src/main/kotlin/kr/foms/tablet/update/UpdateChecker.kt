@@ -18,7 +18,12 @@ object UpdateChecker {
     private const val MAX_APK_BYTES = 200L * 1024 * 1024
 
     /** `<origin>/static/app/tablet-version.json?t=<지금>` 을 읽어 더 높은 버전이면 돌려준다. */
-    fun fetch(origin: String, installedCode: Long): UpdateManifest? =
+    fun fetch(origin: String, installedCode: Long): UpdateManifest? = look(origin, installedCode).found
+
+    /** [reached] 가 거짓이면 서버에 닿지 못한 것이라 새 버전이 있는지 모른다. */
+    class Look(val reached: Boolean, val found: UpdateManifest?)
+
+    fun look(origin: String, installedCode: Long): Look =
         try {
             val conn = URL("$origin$VERSION_PATH?t=${System.currentTimeMillis()}").openConnection() as HttpURLConnection
             try {
@@ -29,19 +34,19 @@ object UpdateChecker {
                 conn.setRequestProperty("Cache-Control", "no-cache")
                 conn.setRequestProperty("Accept", "application/json")
                 if (conn.responseCode != HttpURLConnection.HTTP_OK) {
-                    null
+                    Look(false, null)
                 } else {
                     val body = conn.inputStream.use { input ->
                         val buf = input.readNBytesCompat(8 * 1024)
                         String(buf, Charsets.UTF_8)
                     }
-                    UpdateManifest.parseIfNewer(body, installedCode)
+                    Look(true, UpdateManifest.parseIfNewer(body, installedCode))
                 }
             } finally {
                 conn.disconnect()
             }
         } catch (e: Exception) {
-            null
+            Look(false, null)
         }
 
     sealed class DownloadResult {
