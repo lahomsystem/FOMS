@@ -361,7 +361,7 @@ def api_construction_complete(order_id):
     """
     db = get_db()
     try:
-        order = db.get(Order, order_id)
+        order = lock_order_row(db, order_id)  # 잠그고 읽는다 — [취소]에 쓸 앞 값에서 그사이 남이 고친 시공일이 빠지지 않는다
         if not order or getattr(order, "status", None) == "DELETED" or getattr(order, "deleted_at", None) is not None:
             return jsonify({"success": False, "message": "Order not found"}), 404
 
@@ -719,7 +719,7 @@ def api_construction_fail(order_id):
     """
     db = get_db()
     try:
-        order = db.get(Order, order_id)
+        order = lock_order_row(db, order_id)  # 잠그고 읽는다 — [취소]에 쓸 앞 값에서 그사이 남이 고친 시공일이 빠지지 않는다
         if (
             not order
             or getattr(order, "status", None) == "DELETED"
