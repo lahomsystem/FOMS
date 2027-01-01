@@ -20,6 +20,7 @@
   "foms/services/files/list_thumb_schedule.py": ["98e04ea969683f16", "", "*"],
   "foms/services/files/part_thumb.py": ["592265f974b80e98", "", "*"],
   "foms/services/files/part_thumb_schedule.py": ["1dcb19be520d61e4", "", "*"],
+  "foms/services/files/part_view.py": ["cc0655e2812c080d", "1abad5223fb54b71"],
   "foms/services/files/purge_policy.py": ["09af074f01cd212b", "", "*"],
   "foms/services/files/upload_authz.py": ["ec6f7a97d2563504", "", "*"],
   "foms/services/files/upload_policy.py": ["191a37ec30f6d9cd", "", "*"],
