@@ -9,8 +9,7 @@ import os
 from datetime import datetime
 from typing import Any
 
-from tools.qa.fixtures import people
-from tools.qa.leaving import WHOLE_RECORDS_ENV
+from tools.qa.fixtures import WHOLE_RECORDS_ENV, people
 
 INSTALLER = people.LOGINS["installer"]["name"]
 ENGINEER, SALES = people.LOGINS["as_installer"]["name"], people.LOGINS["sales"]["name"]

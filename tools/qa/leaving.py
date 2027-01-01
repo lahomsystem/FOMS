@@ -18,8 +18,6 @@ from foms.services.common.erp_navigation_contract import ERP_FRAGMENT_READY_PATH
 
 #: 주소 목록에서 셸로 가라는 말. 뒤에 주소를 붙인다.
 GO = "가기:"
-#: 켜면 준비물이 일부러 깨뜨린 기록을 온전하게 심는다. 그 기록 하나로 다른 탭이 오류 화면이 되면 모양을 볼 수 없다.
-WHOLE_RECORDS_ENV = "FOMS_FIXTURE_WHOLE_RECORDS"
 #: 셸이 화면을 갈아 끼우거나 새 문서가 다 뜨기를 기다리는 시간.
 ARRIVE_LIMIT_MS = 90_000
 

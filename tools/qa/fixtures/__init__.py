@@ -41,6 +41,10 @@ LOGIN_PASSWORD = "qa-pass-1"
 _READY = "SERVING "
 ROLE_PASSWORD_ENV = "FOMS_FIXTURE_ROLE_PASSWORD"
 LOGIN_LABELS = ("admin", "installer", "shipper")
+#: 켜면 준비물이 일부러 깨뜨린 기록을 온전하게 심는다. 그 기록 하나로 다른 탭이 오류 화면이 되면 모양을 볼 수 없다.
+WHOLE_RECORDS_ENV = "FOMS_FIXTURE_WHOLE_RECORDS"
+#: 앱 코드의 첫 이름들. `--tree` 의 나무를 정하기 전에 읽히면 그 나무가 아니라 이 저장소의 코드가 돈다.
+APP_NAMES = ("app", "db", "foms", "models")
 
 
 def install_egress_guard(log_path: str) -> None:
@@ -82,6 +86,12 @@ def there(name: str) -> bool:
         return False
 
 
+def read_elsewhere(tree: str) -> list[str]:
+    """`tree` 가 아닌 곳에서 이미 읽힌 앱 코드의 이름들."""
+    root = Path(tree).resolve()
+    return [name for name in APP_NAMES if name in sys.modules and root not in Path(sys.modules[name].__file__).resolve().parents]
+
+
 def serve(seed: Callable[[Any], None], argv: Optional[list[str]] = None,
           logins: Optional[dict[str, dict]] = None) -> None:
     """앱을 띄우고 `seed` 로 자료를 심은 뒤 서버를 돌린다(끝나지 않는다).
@@ -99,6 +109,9 @@ def serve(seed: Callable[[Any], None], argv: Optional[list[str]] = None,
     ap.add_argument("--egress-log", required=True)
     ap.add_argument("--database-url", default="")
     a = ap.parse_args(argv)
+    early = read_elsewhere(a.tree)
+    if early:
+        raise SystemExit(f"앱 코드({', '.join(early)})가 다른 곳에서 먼저 읽혔습니다. 이대로 띄우면 {a.tree} 의 코드가 돌지 않습니다")
 
     t0 = time.perf_counter()
     if a.database_url and not is_local(urllib.parse.urlsplit(a.database_url).hostname or "?"):

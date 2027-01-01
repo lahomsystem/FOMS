@@ -45,7 +45,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from tools.qa.area_profiles import DAY, SIZES, AreaProfile, profile_of  # noqa: E402
 from tools.qa.before_after import read_list  # noqa: E402
-from tools.qa.leaving import WHOLE_RECORDS_ENV, leaving_scenes, through_scenes  # noqa: E402
+from tools.qa.fixtures import WHOLE_RECORDS_ENV  # noqa: E402
+from tools.qa.leaving import leaving_scenes, through_scenes  # noqa: E402
 from tools.qa.remote_run.run import Job, Result, default_out, run_remote, snapshot  # noqa: E402
 from tools.qa.states import STATES  # noqa: E402
 
