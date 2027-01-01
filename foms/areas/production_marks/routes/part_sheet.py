@@ -27,6 +27,7 @@ from foms.areas.production_marks.routes.answers import fail, ok, refuse_reader
 from foms.areas.production_marks.schemas.part_sheet import PC_MACROS
 from foms.core.db import get_db
 from foms.core.clock import get_today_kst
+from foms.services.error_logging import log_handled_exception
 from foms.services.order_hold.access import stops_work
 from foms.services.order_hold.work import mark_drawings, work_hold
 from foms.services.orders.drawing_fix import confirm_extras
@@ -85,6 +86,7 @@ def api_part_sheet():
         mat = material_cell(db, order, user)
     except SQLAlchemyError:
         db.rollback()
+        log_handled_exception("파트 도면 목록")
         return fail(500, "READ_FAILED", "도면 목록을 받아 오지 못했어요. 잠시 뒤 다시 해 주세요.")
     sd = order.structured_data if isinstance(order.structured_data, dict) else {}
     can_write = can_override_marks(user)

@@ -10,6 +10,7 @@ from foms.areas.partner_bills.service.statements import StatementError
 from foms.areas.partner_portal.routes.gate import fail
 from foms.core.db import get_db
 from foms.services.auth.partner_scope import partner_required
+from foms.services.error_logging import log_handled_exception
 from models import SecurityLog
 
 _FAILED = "보내지 못했습니다. 잠시 뒤 다시 시도해 주세요."
@@ -19,6 +20,7 @@ def _refused(exc: StatementError | SQLAlchemyError):
     """확인 · 문의가 막혔을 때의 답."""
     if isinstance(exc, StatementError):
         return fail(str(exc), exc.status)
+    log_handled_exception("협력사 명세서 확인 · 문의")
     return fail(_FAILED, 500)
 
 

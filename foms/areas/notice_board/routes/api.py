@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import logging
 
 from flask import request
 from sqlalchemy.exc import SQLAlchemyError
@@ -28,8 +27,7 @@ from foms.areas.notice_board.service.notices import (
     visible_notices,
 )
 from foms.core.db import get_db
-
-logger = logging.getLogger("foms.api.notices")
+from foms.services.error_logging import log_handled_exception
 
 
 # --------------------------------------------------------------------------
@@ -81,7 +79,7 @@ def ack_notice(notice_id: int):
         db.commit()
     except SQLAlchemyError:
         db.rollback()
-        logger.warning("[NOTICE] 공지 확인 저장 실패 id=%s", notice_id, exc_info=True)
+        log_handled_exception("공지 확인")
         return _fail(500, _SAVE_FAILED)
     return _ok(notice_summary(db, user))
 
@@ -99,7 +97,7 @@ def read_notice(notice_id: int):
         db.commit()
     except SQLAlchemyError:
         db.rollback()
-        logger.warning("[NOTICE] 공지 읽음 저장 실패 id=%s", notice_id, exc_info=True)
+        log_handled_exception("공지 읽음")
         return _fail(500, _SAVE_FAILED)
     return _ok({"id": int(notice_id), "read": True, "unread": unread_count(db, user)})
 

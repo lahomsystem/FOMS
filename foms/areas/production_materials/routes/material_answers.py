@@ -12,6 +12,7 @@ from foms.areas.production_base.service.materials import MaterialRefusal
 from foms.areas.production_base.service.write_access import can_write_production
 from foms.areas.production_materials.schemas.materials import SAVE_FAILED
 from foms.core.db import get_db
+from foms.services.error_logging import log_handled_exception
 
 
 def ok_answer(data: Any):
@@ -54,5 +55,6 @@ def write_answer(handler: Callable[[Any, Any], Any]):
         return fail_answer(MaterialRefusal("NAME_DUPLICATE"))
     except SQLAlchemyError:
         db.rollback()
+        log_handled_exception("자재 저장")
         return fail_answer_plain(500, "SAVE_FAILED", SAVE_FAILED)
     return ok_answer(data)

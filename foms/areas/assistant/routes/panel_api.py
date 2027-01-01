@@ -85,7 +85,7 @@ def cs_agent_switch_loop() -> tuple[Any, int]:
         changed = change_loop(session, on=on, actor_user_id=actor_id, now=now_kst())
     except _SAVE_ERRORS:
         session.rollback()
-        logger.warning("[CS 관리] 비상 정지 값을 쓰지 못했다 user=%s on=%s", actor_id, on)
+        logger.error("[CS 관리] 비상 정지 값을 쓰지 못했다 user=%s on=%s", actor_id, on)
         return _fail(500, "저장하지 못했습니다. 잠시 뒤 다시 눌러 주세요.")
     return _ok({"changed": changed, "state": _state(session)})
 
@@ -103,7 +103,7 @@ def cs_agent_switch_draft() -> tuple[Any, int]:
         changed = change_draft_mode(session, mode=mode, actor_user_id=actor_id, now=now_kst())
     except _SAVE_ERRORS:
         session.rollback()
-        logger.warning("[CS 관리] 초안 스위치 값을 쓰지 못했다 user=%s mode=%s", actor_id, mode)
+        logger.error("[CS 관리] 초안 스위치 값을 쓰지 못했다 user=%s mode=%s", actor_id, mode)
         return _fail(500, "저장하지 못했습니다. 잠시 뒤 다시 눌러 주세요.")
     return _ok({"changed": changed, "state": _state(session)})
 
@@ -137,7 +137,7 @@ def cs_agent_save_settings() -> tuple[Any, int]:
         return _fail(400, "바뀐 칸이 없습니다.", {"fields": []})
     except SQLAlchemyError:
         session.rollback()
-        logger.warning("[CS 관리] 설정을 쓰지 못했다 user=%s expected_version=%s", actor_id, expected)
+        logger.error("[CS 관리] 설정을 쓰지 못했다 user=%s expected_version=%s", actor_id, expected)
         return _fail(500, "저장하지 못했습니다. 잠시 뒤 다시 눌러 주세요.")
     return _ok({"version": result.version, "changed": list(result.changed), "state": _state(session)})
 
@@ -150,7 +150,7 @@ def cs_agent_calculator_check() -> tuple[Any, int]:
     try:
         catalog = read_catalog()
     except (SQLAlchemyError, OSError):
-        logger.warning("[CS 관리] 계산기 설정을 읽지 못해 확인을 적지 않았다 user=%s", actor_id)
+        logger.error("[CS 관리] 계산기 설정을 읽지 못해 확인을 적지 않았다 user=%s", actor_id)
         return _fail(503, "계산기 설정을 읽지 못했습니다. 잠시 뒤 다시 눌러 주세요.")
     session = get_db()
     try:
@@ -161,7 +161,7 @@ def cs_agent_calculator_check() -> tuple[Any, int]:
         return _fail(400, "계산기 제품 설정이 아직 저장된 적이 없습니다. 계산기 제품 설정에서 먼저 저장해 주세요.")
     except _SAVE_ERRORS:
         session.rollback()
-        logger.warning("[CS 관리] 계산기 값 확인을 쓰지 못했다 user=%s", actor_id)
+        logger.error("[CS 관리] 계산기 값 확인을 쓰지 못했다 user=%s", actor_id)
         return _fail(500, "저장하지 못했습니다. 잠시 뒤 다시 눌러 주세요.")
     return _ok({"changed": True, "state": _state(session)})
 
@@ -177,14 +177,14 @@ def cs_agent_missing_products() -> tuple[Any, int]:
     try:
         catalog = read_catalog()
     except (SQLAlchemyError, OSError):
-        logger.warning("[CS 관리] 계산기 설정을 읽지 못해 없는 가구 목록을 내지 못했다")
+        logger.error("[CS 관리] 계산기 설정을 읽지 못해 없는 가구 목록을 내지 못했다")
         return _fail(503, "계산기 설정을 읽지 못했습니다. 잠시 뒤 다시 열어 주세요.")
     session = get_db()
     try:
         items = missing_products(session, now_utc=now_utc_naive(), products=catalog.products)
     except SQLAlchemyError:
         session.rollback()
-        logger.warning("[CS 관리] 없는 가구 목록을 읽지 못했다")
+        logger.error("[CS 관리] 없는 가구 목록을 읽지 못했다")
         return _fail(500, "목록을 읽지 못했습니다. 잠시 뒤 다시 열어 주세요.")
     session.rollback()  # 읽기만 — 트랜잭션을 닫는다
     return _ok({"days": DAYS, "items": items})

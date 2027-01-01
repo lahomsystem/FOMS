@@ -45,7 +45,7 @@ def _run(work: Any) -> tuple[Any, int]:
         return reply(work(session))
     except SQLAlchemyError:
         session.rollback()
-        logger.warning("[CS 보내기 API] DB 오류 endpoint=%s", request.endpoint)
+        logger.error("[CS 보내기 API] DB 오류 endpoint=%s", request.endpoint)
         return fail(500, "저장하지 못했습니다. 잠시 뒤 다시 눌러 주세요.")
 
 

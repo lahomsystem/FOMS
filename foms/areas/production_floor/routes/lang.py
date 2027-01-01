@@ -11,6 +11,7 @@ from foms.areas.production_base.service import lang as prod_lang
 from foms.areas.production_base.service.home_access import can_view_production_home
 from foms.core.db import get_db
 from foms.services.audit_writer import normalize_security_detail
+from foms.services.error_logging import log_handled_exception
 from models import SecurityLog
 
 #: 보안 기록 낱말(관리자 화면 감사 글과 같은 말 — 저장되는 글이라 한글).
@@ -59,6 +60,7 @@ def api_production_lang():
         db.commit()
     except SQLAlchemyError:
         db.rollback()
+        log_handled_exception("생산 화면 언어")
         return _fail(500, "SAVE_FAILED", prod_lang.t("언어를 저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.", now))
     return _ok(lang)
 

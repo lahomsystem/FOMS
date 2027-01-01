@@ -27,6 +27,7 @@ from foms.platform.db_lock_timeout import (
     lock_wait_timeout_payload,
 )
 from foms.services.datetime_kst import now_utc_naive
+from foms.services.error_logging import log_handled_exception
 from models import OrderEvent
 
 
@@ -98,8 +99,8 @@ def api_erp_get_draft():
     try:
         body, status = draft_offer(db)
         return jsonify(body), status
-    except Exception as e:  # noqa: BLE001 — 복원 안내가 실패해도 화면은 JSON 답을 받는다
-        logger.warning("[ERP_ORDER] draft get error: %s", e, exc_info=True)
+    except Exception:  # noqa: BLE001 — 복원 안내가 실패해도 화면은 JSON 답을 받는다
+        log_handled_exception("임시 저장한 주문 확인")
         return jsonify({'success': False, 'message': '임시 저장한 주문을 확인하지 못했습니다. 잠시 뒤 다시 해 주세요.'}), 500
 
 
@@ -139,10 +140,10 @@ def api_erp_discard_draft():
             db.commit()
         forget_draft(order_id)
         return jsonify({'success': True})
-    except Exception as e:  # noqa: BLE001 — 어떤 실패든 되돌리고 화면에 JSON 으로 답한다
+    except Exception:  # noqa: BLE001 — 어떤 실패든 되돌리고 화면에 JSON 으로 답한다
         try:
             db.rollback()
         except Exception as rb_err:  # noqa: BLE001 — 되돌리기가 실패해도 처음 실패를 답한다
             logger.warning("draft discard: rollback failed: %s", rb_err, exc_info=True)
-        logger.warning("[ERP_ORDER] draft discard error: %s", e, exc_info=True)
+        log_handled_exception("임시 저장한 주문 버리기")
         return jsonify({'success': False, 'message': '임시 저장한 주문을 버리지 못했습니다. 잠시 뒤 다시 해 주세요.'}), 500

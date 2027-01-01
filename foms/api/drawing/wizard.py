@@ -90,6 +90,7 @@ from foms.services.drawing_wizard_presets import (
 from foms.services import drawing_wizard_part_memory as part_memory
 from foms.services.orders.order_mutation_policy import POLICY_REGISTRY, evaluate_policy
 from foms.services.erp_product_items import build_product_items_for_order
+from foms.services.error_logging import log_handled_exception
 from foms.services.erp_display import _erp_coerce_item_price_krw
 
 logger = logging.getLogger(__name__)
@@ -1870,6 +1871,7 @@ def api_get_drawing_wizard_version_content(order_id):
     try:
         sheet = json.loads(raw.decode('utf-8'))
     except (ValueError, TypeError, UnicodeDecodeError):
+        log_handled_exception("도면 지난 판 읽기")
         return jsonify({'success': False, 'message': '버전 파일을 해석할 수 없습니다.'}), 500
     return jsonify({'success': True, 'data': {'sheet': sheet}})
 

@@ -26,6 +26,7 @@ from foms.areas.production_marks.service.drawing_note_write import (
 )
 from foms.core.db import get_db
 from foms.core.cache import ATTACHMENT_DASHBOARD_FAMILIES, invalidate_dashboard_families
+from foms.services.error_logging import log_handled_exception
 
 #: ``payload`` 글자 수의 상한. 넘으면 413 으로 거절한다. 기록 원본의 크기(8MB)는 저장할 때 따로 잰다.
 #: 폼 칸으로 보낸 글이 1 MiB 를 넘으면 여기 오기 전에 ``foms/platform/request_limits.py`` 가 먼저 막는다.
@@ -124,6 +125,7 @@ def _write(make_job: Callable[[], NoteJob], handler: Callable[[Any, Any, NoteJob
     except SQLAlchemyError:
         db.rollback()
         discard_uploads(job)
+        log_handled_exception("도면 펜 기록 저장")
         return _refused(NoteRefusal("SAVE_FAILED"))
     except Exception:  # 뜻밖의 오류여도 올린 그림은 지우고 오류는 그대로 올린다
         db.rollback()
@@ -148,6 +150,7 @@ def api_drawing_note_get():
         return _refused(refusal)
     except SQLAlchemyError:
         db.rollback()
+        log_handled_exception("도면 펜 기록 읽기")
         return fail(500, "READ_FAILED", _READ_FAILED)
     db.rollback()  # 읽기만 했다
     return ok(data)

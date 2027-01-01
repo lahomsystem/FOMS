@@ -34,6 +34,7 @@ from foms.areas.drawing_wizard.service.pending_versions import (
 from foms.core.auth import get_user_by_id, login_required
 from foms.core.db import get_db
 from foms.core.files import get_storage
+from foms.services.error_logging import log_handled_exception
 
 logger = logging.getLogger(__name__)
 
@@ -226,5 +227,6 @@ def api_get_drawing_wizard_version_content(order_id):
     try:
         sheet = json.loads(raw.decode('utf-8'))
     except (ValueError, TypeError, UnicodeDecodeError):
+        log_handled_exception("도면 지난 판 읽기")
         return jsonify({'success': False, 'message': '버전 파일을 해석할 수 없습니다.'}), 500
     return jsonify({'success': True, 'data': {'sheet': sheet}})

@@ -21,6 +21,7 @@ from foms.areas.production_materials.queries.materials_write import order_sheets
 from foms.areas.production_materials.service.materials_stats import parse_query, stats
 from foms.areas.production_materials.service.materials_write import save_sheet
 from foms.core.db import get_db
+from foms.services.error_logging import log_handled_exception
 
 _READ_FAILED = "불러오지 못했어요. 잠시 뒤 다시 열어 주세요."
 
@@ -47,6 +48,7 @@ def _read(handler: Callable[[Any, Any], Any]):
         return fail_answer(refusal)
     except SQLAlchemyError:
         db.rollback()
+        log_handled_exception("자재 읽기")
         return fail_answer_plain(500, "READ_FAILED", _READ_FAILED)
     db.rollback()
     return ok_answer(data)

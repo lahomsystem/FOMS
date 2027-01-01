@@ -116,7 +116,7 @@ def ai_staff_levels() -> tuple[Any, int]:
         return _reply(400, {"code": exc.code, "fields": list(exc.fields)}, exc.message)
     except _SAVE_ERRORS:
         db.rollback()
-        logger.warning("[AI-STAFF] 수준 저장 DB 오류")
+        logger.error("[AI-STAFF] 수준 저장 DB 오류")
         return _reply(500, None, _SAVE_FAILED)
     return _reply(200, data, None)
 
@@ -152,7 +152,7 @@ def ai_staff_evals_run() -> tuple[Any, int]:
         return _eval_refused(exc)
     except _SAVE_ERRORS:
         db.rollback()
-        logger.warning("[AI-STAFF] 시험 돌리기 DB 오류")
+        logger.error("[AI-STAFF] 시험 돌리기 DB 오류")
         return _reply(500, None, _SAVE_FAILED)
     if enqueue_run(run["id"]):
         return _reply(202, {"run": run["id"]}, None)
@@ -186,7 +186,7 @@ def ai_staff_evals_settings() -> tuple[Any, int]:
         return _eval_refused(exc)
     except _SAVE_ERRORS:
         db.rollback()
-        logger.warning("[AI-STAFF] 시험 설정 저장 DB 오류")
+        logger.error("[AI-STAFF] 시험 설정 저장 DB 오류")
         return _reply(500, None, _SAVE_FAILED)
     return _reply(200, data, None)
 
@@ -206,7 +206,7 @@ def ai_staff_evals_fix_set() -> tuple[Any, int]:
         return _eval_refused(exc)
     except _SAVE_ERRORS:
         db.rollback()
-        logger.warning("[AI-STAFF] 시험 문제 고정 DB 오류")
+        logger.error("[AI-STAFF] 시험 문제 고정 DB 오류")
         return _reply(500, None, _SAVE_FAILED)
     return _reply(200, data, None)
 
@@ -241,7 +241,7 @@ def ai_staff_evals_mark_save() -> tuple[Any, int]:
         return _eval_refused(exc)
     except _SAVE_ERRORS:
         db.rollback()
-        logger.warning("[AI-STAFF] 시험 채점 저장 DB 오류")
+        logger.error("[AI-STAFF] 시험 채점 저장 DB 오류")
         return _reply(500, None, _SAVE_FAILED)
     return _reply(200, data, None)
 
@@ -276,7 +276,7 @@ def ai_staff_evals_grow_save() -> tuple[Any, int]:
         return _eval_refused(exc)
     except _SAVE_ERRORS:
         db.rollback()
-        logger.warning("[AI-STAFF] 시험 문제 후보 저장 DB 오류")
+        logger.error("[AI-STAFF] 시험 문제 후보 저장 DB 오류")
         return _reply(500, None, _SAVE_FAILED)
     return _reply(200, data, None)
 

@@ -26,6 +26,7 @@ from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
 from foms.services.drawing_fix_progress import drawings_progress, order_made_warning, worked_warnings
 from foms.services.erp_display import _ensure_dict
 from foms.services.erp_policy import is_drawing_workbench_participant
+from foms.services.error_logging import log_handled_exception
 from foms.services.orders.confirm_drawing_gate import effective_drawing_status
 from foms.services.orders.drawing_fix_transfer import STAGE_CONSTRUCTION, STAGE_PRODUCTION, load_marks, manual_picks
 from foms.services.orders.drawing_transfer import (
@@ -123,6 +124,7 @@ def api_drawing_fix_progress(order_id: int):
             data["plan"] = _plan(order, sd, marks, hotfix)
     except SQLAlchemyError:
         db.rollback()
+        log_handled_exception("도면 수정 진행")
         return _fail(500, "READ_FAILED", "진행을 받아 오지 못했어요. 잠시 뒤 다시 해 주세요.")
     response = jsonify({"success": True, "data": data, "error": None})
     response.headers["Cache-Control"] = "private, no-store"

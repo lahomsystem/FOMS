@@ -23,6 +23,7 @@ from foms.areas.production_base.service.part_mark_rules import mark_payload
 from foms.areas.production_marks.queries.part_marks_read import fetch_finish, fetch_sync
 from foms.areas.production_marks.routes.answers import fail, ok, refuse_reader
 from foms.core.db import get_db
+from foms.services.error_logging import log_handled_exception
 from models import ProductionPartMark
 
 #: 한 번에 받는 주문 수 상한(화면은 넘으면 나눠 부른다).
@@ -107,6 +108,7 @@ def api_part_marks_since():
         finish = fetch_finish(db, user, {int(r.order_id) for r in rows} | set(loaded or {}), blocks, loaded or {})
     except SQLAlchemyError:
         db.rollback()
+        log_handled_exception("파트 표시 받기")
         return fail(500, "READ_FAILED", "표시를 받아 오지 못했어요. 잠시 뒤 [다시 받기]를 눌러 주세요.")
     mine = own_parts(user)
     return ok({"marks": [attach_crew(sync_mark_body(r, user.id, mine), user) for r in rows],

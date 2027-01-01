@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import logging
 from typing import Any, Optional
 
 from flask import g, jsonify
@@ -12,11 +11,10 @@ from foms.core.auth import log_access
 from foms.core.db import get_db
 from foms.services.auth.partner_scope import is_partner_order
 from foms.services.erp_permissions import _is_admin_user
+from foms.services.error_logging import log_handled_exception
 from foms.services.orders import regional_auto_share as ras, share_bundle_send as bundle_send
 from foms.services.orders.revision import lock_order_row
 from models import Order
-
-logger = logging.getLogger(__name__)
 
 
 def _reply(data: Any, error: Optional[str], status: int = 200) -> tuple[Any, int]:
@@ -75,7 +73,7 @@ def regional_share_send(order_id: int) -> tuple[Any, int]:
         result = bundle_send.send_bundle_alimtalk(int(order.id), actor_user_id=actor_id, trigger="admin_ask", session=db)
     except SQLAlchemyError:
         db.rollback()
-        logger.warning("[지방 자동 보내기] 관리자 보내기 DB 오류 order=%s", order_id)
+        log_handled_exception("지방 주문 자동 보내기")
         if started:
             bundle_send.record_failure_after_rollback(db, int(order_id), trigger="admin_ask", error="send_exception")
         return _reply(None, "저장하지 못했습니다. 잠시 뒤 다시 눌러 주세요.", 500)
@@ -109,7 +107,7 @@ def regional_share_dismiss(order_id: int) -> tuple[Any, int]:
         )
     except SQLAlchemyError:
         get_db().rollback()
-        logger.warning("[지방 자동 보내기] 물음 닫기 DB 오류 order=%s", order_id)
+        log_handled_exception("지방 주문 물음 닫기")
         return _reply(None, "저장하지 못했습니다. 잠시 뒤 다시 눌러 주세요.", 500)
     return _reply({"closed": closed}, None)
 

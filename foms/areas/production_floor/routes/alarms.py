@@ -13,6 +13,7 @@ from foms.areas.production_base.service.part_access import VIEW_ADMIN, part_view
 from foms.areas.production_floor.queries.alarms import pending_for
 from foms.core.clock import now_utc_naive
 from foms.core.db import get_db
+from foms.services.error_logging import log_handled_exception
 
 
 def api_production_alarms_pending():
@@ -30,6 +31,7 @@ def api_production_alarms_pending():
         return _answer(pending_for(db, int(user.id), now_utc_naive()))
     except SQLAlchemyError:
         db.rollback()
+        log_handled_exception("현장 알람 목록")
         return jsonify({"success": False, "data": {"code": "READ_FAILED"}, "error": "알람을 받아 오지 못했어요. 잠시 뒤 다시 열어 주세요."}), 500
 
 

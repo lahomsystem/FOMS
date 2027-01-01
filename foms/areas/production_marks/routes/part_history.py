@@ -15,6 +15,7 @@ from foms.areas.production_marks.queries.part_history import (
 from foms.areas.production_marks.routes.answers import fail, ok, refuse_reader
 from foms.areas.production_marks.service.part_history import history_item, matches
 from foms.core.db import get_db
+from foms.services.error_logging import log_handled_exception
 
 
 class _BadRequest(Exception):
@@ -52,6 +53,7 @@ def api_part_history():
         names = missing_names(db, events)
     except SQLAlchemyError:
         db.rollback()
+        log_handled_exception("파트 기록")
         return fail(500, "READ_FAILED", "기록을 받아 오지 못했어요. 잠시 뒤 다시 해 주세요.")
     return ok({"order_id": filters["order_id"], "items": [history_item(e, names) for e in events],
                "truncated": truncated})

@@ -166,8 +166,9 @@ def test_database_trouble_same(two_sessions: Any, caplog: Any, monkeypatch: pyte
             patch.setattr(session, broken, fail)
             patch.setattr(session, "rollback", lambda undo=session.rollback, who=session: (undone.append(who), undo()))
         old, new = (_run(two_sessions[side], side, caplog) for side in SIDES)
-    assert new == old
-    assert old[:2] == (("답", (503, {"status": "unavailable"})), [])
+    assert new[:2] == old[:2] == (("답", (503, {"status": "unavailable"})), [])
+    assert [text for _, text in new[2]] == [text for _, text in old[2]]
+    assert {level for level, _ in new[2]} == {"ERROR"}  # 옛 코드는 찾다가 난 오류를 경고로만 적는다. 경고는 세지 않아 저절로 옛 코드로 돌아가지 못한다
     assert undone == list(two_sessions)  # 되돌리지 않으면 그 뒤의 일이 모두 실패한다
     assert not any(_rows(two_sessions[NEW]).values()) and not any(_rows(two_sessions[OLD]).values())
 

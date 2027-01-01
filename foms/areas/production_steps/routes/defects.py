@@ -25,6 +25,7 @@ from foms.areas.production_steps.schemas.defects import (
     SAVE_FAILED_MESSAGE,
 )
 from foms.core.db import get_db
+from foms.services.error_logging import log_handled_exception
 from models import ProductionDefect
 
 __all__ = ["NEW_VIEWS"]
@@ -66,6 +67,7 @@ def api_production_defect_resolve(order_id: int, defect_id: int):
         db.commit()
     except SQLAlchemyError:
         db.rollback()
+        log_handled_exception("불량 처리")
         return refused_with_code(500, "SAVE_FAILED", SAVE_FAILED_MESSAGE)
     return jsonify({"success": True, "data": data, "error": None})
 

@@ -128,7 +128,7 @@ def push_subscriptions_status() -> Any:
     try:
         rows = subscription_status_rows(get_db(), request.args.get("team"))
     except Exception:  # noqa: BLE001 — 어떤 오류든 기록하고 정한 글로 답한다
-        current_app.logger.warning("push subscriptions-status failed", exc_info=True)
+        log_handled_exception("알림 구독 현황")
         return jsonify({"success": False, "data": None, "error": "알림 구독 현황을 불러오지 못했습니다. 잠시 뒤 다시 해 주세요."}), 500
     return jsonify({"success": True, "data": {"rows": rows}, "error": None})
 

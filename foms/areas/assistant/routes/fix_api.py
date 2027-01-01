@@ -71,7 +71,7 @@ def cs_agent_fix_decide(proposal_id: str) -> tuple[Any, int]:
                         now=now_kst())
     except _SAVE_ERRORS:
         session.rollback()
-        logger.warning("[CS 주간 고침 API] DB 오류 proposal=%s", proposal_id)
+        logger.error("[CS 주간 고침 API] DB 오류 proposal=%s", proposal_id)
         return _reply(500, None, "저장하지 못했습니다. 잠시 뒤 다시 눌러 주세요.")
     message = _MESSAGES.get(result.code, _MESSAGES["bad_request"])
     data = {"code": result.code, "message": message, "version": result.version}

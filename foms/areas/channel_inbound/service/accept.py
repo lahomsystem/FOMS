@@ -56,7 +56,7 @@ def accept_webhook(
         existing = recent_receipt(session, content_hash, now - timedelta(days=WEBHOOK_DEDUP_DAYS))
     except SQLAlchemyError:
         session.rollback()
-        logger.warning("[ChannelWebhook] dedup lookup failed")
+        logger.error("[ChannelWebhook] dedup lookup failed")
         return 503, {"status": "unavailable"}
     if existing is not None:
         return _answer_duplicate(session, existing, content_hash, now)

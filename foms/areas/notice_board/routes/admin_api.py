@@ -39,6 +39,7 @@ from foms.areas.notice_board.service.images import (
 from foms.areas.notice_board.service.payload import NoticeInputError
 from foms.areas.notice_board.service.push import push_notice_if_due
 from foms.core.db import get_db
+from foms.services.error_logging import log_handled_exception
 
 logger = logging.getLogger("foms.api.notices")
 
@@ -123,7 +124,7 @@ def api_create_notice():
         return _fail(400, str(err))
     except SQLAlchemyError:
         db.rollback()
-        logger.warning("[NOTICE] 공지 만들기 저장 실패", exc_info=True)
+        log_handled_exception("공지 만들기")
         return _fail(500, _SAVE_FAILED)
     _push_after_commit(db, notice_id)
     return _ok(notice_detail(db, notice_id), 201)
@@ -157,7 +158,7 @@ def api_update_notice(notice_id: int):
         return _fail(400, str(err))
     except SQLAlchemyError:
         db.rollback()
-        logger.warning("[NOTICE] 공지 고치기 저장 실패 id=%s", notice_id, exc_info=True)
+        log_handled_exception("공지 고치기")
         return _fail(500, _SAVE_FAILED)
     # 예약이었던 공지를 지금 게시로 바꿨으면 여기서 보낸다(이미 보낸 공지는 다시 보내지 않는다).
     _push_after_commit(db, notice_id)
@@ -177,7 +178,7 @@ def api_delete_notice(notice_id: int):
         db.commit()
     except SQLAlchemyError:
         db.rollback()
-        logger.warning("[NOTICE] 공지 지우기 저장 실패 id=%s", notice_id, exc_info=True)
+        log_handled_exception("공지 지우기")
         return _fail(500, _SAVE_FAILED)
     return _ok({"id": int(notice_id), "deleted": True})
 

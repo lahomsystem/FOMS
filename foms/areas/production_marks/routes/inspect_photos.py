@@ -23,6 +23,7 @@ from foms.areas.production_marks.schemas.inspect_photo_write import PhotoJob
 from foms.areas.production_marks.service.inspect_photo_write import delete_photo
 from foms.core.db import get_db
 from foms.core.cache import ATTACHMENT_DASHBOARD_FAMILIES, invalidate_dashboard_families
+from foms.services.error_logging import log_handled_exception
 from foms.services.orders.drawing_factory import sheet_factory
 from foms.services.orders.order_mutation_policy import user_can_read_order
 from foms.services.orders.state_axes import read_main_stage
@@ -61,6 +62,7 @@ def _run(work: Callable[[Any, Any], dict[str, Any]], *, write: bool, on_fail: Op
     except MarkRefusal as refusal:
         return fail(refusal.status, refusal.code, refusal.message)
     except SQLAlchemyError:
+        log_handled_exception("검수 사진")
         return fail(500, "SAVE_FAILED", _SAVE_FAILED)
     finally:
         if not done or not write:

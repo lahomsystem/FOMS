@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import logging
 from typing import Any, Optional
 
 from flask import g, jsonify, request
@@ -15,8 +14,8 @@ from foms.areas.order_inbox.service.run_handlers import RUNNERS
 from foms.areas.order_inbox.service.views import MAX_ORDER_IDS, badge, badge_off, detail, inbox, open_for_orders
 from foms.core.db import get_db
 from foms.services.datetime_kst import format_datetime_kst, now_utc_naive
+from foms.services.error_logging import log_handled_exception
 
-logger = logging.getLogger("foms.api.erp_actions")  # 운영 기록에 남는 이름을 옛것과 같게 둔다
 
 _STATUS = {"ACTION_FORBIDDEN": 404, "ACTION_SHAPE": 400, "ACTION_NOT_OPEN": 409, "ACTION_BASE_CHANGED": 409,
            "ACTION_PRECONDITION": 409}
@@ -80,7 +79,7 @@ def _write(run: Any) -> tuple[Any, int]:
         return _error(db, user, exc)
     except SQLAlchemyError:
         db.rollback()
-        logger.warning("[ERP-ACTION] 쓰기 DB 오류 endpoint=%s", request.endpoint)
+        log_handled_exception("승인 대기 저장")
         return _reply(500, None, _SAVE_FAILED)
     return _reply(200, data, None if data.get("status") != "failed" else data.get("message"))
 
@@ -146,7 +145,7 @@ def erp_actions_inbox() -> tuple[Any, int]:
         data = inbox(db, user, now)
     except SQLAlchemyError:
         db.rollback()
-        logger.warning("[ERP-ACTION] 승인 대기 읽기 DB 오류")
+        log_handled_exception("승인 대기 목록")
         return _reply(500, None, _SAVE_FAILED)
     db.rollback()
     return _reply(200, data, None)

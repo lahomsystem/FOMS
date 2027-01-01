@@ -14,6 +14,7 @@ from foms.areas.production_base.service.part_mark_write import MarkRefusal
 from foms.areas.production_marks.routes.answers import fail, ok
 from foms.core.db import get_db
 from foms.core.order_doc import RevisionError
+from foms.services.error_logging import log_handled_exception
 
 
 _SAVE_FAILED = "저장하지 못했어요. 잠시 뒤 다시 해 주세요."
@@ -44,6 +45,7 @@ def run_write(handler: Callable[[Any], dict[str, Any]]):
         return _refused(MarkRefusal(409, "MARK_CONFLICT", STALE_MESSAGE))
     except SQLAlchemyError:
         db.rollback()
+        log_handled_exception("파트 표시 저장")
         return _refused(MarkRefusal(500, "SAVE_FAILED", _SAVE_FAILED))
     floor_alarm.flush(db)
     return ok(data)
@@ -57,6 +59,7 @@ def run_read(handler: Callable[[Any], dict[str, Any]]):
     except MarkRefusal as refusal:
         return fail(refusal.status, refusal.code, refusal.message)
     except SQLAlchemyError:
+        log_handled_exception("파트 표시 읽기")
         return fail(500, "READ_FAILED", _READ_FAILED)
     finally:
         db.rollback()
