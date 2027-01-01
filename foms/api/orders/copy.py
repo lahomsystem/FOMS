@@ -101,7 +101,7 @@ def copy_orders_response():
     except Exception as exc:
         db.rollback()
         current_app.logger.error("copy_orders 실패: %s", exc, exc_info=True)
-        return jsonify({"success": False, "message": f"오류 발생: {exc}"}), 500
+        return jsonify({"success": False, "message": "주문을 복사하지 못했습니다. 잠시 뒤 다시 해 주세요."}), 500
 
 
 __all__ = ["copy_orders_response"]

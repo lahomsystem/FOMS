@@ -191,8 +191,9 @@ def api_orders_batch_assign_draftsman():
                 _audit_draftsman_assign(order, user_ids, user_id, bulk=True)
                 success_count += 1
 
-            except Exception as e:
-                failed_orders.append(f"#{order.id}: {str(e)}")
+            except Exception:
+                log_handled_exception("batch-assign-draftsman")
+                failed_orders.append(f"#{order.id}: 도면 담당자를 지정하지 못했습니다.")
                 continue
 
         db.commit()
@@ -218,11 +219,11 @@ def api_orders_batch_assign_draftsman():
             'failed_orders': failed_orders
         })
 
-    except Exception as e:
+    except Exception:
         if db:
             db.rollback()
         log_handled_exception()
-        return jsonify({'success': False, 'message': str(e)}), 500
+        return jsonify({'success': False, 'message': '도면 담당자를 지정하지 못했습니다. 잠시 뒤 다시 해 주세요.'}), 500
 
 
 @erp_orders_draftsman_bp.route('/<int:order_id>/assign-draftsman', methods=['POST'])
@@ -235,8 +236,9 @@ def api_order_assign_draftsman(order_id):
     """
     try:
         data = request.get_json() or {}
-    except HTTPException as e:
-        return jsonify({'success': False, 'message': str(e)}), 500
+    except HTTPException:
+        log_handled_exception("assign-draftsman")
+        return jsonify({'success': False, 'message': '도면 담당자를 지정하지 못했습니다. 잠시 뒤 다시 해 주세요.'}), 500
     return assign_draftsman_from_payload(order_id, data, session.get('user_id'))
 
 
@@ -346,8 +348,9 @@ def assign_draftsman_from_payload(order_id, data, user_id):
 
         return jsonify({'success': True, 'message': f'도면 담당자가 지정되었습니다: {names}'})
 
-    except Exception as e:
-        return jsonify({'success': False, 'message': str(e)}), 500
+    except Exception:
+        log_handled_exception("assign-draftsman")
+        return jsonify({'success': False, 'message': '도면 담당자를 지정하지 못했습니다. 잠시 뒤 다시 해 주세요.'}), 500
 
 
 def receipt_edit_required(f):
@@ -482,8 +485,8 @@ def api_order_confirm_drawing_receipt(order_id):
             'stage_moved': stage_moved,
         })
 
-    except Exception as e:
+    except Exception:
         log_handled_exception("confirm-drawing-receipt")
         if db is not None:
             db.rollback()
-        return jsonify({'success': False, 'message': str(e)}), 500
+        return jsonify({'success': False, 'message': '고객컨펌 완료를 기록하지 못했습니다. 잠시 뒤 다시 해 주세요.'}), 500

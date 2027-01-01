@@ -85,9 +85,9 @@ def api_search_attachments():
                 "attachments": results,
             }
         )
-    except Exception as e:
+    except Exception:
         log_handled_exception()
-        return jsonify({"success": False, "message": str(e)}), 500
+        return jsonify({"success": False, "message": "파일을 검색하지 못했습니다. 잠시 뒤 다시 해 주세요."}), 500
 
 
 __all__ = ["api_search_attachments"]

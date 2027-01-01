@@ -9,7 +9,7 @@ from flask import Response, request, stream_with_context
 
 from foms.areas.settlement.queries.channel import Span
 from foms.areas.settlement.queries.channel_export import effective_basis
-from foms.areas.settlement.routes.access import refuse_reader
+from foms.areas.settlement.routes.access import refuse_reader, refused_by_rule
 from foms.areas.settlement.schemas import NAVER_CHANNEL
 from foms.areas.settlement.service.channel.columns import (
     BASES,
@@ -25,7 +25,7 @@ from foms.areas.settlement.service.channel.export import (
     normalize_kind,
 )
 from foms.areas.settlement.service.channel.strip import build_channel_strip
-from foms.core.answers import done, refused
+from foms.core.answers import done
 from foms.core.auth import current_user, log_access, login_required
 from foms.core.clock import get_today_kst
 from foms.core.db import get_db
@@ -116,7 +116,7 @@ def settlement_channel() -> Response | tuple[Response, int]:
     try:
         response = done(_read_view(get_today_kst()))
     except ValueError as exc:
-        return refused(str(exc), 400)
+        return refused_by_rule(exc)
     # 구매자 이름이 실려 있으므로 브라우저와 서비스 워커가 담아 두지 못하게 한다.
     response.headers["Cache-Control"] = "no-store"
     return response
@@ -153,7 +153,7 @@ def settlement_channel_export() -> Response | tuple[Response, int]:
         filters = {name: _text_arg(name) for name in ("type", "q")}
         lines = iter_csv_lines(get_db(), kind=kind, **span._asdict(), basis=basis, filters=filters)
     except ValueError as exc:
-        return refused(str(exc), 400)
+        return refused_by_rule(exc)
     filename = export_filename(
         kind, span.date_from, span.date_to, basis, filters["type"], filters["q"]
     )

@@ -1072,7 +1072,7 @@ def api_put_drawing_wizard(order_id):
             except Exception as rb_err:
                 logger.warning("drawing-wizard PUT rollback failed: %s", rb_err, exc_info=True)
         logger.error("drawing-wizard PUT failed: %s", e, exc_info=True)
-        return jsonify({'success': False, 'message': f'오류 발생: {str(e)}'}), 500
+        return jsonify({'success': False, 'message': '도면을 저장하지 못했습니다. 잠시 뒤 다시 해 주세요.'}), 500
 
 
 
@@ -1161,7 +1161,7 @@ def api_post_drawing_wizard_asset(order_id):
         return jsonify({'success': True, 'data': payload})
     except Exception as e:
         logger.error("drawing-wizard asset upload failed: %s", e, exc_info=True)
-        return jsonify({'success': False, 'message': f'오류 발생: {str(e)}'}), 500
+        return jsonify({'success': False, 'message': '그림을 올리지 못했습니다. 잠시 뒤 다시 해 주세요.'}), 500
 
 
 @erp_orders_drawing_wizard_bp.route('/<int:order_id>/drawing-wizard/import-attachment', methods=['POST'])
@@ -1227,7 +1227,7 @@ def api_post_drawing_wizard_import_attachment(order_id):
             except Exception as rb_err:
                 logger.warning("import-attachment rollback failed: %s", rb_err, exc_info=True)
         logger.error("drawing-wizard import-attachment failed: %s", e, exc_info=True)
-        return jsonify({'success': False, 'message': f'오류 발생: {str(e)}'}), 500
+        return jsonify({'success': False, 'message': '실측 사진을 가져오지 못했습니다. 잠시 뒤 다시 해 주세요.'}), 500
 
 
 @erp_orders_drawing_wizard_bp.route('/<int:order_id>/drawing-wizard/sheet-png', methods=['POST'])
@@ -1347,7 +1347,7 @@ def api_post_drawing_wizard_sheet_png(order_id):
             except Exception as rb_err:
                 logger.warning("sheet-png rollback failed: %s", rb_err, exc_info=True)
         logger.error("drawing-wizard sheet-png failed: %s", e, exc_info=True)
-        return jsonify({'success': False, 'message': f'오류 발생: {str(e)}'}), 500
+        return jsonify({'success': False, 'message': '도면을 저장하지 못했습니다. 잠시 뒤 다시 해 주세요.'}), 500
 
 
 _PENDING_SIG_RE = re.compile(r'^v\d{1,2}:[0-9a-z.]{1,32}$')
@@ -1714,7 +1714,7 @@ def api_delete_drawing_wizard_pending(order_id: int, sheet_id: str):
         return jsonify({
             'success': False,
             'error': 'internal_error',
-            'message': f'오류 발생: {str(e)}',
+            'message': '저장한 도면을 지우지 못했습니다. 잠시 뒤 다시 해 주세요.',
         }), 500
 
 
@@ -1823,7 +1823,7 @@ def api_post_drawing_wizard_transfer_pending(order_id):
             except Exception as rb_err:
                 logger.warning("transfer-pending rollback failed: %s", rb_err, exc_info=True)
         logger.error("drawing-wizard transfer-pending failed: %s", e, exc_info=True)
-        return jsonify({'success': False, 'message': f'오류 발생: {str(e)}'}), 500
+        return jsonify({'success': False, 'message': '도면을 전달하지 못했습니다. 잠시 뒤 다시 해 주세요.'}), 500
 
 
 @erp_orders_drawing_wizard_bp.route('/<int:order_id>/drawing-wizard/versions', methods=['GET'])
@@ -1939,7 +1939,7 @@ def api_get_drawing_wizard_presets():
         })
     except Exception as e:
         logger.error("drawing-wizard presets GET failed: %s", e, exc_info=True)
-        return jsonify({'success': False, 'message': f'오류 발생: {str(e)}'}), 500
+        return jsonify({'success': False, 'message': '프리셋을 불러오지 못했습니다. 잠시 뒤 다시 해 주세요.'}), 500
 
 
 @erp_orders_drawing_wizard_bp.route('/drawing-wizard/presets', methods=['POST'])
@@ -1989,7 +1989,7 @@ def api_post_drawing_wizard_presets():
     except Exception as e:
         db.rollback()
         logger.error("drawing-wizard presets POST failed: %s", e, exc_info=True)
-        return jsonify({'success': False, 'message': f'오류 발생: {str(e)}'}), 500
+        return jsonify({'success': False, 'message': '프리셋을 저장하지 못했습니다. 잠시 뒤 다시 해 주세요.'}), 500
 
     return jsonify({
         'success': True,

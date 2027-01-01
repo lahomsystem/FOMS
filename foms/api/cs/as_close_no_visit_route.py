@@ -6,12 +6,11 @@
 """
 from __future__ import annotations
 
-import logging
-
 from flask import jsonify, request, session
 
 from db import get_db
 from foms.api.cs.as_orders import (
+    _as_failure,
     _audit_as,
     _idempotency_key,
     _invalidate_shipment_asrec_caches,
@@ -27,9 +26,6 @@ from foms.services.orders.as_close_no_visit import NO_VISIT_REASON_MAX, close_as
 from foms.services.orders.as_cycle_service import current_cycle
 from foms.services.orders.as_cancel_policy import user_may_cancel_as
 from foms.services.orders.as_no_visit_policy import CLOSE_NO_VISIT_FORBIDDEN_MESSAGE
-from foms.services.orders.revision import RevisionError
-
-logger = logging.getLogger(__name__)
 
 
 def _fail(message: str, status: int):
@@ -69,11 +65,7 @@ def api_as_close_no_visit(order_id: int):
             request_hash=_request_hash(data), idempotency_key=_idempotency_key(data),
         )
     except Exception as exc:  # noqa: BLE001 — 계약 위반은 409, 그 외 500 (다른 AS 명령과 같은 갈래)
-        db.rollback()
-        if isinstance(exc, (ValueError, RevisionError)):
-            return _fail(str(exc), 409)
-        logger.error("AS close-no-visit failed", exc_info=True)
-        return _fail(str(exc), 500)
+        return _fail(*_as_failure(db, exc, "AS를 종료하지 못했습니다. 잠시 뒤 다시 해 주세요."))
     cycle = current_cycle(order.structured_data or {}) or {}
     _audit_as(order, "AS_CLOSED_NO_VISIT", user_id, note=reason, extra={"reason": reason})
     db.commit()

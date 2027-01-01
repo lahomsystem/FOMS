@@ -135,9 +135,9 @@ def api_order_quest_get(order_id):
             'stage': current_stage_code,
             'stage_label': STAGE_LABELS.get(current_stage_code, current_stage_code),
         })
-    except Exception as e:
+    except Exception:
         log_handled_exception()
-        return jsonify({'success': False, 'message': str(e)}), 500
+        return jsonify({'success': False, 'message': '승인 상태를 불러오지 못했습니다. 잠시 뒤 다시 해 주세요.'}), 500
 
 
 @quest_bp.route('/orders/<int:order_id>/quest', methods=['POST'])
@@ -202,14 +202,14 @@ def api_order_quest_create(order_id):
         invalidate_dashboard_families(DASHBOARD_FAMILY_ORDERS)
 
         return jsonify({'success': True, 'quest': new_quest})
-    except Exception as e:
+    except Exception:
         db = get_db()
         try:
             db.rollback()
         except Exception:
             log_handled_exception("quest rollback")
         log_handled_exception()
-        return jsonify({'success': False, 'message': str(e)}), 500
+        return jsonify({'success': False, 'message': '처리하지 못했습니다. 잠시 뒤 다시 해 주세요.'}), 500
 
 
 # 전용 command 로만 진행하는 stage — 단독 quest 승인 거부(409). DRAWING 은 도면 전달·수령확정이
@@ -905,14 +905,14 @@ def approve_quest_from_payload(order_id, payload, user_id, username, *, idempote
             'completion_blocked': completion_blocked,
             'next_stage': next_stage_for_response,
         })
-    except Exception as e:
+    except Exception:
         db = get_db()
         try:
             db.rollback()
         except Exception:
             log_handled_exception("quest rollback")
         log_handled_exception()
-        return jsonify({'success': False, 'message': str(e)}), 500
+        return jsonify({'success': False, 'message': '승인하지 못했습니다. 잠시 뒤 다시 해 주세요.'}), 500
 
 
 @quest_bp.route('/orders/<int:order_id>/quest/status', methods=['PUT'])
@@ -1004,11 +1004,11 @@ def api_order_quest_update_status(order_id):
         invalidate_dashboard_families(DASHBOARD_FAMILY_ORDERS)
 
         return jsonify({'success': True, 'quest': new_q})
-    except Exception as e:
+    except Exception:
         db = get_db()
         try:
             db.rollback()
         except Exception:
             log_handled_exception("quest rollback")
         log_handled_exception()
-        return jsonify({'success': False, 'message': str(e)}), 500
+        return jsonify({'success': False, 'message': '처리하지 못했습니다. 잠시 뒤 다시 해 주세요.'}), 500

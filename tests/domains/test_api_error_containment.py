@@ -5,6 +5,7 @@ Verifies that:
 1. An *unhandled* exception on an API route returns the contained
    ``INTERNAL_ERROR`` JSON (no ``str(e)`` / traceback / path / SQL) with a
    ``request_id``, and the server logs the stack exactly once (protected).
+   Screens print either ``message`` or ``error``, so both carry the same sentence.
 2. A *handled* 500 that echoes ``str(e)`` into the body is scrubbed at the
    response boundary (the historical P1-28 leak pattern).
 3. Expected domain errors (4xx) keep their mapping and message.
@@ -90,6 +91,14 @@ def _no_leak(body: str) -> None:
         assert token not in body, f"sensitive token leaked to client: {token!r}"
 
 
+def _assert_contained(resp) -> None:
+    """공통 실패 답이다: 어느 칸을 띄우는 화면에서도 같은 한글 문장이 나온다."""
+    words = "요청을 처리하는 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요."
+    _no_leak(resp.get_data(as_text=True))
+    assert resp.get_json() == {"success": False, "message": words, "error": words, "error_code": "INTERNAL_ERROR",
+                               "request_id": resp.headers["X-Request-ID"]}
+
+
 def test_unhandled_exception_is_contained(app):
     """Unhandled 500 -> contained INTERNAL_ERROR JSON, request_id, no leak."""
     app.config["PROPAGATE_EXCEPTIONS"] = False  # let error handlers run
@@ -100,24 +109,14 @@ def test_unhandled_exception_is_contained(app):
         app.config.pop("PROPAGATE_EXCEPTIONS", None)
 
     assert resp.status_code == 500
-    body = resp.get_data(as_text=True)
-    _no_leak(body)
-    data = resp.get_json()
-    assert data["success"] is False
-    assert data["error"]["code"] == "INTERNAL_ERROR"
-    assert data["error"]["request_id"]
-    assert resp.headers.get("X-Request-ID")
+    _assert_contained(resp)
 
 
 def test_handled_500_str_e_is_scrubbed(client):
     """A handler that returns str(e) in a 500 body is scrubbed at the boundary."""
     resp = client.get("/api/__err_handled_500")
     assert resp.status_code == 500
-    body = resp.get_data(as_text=True)
-    _no_leak(body)
-    data = resp.get_json()
-    assert data["error"]["code"] == "INTERNAL_ERROR"
-    assert data["error"]["request_id"]
+    _assert_contained(resp)
 
 
 def test_domain_json_4xx_mapping_preserved(client):

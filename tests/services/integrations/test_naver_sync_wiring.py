@@ -246,7 +246,7 @@ def test_failed_sweep_keeps_watermark_so_window_is_retried(app):
     with pytest.raises(RuntimeError):
         run_sweep(db_session, client=_StubClient(explode=True), now=_now())
     assert wm.read_watermark(db_session) is None
-    assert "naver down" in wm.read_state(db_session)["last_error"]
+    assert wm.read_state(db_session)["last_error"].startswith("받은 자료를 저장하는 중에 문제가 생겼습니다.")
 
     # 다음 실행은 여전히 기본 구간(= 놓친 구간 포함)을 훑는다.
     client = _StubClient([_changed()], [_detail()])

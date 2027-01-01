@@ -411,6 +411,28 @@ def test_worker_keeps_the_failure_reason_instead_of_rolling_it_back(app, monkeyp
     assert link.place_order_status == "NOT_YET"
 
 
+@pytest.mark.parametrize("error, words", [
+    (ValueError("invalid literal for int() with base 10"), "작업이 실패했습니다: 네이버에서 처리되었는지 먼저 확인해 주세요."),
+    (ValueError("네이버 접속 정보가 없습니다."), "작업이 실패했습니다: 네이버 접속 정보가 없습니다."),
+], ids=["컴퓨터가 쓴 글", "우리가 쓴 글"])
+def test_worker_writes_a_reason_staff_can_read(app, monkeypatch, error, words):
+    """뜻밖의 오류로 멈추면 사유 칸에는 컴퓨터 글 대신 직원이 할 일이 남는다."""
+    from foms.services.integrations.naver_commerce import client as client_mod
+    from foms.services.jobs import tasks as tasks_mod
+
+    def broken():
+        raise error
+
+    link_id = _link(f"PO-F-WORDS-{len(words)}", order_no=f"N-FUL-WORDS-{len(words)}", place="NOT_YET")
+    monkeypatch.setattr(client_mod, "NaverCommerceClient", broken)
+    with pytest.raises(ValueError):
+        tasks_mod.run_naver_fulfillment_task(link_id, "confirm", None)
+
+    db_session.expire_all()
+    state = (db_session.get(ExternalOrderLink, link_id).triage_state or {}).get("fulfillment") or {}
+    assert state.get("last_error") == words
+
+
 def test_worker_failure_commit_does_not_leak_success_marks(app, monkeypatch):
     """실패 경로 커밋이 '처리됐다' 표식까지 남기면 안 된다.
 

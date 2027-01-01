@@ -260,8 +260,8 @@ def test_consumer_500_str_e_is_scrubbed_at_boundary(app):
         body = out.get_data(as_text=True)
     assert leak not in body and "SUPERSECRET" not in body
     data = json.loads(body)
-    assert data["error"]["code"] == "INTERNAL_ERROR"
-    assert data["error"]["request_id"]
+    assert data["error_code"] == "INTERNAL_ERROR"
+    assert data["request_id"]
 
 
 def test_api_error_leak_inventory_pinned():

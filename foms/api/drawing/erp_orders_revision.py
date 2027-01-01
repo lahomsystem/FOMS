@@ -261,7 +261,7 @@ def api_order_request_revision(order_id):
     except Exception as e:
         db.rollback()
         logger.exception("Request Revision Error: %s", e)
-        return jsonify({'success': False, 'message': str(e)}), 500
+        return jsonify({'success': False, 'message': '도면 수정 요청을 보내지 못했습니다. 잠시 뒤 다시 해 주세요.'}), 500
 
 
 @erp_orders_revision_bp.route('/<int:order_id>/request-revision/edit', methods=['POST'])
@@ -525,7 +525,7 @@ def api_order_cancel_revision_request(order_id):
         if db is not None:
             db.rollback()
         logger.exception("Cancel Revision Request Error: %s", e)
-        return jsonify({'success': False, 'message': str(e)}), 500
+        return jsonify({'success': False, 'message': '도면 수정 요청을 취소하지 못했습니다. 잠시 뒤 다시 해 주세요.'}), 500
 
 
 @erp_orders_revision_bp.route('/<int:order_id>/request-revision-check', methods=['POST'])
@@ -625,7 +625,7 @@ def api_order_request_revision_check(order_id):
         if db is not None:
             db.rollback()
         logger.exception("Request Revision Check Error: %s", e)
-        return jsonify({'success': False, 'message': str(e)}), 500
+        return jsonify({'success': False, 'message': '요청 반영 체크를 저장하지 못했습니다. 잠시 뒤 다시 해 주세요.'}), 500
 
 
 @erp_orders_revision_bp.route('/<int:order_id>/drawing/ack-order-change', methods=['POST'])
@@ -709,4 +709,4 @@ def api_ack_drawing_order_change(order_id):
     except Exception as e:
         db.rollback()
         logger.exception("ack drawing order-change failed: %s", e)
-        return jsonify({'success': False, 'message': str(e)}), 500
+        return jsonify({'success': False, 'message': '확인 표시를 저장하지 못했습니다. 잠시 뒤 다시 해 주세요.'}), 500

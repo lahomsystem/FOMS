@@ -757,7 +757,7 @@ def bulk_action():
     except Exception as e:
         if db:
             db.rollback()
-        flash(f'일괄 작업 중 오류 발생: {str(e)}', 'error')
+        flash('주문을 한꺼번에 처리하지 못했습니다. 잠시 뒤 다시 해 주세요.', 'error')
         current_app.logger.error(f"일괄 작업 실패: {e}", exc_info=True)
 
     redirect_args = get_preserved_filter_args(request.args)

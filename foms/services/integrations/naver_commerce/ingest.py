@@ -507,7 +507,7 @@ def run_sweep(
         집계 dict(``window`` 구간 + :meth:`SyncResult.as_dict`).
     """
     from foms.services.integrations.naver_commerce import watermark as wm
-    from foms.services.integrations.naver_commerce.client import KST, NaverCommerceClient
+    from foms.services.integrations.naver_commerce.client import KST, NaverCommerceClient, stopped_because
 
     current = now or datetime.now(KST)
     start, end = wm.resolve_window(session, now=current)
@@ -526,10 +526,10 @@ def run_sweep(
                                    dry_run=dry_run)
     except Exception as exc:
         session.rollback()
-        wm.record_failure(session, error=str(exc), now=current)
+        wm.record_failure(session, error=stopped_because(exc), now=current)
         session.commit()
         payload.update(SyncResult().as_dict())
-        payload["failed"] = str(exc)
+        payload["failed"] = stopped_because(exc)
         raise
     payload.update(result.as_dict())
     if not dry_run:

@@ -208,10 +208,10 @@ def update_regional_status_response():
     except RevisionError as rev:
         db.rollback()
         return jsonify({"success": False, "message": str(rev), "code": rev.error_code}), rev.status_code
-    except Exception as exc:  # noqa: BLE001 - 롤백 후 500
+    except Exception:  # noqa: BLE001 - 롤백 후 500
         db.rollback()
         logger.exception("[REGIONAL] 체크리스트 업데이트 오류 order=%s field=%s", order_id, field)
-        return jsonify({"success": False, "message": f"오류 발생: {str(exc)}"}), 500
+        return jsonify({"success": False, "message": "저장하지 못했습니다. 잠시 뒤 다시 해 주세요."}), 500
 
     audit_context = order_audit_context(order)
     log_access(
@@ -328,10 +328,10 @@ def update_regional_memo_response():
     except RevisionError as rev:
         db.rollback()
         return jsonify({"success": False, "message": str(rev), "code": rev.error_code}), rev.status_code
-    except Exception as exc:  # noqa: BLE001 - 롤백 후 500
+    except Exception:  # noqa: BLE001 - 롤백 후 500
         db.rollback()
         logger.exception("[REGIONAL] 메모 업데이트 오류 order=%s", order_id)
-        return jsonify({"success": False, "message": f"오류 발생: {str(exc)}"}), 500
+        return jsonify({"success": False, "message": "메모를 저장하지 못했습니다. 잠시 뒤 다시 해 주세요."}), 500
 
     memo_context = order_audit_context(order)
     log_access(

@@ -355,5 +355,5 @@ def test_endless_amount_is_a_server_error(client, app):
     _assert_refused(resp, 500, "비용 청구를 저장하지 못했어요.")
     _login(client, db_session.get(User, user_id))
     resp = client.post(f"/api/orders/{oid}/settlement/issue", **endless)
-    assert resp.status_code == 500 and resp.get_json()["error"]["code"] == "INTERNAL_ERROR"
+    assert resp.status_code == 500 and resp.get_json()["error_code"] == "INTERNAL_ERROR"
     assert _left(oid) == before

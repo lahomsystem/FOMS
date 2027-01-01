@@ -27,6 +27,7 @@ from foms.services.orders.revision import (
     execute_order_mutation,
 )
 from foms.services.audit_message_display import describe_field_change
+from foms.services.error_logging import words_for_screen
 from foms.services.order_hold.ask import all_held_body, set_aside
 from foms.services.orders.audit_order_context import order_audit_context
 from foms.services.orders.draft_guard import draft_not_promoted_body, is_unpromoted_draft
@@ -63,6 +64,7 @@ from models import Order, User
 #: override mutation 의 receipt idempotency scope 문자열(POLICY_REGISTRY 무관 — REV-00 receipt
 #: scope 구성요소일 뿐; auth 게이트는 아래 role 검사가 담당).
 STAGE_OVERRIDE_POLICY_ID = "STAGE_OVERRIDE"
+_NOT_CHANGED = "단계를 바꾸지 못했습니다. 잠시 뒤 다시 해 주세요."
 
 
 def stage_override_response(order_id: int):
@@ -174,7 +176,7 @@ def stage_override_response(order_id: int):
         except ValueError as exc:
             # apply_stage_override 검증 실패(무효 전이/빈 사유/동일 단계)는 400.
             db.rollback()
-            return jsonify({"success": False, "error": str(exc)}), 400
+            return jsonify({"success": False, "error": words_for_screen(exc, _NOT_CHANGED, "stage_override")}), 400
         except RevisionError as rev:
             # stale tab(If-Match 불일치) → 409, 미존재 → 404 등.
             db.rollback()
@@ -217,7 +219,7 @@ def stage_override_response(order_id: int):
         db.rollback()
         current_app.logger.error("stage_override 실패: %s", exc, exc_info=True)
         return (
-            jsonify({"success": False, "error": f"오류 발생: {exc}"}),
+            jsonify({"success": False, "error": _NOT_CHANGED}),
             500,
         )
 
@@ -346,7 +348,7 @@ def _execute_bulk_override(
         return None, items_open_response(exc, bulk=True)
     except ValueError as exc:
         db.rollback()
-        return None, _json_error(str(exc), 400)
+        return None, _json_error(words_for_screen(exc, _NOT_CHANGED, "stage_override"), 400)
     except RevisionError as rev:
         db.rollback()
         return None, (

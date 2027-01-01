@@ -28,6 +28,7 @@ from sqlalchemy.orm.attributes import flag_modified
 
 from foms.web.auth import get_user_by_id, log_access, login_required
 from foms.api.cs.as_construction_push import is_construction_member, push_as_room_after_register
+from foms.core.own_words import own_words
 from foms.services.construction.undo import as_register_hook, capture
 from foms.platform.db_lock_timeout import (
     SAVE_FAILED_MESSAGE,
@@ -260,17 +261,24 @@ def _audit_as(
     log_access(message, actor, **fields)
 
 
-def _as_error_response(db, exc: Exception):
-    """AS cycle/REV 계약 위반을 409 로, 그 외는 500 으로 매핑하고 rollback 한다.
+def _as_failure(db, exc: Exception, otherwise: str = SAVE_FAILED_MESSAGE) -> tuple[str, int]:
+    """되돌린 뒤 (화면에 보일 글, 상태 번호)를 정한다. AS cycle/REV 계약 위반은 409, 그 외는 500 이다.
 
     :class:`ASCycleError` 는 ValueError 파생이고, structured_data 무결성 실패도 ValueError
-    로 올라온다(둘 다 낙관/무결성 계열 = 409). 그 밖의 예외만 500 이다.
+    로 올라온다(둘 다 낙관/무결성 계열 = 409). 컴퓨터가 만든 글은 화면에 내보내지 않고 기록에만 남긴다.
     """
     db.rollback()
-    if isinstance(exc, (ValueError, RevisionError)):
-        return jsonify({"success": False, "message": str(exc)}), 409
-    logger.error("AS command failed", exc_info=True)
-    return jsonify({"success": False, "message": str(exc)}), 500
+    refused = isinstance(exc, (ValueError, RevisionError))
+    message = own_words(exc, otherwise)
+    if not refused or message == otherwise:
+        logger.error("AS command failed", exc_info=True)
+    return message, 409 if refused else 500
+
+
+def _as_error_response(db, exc: Exception):
+    """AS 명령이 실패했을 때의 답(:func:`_as_failure`)."""
+    message, status = _as_failure(db, exc)
+    return jsonify({"success": False, "message": message}), status
 
 
 def _run_sd_mutation(
@@ -590,6 +598,8 @@ def api_as_register(order_id):
     # 시공팀 접수는 시공 끝 + AS 접수다(사장님 2026-12-14 "as접수 하면 as접수 단계로"): 시공 · CS 에 머문 주문은
     # 먼저 완료로 닫고(같은 거래) 그 다음 AS 를 연다. 보류 중이면 단계는 그대로 두고 AS 만 연다.
     construction = is_construction_member(user)
+    # 먼저 잠그고 읽는다. 아래 판정과 [AS 접수 취소]에 쓸 앞 값에서 그사이 남이 고친 내용(시공일)이 빠지지 않는다.
+    base_version = _locked_version(order_id)
     # 열린 AS 에 시공팀이 다시 접수하면 아무것도 바꾸지 않고 막는다(사장님 2026-12-16 "다시 접수를 아예 막음").
     # 닫기(close_before_as_register) 같은 부수 효과가 일어나기 전에 판정한다. 사무실 · 관리자는 옛 동작 그대로.
     if construction and not can_edit_erp(user):
@@ -607,11 +617,11 @@ def api_as_register(order_id):
     keep_workers = construction and workers_kept_stage(get_db().get(Order, order_id))
     undo_order, undo_before = _undo_before(order_id, data, construction)
     office_finish = not construction and data.get("finish_construction") is True
-    base_version = _locked_version(order_id)
     closed = (construction or (office_finish and _asks_finish(order_id))) and close_before_as_register(
         get_db(), order_id, user)
-    if not closed:  # 시공 끝 처리가 거절되면 되돌리면서 잠금도 풀린다 — 접수 바로 앞 번호를 다시 읽는다
+    if not closed:  # 시공 끝 처리가 거절되면 되돌리면서 잠금도 풀린다 — 접수 바로 앞 번호와 값을 다시 읽는다
         base_version = _locked_version(order_id)
+        undo_order, undo_before = _undo_before(order_id, data, construction)
     result = register_as_from_payload(
         order_id, data, session.get("user_id"), drawing_round=drawing_request_round(data),
         keep_workers=bool(keep_workers),
@@ -622,8 +632,9 @@ def api_as_register(order_id):
 
 
 def _locked_version(order_id: int) -> Optional[int]:
-    """지금 주문 번호. 행을 잠그고 읽어, 접수가 끝날 때까지 다른 저장이 끼어들지 못한다."""
-    return get_db().query(Order.mutation_version).filter(Order.id == order_id).with_for_update().scalar()
+    """주문을 잠그고 새로 읽어 지금 번호를 준다. 접수가 끝날 때까지 다른 저장이 끼어들지 못한다."""
+    order = lock_order_row(get_db(), order_id)
+    return order.mutation_version if order is not None else None
 
 
 def _asks_finish(order_id: int) -> bool:
@@ -647,7 +658,11 @@ def api_as_finish_ask(order_id):
 
 
 def _undo_before(order_id, data, construction):
-    """시공 탭에서 한 접수면 [AS 접수 취소]에 쓸 앞 값을 떠 둔다. 반환 ``(order, before)`` 또는 ``(None, None)``."""
+    """시공 탭에서 한 접수면 [AS 접수 취소]에 쓸 앞 값을 떠 둔다. 주문을 잠근 뒤에 부른다.
+
+    Returns:
+        ``(order, before)`` 또는 ``(None, None)``.
+    """
     if not construction and data.get("source_screen") != "erp_construction_dashboard":
         return None, None
     order = get_db().get(Order, order_id)
@@ -1227,11 +1242,8 @@ def api_as_cancel(order_id: int):
             request_hash=_request_hash(data), idempotency_key=_idempotency_key(data),
         )
     except Exception as exc:  # noqa: BLE001 — 계약 위반은 409, 그 외 500 (다른 AS 명령과 같은 갈래)
-        db.rollback()
-        if isinstance(exc, (ValueError, RevisionError)):
-            return jsonify({"success": False, "data": None, "error": str(exc)}), 409
-        logger.error("AS cancel failed", exc_info=True)
-        return jsonify({"success": False, "data": None, "error": str(exc)}), 500
+        message, status = _as_failure(db, exc, "AS 접수를 취소하지 못했습니다. 잠시 뒤 다시 해 주세요.")
+        return jsonify({"success": False, "data": None, "error": message}), status
     _audit_as(order, "AS_CANCELLED", user_id, note=reason, extra={"reason": reason})
     db.commit()
     _invalidate_shipment_asrec_caches("api_as_cancel")

@@ -6,11 +6,11 @@ from typing import Any
 
 from flask import Response, request
 
-from foms.areas.settlement.routes.access import refuse_other_teams
+from foms.areas.settlement.routes.access import refuse_other_teams, refused_by_rule
 from foms.areas.settlement.service.period import recent_month_keys
 from foms.areas.settlement.service.rows import list_settlement_rows
 from foms.areas.settlement.service.summary import summary_totals
-from foms.core.answers import done, refused
+from foms.core.answers import done
 from foms.core.auth import current_user, is_accounting_or_admin, login_required
 from foms.core.clock import get_today_kst
 from foms.core.db import get_db
@@ -43,7 +43,7 @@ def summary() -> Response | tuple[Response, int]:
             )
         )
     except ValueError as exc:
-        return refused(str(exc), 400)
+        return refused_by_rule(exc)
     if not _sees_managers(user):
         # 화면에서만 감추면 브라우저의 개발자 도구로 볼 수 있어서 답에서 뺀다.
         for key in _MANAGER_KEYS:
@@ -72,7 +72,7 @@ def rows() -> Response | tuple[Response, int]:
             partner_org=partner_filter_value(request),
         )
     except ValueError as exc:
-        return refused(str(exc), 400)
+        return refused_by_rule(exc)
     return done({**listed, "channel_settlement_visible": sees_naver})
 
 

@@ -389,9 +389,9 @@ def api_order_attachments_list(order_id):
         # 도면팀이 보낸 AS 도면은 첨부가 아니라서 따로 싣는다(읽기만 — 설계서 2026-12-24-as-request-drawer-flow §4).
         return jsonify({"success": True, "attachments": items,
                         "as_rounds": as_round_images(order.structured_data, current_user)})
-    except Exception as e:
+    except Exception:
         log_handled_exception()
-        return jsonify({"success": False, "message": str(e)}), 500
+        return jsonify({"success": False, "message": "첨부 파일을 불러오지 못했습니다. 잠시 뒤 다시 해 주세요."}), 500
 
 
 def _discard_uploaded_files(storage: Any, keys: list) -> None:
@@ -660,14 +660,14 @@ def api_order_attachments_patch(order_id, attachment_id):
                 "attachment": serialize_attachment(attachment, order=order, user=current_user),
             }
         )
-    except Exception as e:
+    except Exception:
         db = get_db()
         try:
             db.rollback()
         except Exception:
             log_handled_exception("order_routes rollback")
         log_handled_exception()
-        return jsonify({"success": False, "message": str(e)}), 500
+        return jsonify({"success": False, "message": "첨부 파일 정보를 저장하지 못했습니다. 잠시 뒤 다시 해 주세요."}), 500
 
 
 def _parse_reorder_as_log_id(payload: dict) -> tuple:
@@ -772,14 +772,14 @@ def api_order_attachments_reorder(order_id):
                 for att in ordered
             ],
         })
-    except Exception as e:
+    except Exception:
         db = get_db()
         try:
             db.rollback()
         except Exception:
             log_handled_exception("order_routes reorder rollback")
         log_handled_exception()
-        return jsonify({"success": False, "message": str(e)}), 500
+        return jsonify({"success": False, "message": "첨부 파일 순서를 저장하지 못했습니다. 잠시 뒤 다시 해 주세요."}), 500
 
 
 @attachments_bp.route("/orders/<int:order_id>/attachments/<int:attachment_id>", methods=["DELETE"])
@@ -854,14 +854,14 @@ def api_order_attachments_delete(order_id, attachment_id):
         db.commit()
         _invalidate_attachment_caches()
         return jsonify({"success": True})
-    except Exception as e:
+    except Exception:
         db = get_db()
         try:
             db.rollback()
         except Exception:
             log_handled_exception("order_routes rollback")
         log_handled_exception()
-        return jsonify({"success": False, "message": str(e)}), 500
+        return jsonify({"success": False, "message": "첨부 파일을 삭제하지 못했습니다. 잠시 뒤 다시 해 주세요."}), 500
 
 
 @attachments_bp.route(
@@ -942,14 +942,14 @@ def api_order_attachments_restore(order_id, attachment_id):
                 "attachment": serialize_attachment(attachment, order=order, user=current_user),
             }
         )
-    except Exception as e:
+    except Exception:
         db = get_db()
         try:
             db.rollback()
         except Exception:
             log_handled_exception("order_routes rollback")
         log_handled_exception()
-        return jsonify({"success": False, "message": str(e)}), 500
+        return jsonify({"success": False, "message": "첨부 파일을 복구하지 못했습니다. 잠시 뒤 다시 해 주세요."}), 500
 
 
 __all__ = [

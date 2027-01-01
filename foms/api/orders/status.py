@@ -486,9 +486,9 @@ def update_order_status_response(
         raise
     except Exception as exc:
         db.rollback()
-        current_app.logger.error(f"주문 상태 업데이트 실패: {str(exc)}")
+        current_app.logger.error(f"주문 상태 업데이트 실패: {str(exc)}", exc_info=True)
         return (
-            jsonify({"success": False, "message": f"오류 발생: {str(exc)}"}),
+            jsonify({"success": False, "message": "상태를 바꾸지 못했습니다. 잠시 뒤 다시 해 주세요."}),
             500,
         )
 
@@ -916,9 +916,9 @@ def bulk_update_order_status_response(
         db = get_db()
         if db:
             db.rollback()
-        current_app.logger.error(f"bulk_update_order_status 실패: {str(exc)}")
+        current_app.logger.error(f"bulk_update_order_status 실패: {str(exc)}", exc_info=True)
         return (
-            jsonify({"success": False, "message": f"오류 발생: {str(exc)}"}),
+            jsonify({"success": False, "message": "주문 상태를 한꺼번에 바꾸지 못했습니다. 잠시 뒤 다시 해 주세요."}),
             500,
         )
 

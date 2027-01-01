@@ -33,12 +33,20 @@ def km_from_meters(meters: Any) -> int:
     return (m + 500) // 1000
 
 
+def _whole_number(value: Any) -> int:
+    """운임 규칙 한 칸을 정수로 바꾼다. 숫자가 아니면 화면에 보일 글로 거절한다."""
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        raise ValueError("운임 규칙 값은 숫자로 넣어 주세요") from None
+
+
 def normalize_freight_rule(rule: Optional[Mapping[str, Any]]) -> dict[str, int]:
     """운임 규칙을 정수 다섯 칸으로 맞춘다. 빠진 칸은 처음 값으로 채운다."""
     out = dict(DEFAULT_FREIGHT)
     for key in DEFAULT_FREIGHT:
         if isinstance(rule, Mapping) and rule.get(key) is not None:
-            out[key] = int(rule[key])
+            out[key] = _whole_number(rule[key])
     if out["step_km"] <= 0:
         raise ValueError("운임 규칙의 끊는 거리(step_km)는 1 이상이어야 합니다")
     return out

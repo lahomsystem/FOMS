@@ -296,9 +296,10 @@ def api_construction_start(order_id):
         db.commit()
         return jsonify({"success": True, "message": "시공이 시작되었습니다.",
                         "attempt_id": captured.get("attempt_id")})
-    except Exception as exc:
+    except Exception:
+        log_handled_exception("construction-start")
         db.rollback()
-        return jsonify({"success": False, "message": str(exc)}), 500
+        return jsonify({"success": False, "message": "시공을 시작하지 못했습니다. 잠시 뒤 다시 해 주세요."}), 500
 
 
 def _audit_construction(
@@ -361,7 +362,7 @@ def api_construction_complete(order_id):
     """
     db = get_db()
     try:
-        order = db.get(Order, order_id)
+        order = lock_order_row(db, order_id)  # 잠그고 읽는다 — [취소]에 쓸 앞 값에서 그사이 남이 고친 시공일이 빠지지 않는다
         if not order or getattr(order, "status", None) == "DELETED" or getattr(order, "deleted_at", None) is not None:
             return jsonify({"success": False, "message": "Order not found"}), 404
 
@@ -447,9 +448,10 @@ def api_construction_complete(order_id):
             notify_construction_done(db, order, done_installer_names(order, user), actor_user_id=user_id)
         return jsonify({"success": True, "message": COMPLETE_SUCCESS_MESSAGE,
                         "new_status": "COMPLETED", "data": {"new_status": "COMPLETED"}, "error": None})
-    except Exception as exc:
+    except Exception:
+        log_handled_exception("construction-complete")
         db.rollback()
-        return jsonify({"success": False, "message": str(exc)}), 500
+        return jsonify({"success": False, "message": "시공 완료로 처리하지 못했습니다. 잠시 뒤 다시 해 주세요."}), 500
 
 
 @erp_orders_construction_bp.route("/<int:order_id>/construction/evidence", methods=["POST"])
@@ -551,9 +553,10 @@ def api_construction_evidence(order_id):
                             extra={"kind": kind, "attachment_id": attachment_id})
         db.commit()
         return jsonify({"success": True, "data": evidence})
-    except Exception as exc:
+    except Exception:
+        log_handled_exception("construction-evidence")
         db.rollback()
-        return jsonify({"success": False, "error": str(exc)}), 500
+        return jsonify({"success": False, "error": "사진과 서명을 저장하지 못했습니다. 잠시 뒤 다시 해 주세요."}), 500
 
 
 @erp_orders_construction_bp.route("/<int:order_id>/construction/evidence", methods=["DELETE"])
@@ -606,10 +609,10 @@ def api_construction_evidence_remove(order_id):
                                 extra={"kind": kind, "attachment_id": attachment_id, "removed": True})
         db.commit()
         return jsonify({"success": True, "data": evidence})
-    except Exception as exc:
+    except Exception:
         db.rollback()
         log_handled_exception("construction evidence remove")
-        return jsonify({"success": False, "error": str(exc)}), 500
+        return jsonify({"success": False, "error": "사진을 빼지 못했습니다. 잠시 뒤 다시 해 주세요."}), 500
 
 
 def _apply_fail_side_effects(db: Any, order: Order, user: Any, user_id: Any, reason: str,
@@ -719,7 +722,7 @@ def api_construction_fail(order_id):
     """
     db = get_db()
     try:
-        order = db.get(Order, order_id)
+        order = lock_order_row(db, order_id)  # 잠그고 읽는다 — [취소]에 쓸 앞 값에서 그사이 남이 고친 시공일이 빠지지 않는다
         if (
             not order
             or getattr(order, "status", None) == "DELETED"
@@ -785,6 +788,7 @@ def api_construction_fail(order_id):
             "new_status": new_stage,
             "reason": reason,
         })
-    except Exception as exc:
+    except Exception:
+        log_handled_exception("construction-fail")
         db.rollback()
-        return jsonify({"success": False, "message": str(exc)}), 500
+        return jsonify({"success": False, "message": "시공 불가로 처리하지 못했습니다. 잠시 뒤 다시 해 주세요."}), 500

@@ -9,6 +9,7 @@ from werkzeug.wrappers import Response
 
 from db import get_db
 from foms.platform import area_switch
+from foms.services.error_logging import words_for_screen
 from foms.web.admin.routes import admin_bp
 from foms.web.auth import log_access, login_required, role_required
 
@@ -30,7 +31,7 @@ def turn_area_switch() -> Response:
     try:
         before = area_switch.turn(get_db(), area, mode)
     except ValueError as err:
-        flash(str(err), "error")
+        flash(words_for_screen(err, "바꾸지 못했습니다. 잠시 뒤 다시 해 주세요.", "area-switch"), "error")
     else:
         log_access(f"구역 스위치 {area}: {area_switch.MODES.get(before, before)} → {area_switch.MODES[mode]}", g.current_user.id)
         flash("바꿨습니다. 몇 초 안에 모든 화면에 적용됩니다.", "success")

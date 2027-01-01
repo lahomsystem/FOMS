@@ -131,7 +131,7 @@ def test_channel_health_returns_json_when_runtime_probe_fails(client, monkeypatc
     data = r.get_json()
     assert data["readiness"] == "fail"
     assert "CHANNEL_HEALTH_CHECK_FAILED" in data["flag_violations"]
-    assert data["error"] == "worker probe failed"
+    assert data["error"] == "상태를 확인하지 못했습니다. 잠시 뒤 다시 해 주세요."
 
 
 def test_rq_runtime_status_uses_live_worker_count(monkeypatch):

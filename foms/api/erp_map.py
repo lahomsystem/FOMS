@@ -19,7 +19,7 @@ from foms.services.audit_message_display import describe_order_action
 from foms.services.orders.audit_order_context import order_audit_context
 from foms.services.erp_permissions import erp_edit_required
 from foms.services.erp_display import _normalize_for_search
-from foms.services.common.address_converter import FOMSAddressConverter, _read_int_env
+from foms.services.common.address_converter import ROUTE_FAILURE_NO_ROUTE, FOMSAddressConverter, _read_int_env
 from foms.services.common.geocode_config import KAKAO_JS_API_KEY
 from foms.services.common.map_generator import FOMSMapGenerator
 from foms.services.datetime_kst import now_utc_naive
@@ -32,6 +32,7 @@ from foms.services.erp_display import normalize_manager_name
 from foms.services.measurement_read_model import apply_measurement_dashboard_order_scope
 from foms.services.orders.manager_names import order_manager_label
 from foms.api.shipment.ship_map import shipment_map_data_response
+from foms.services.error_logging import log_handled_exception
 erp_map_bp = Blueprint('erp_map', __name__)
 _converter_instance = None
 _converter_lock = threading.Lock()
@@ -519,10 +520,11 @@ def api_map_data():
             'converted_orders': len(map_data_list),
             'skipped_no_coords': payload.get('skipped_no_coords', 0),
         })
-    except Exception as e:
+    except Exception:
+        log_handled_exception("map-data")
         return jsonify({
             'success': False,
-            'error': str(e)
+            'error': '지도에 보여 줄 주문을 불러오지 못했습니다. 잠시 뒤 다시 해 주세요.'
         }), 500
 
 
@@ -655,7 +657,10 @@ def api_generate_map():
 
     except Exception as e:
         current_app.logger.error("generate_map error: %s", e, exc_info=True)
-        return jsonify({'success': False, 'error': str(e)}), 500
+        return jsonify({'success': False, 'error': '지도를 만들지 못했습니다. 잠시 뒤 다시 해 주세요.'}), 500
+
+
+_ROUTE_FAILED = "경로를 계산하지 못했습니다. 잠시 뒤 다시 해 주세요."
 
 
 @erp_map_bp.route('/api/calculate_route')
@@ -673,9 +678,12 @@ def api_calculate_route():
         route_result = converter.calculate_route(start_lat, start_lng, end_lat, end_lng)
         if route_result['status'] == 'success':
             return jsonify({'success': True, 'data': route_result})
-        return jsonify({'success': False, 'error': route_result['message']}), 400
-    except Exception as e:
-        return jsonify({'success': False, 'error': f'경로 계산 중 오류: {str(e)}'}), 500
+        current_app.logger.warning("[calculate_route] %s", route_result['message'])
+        no_route = route_result.get('failure_kind') == ROUTE_FAILURE_NO_ROUTE
+        return jsonify({'success': False, 'error': '경로를 찾을 수 없습니다.' if no_route else _ROUTE_FAILED}), 400
+    except Exception:
+        log_handled_exception("calculate-route")
+        return jsonify({'success': False, 'error': _ROUTE_FAILED}), 500
 
 
 #: 주소 수정 mutation 의 receipt idempotency scope 식별자(auth 는 erp_edit_required 담당).
@@ -772,4 +780,4 @@ def api_update_order_address(order_id):
             e,
             exc_info=True,
         )
-        return jsonify({'success': False, 'message': str(e)}), 500
+        return jsonify({'success': False, 'message': '주소를 저장하지 못했습니다. 잠시 뒤 다시 해 주세요.'}), 500

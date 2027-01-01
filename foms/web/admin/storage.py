@@ -285,7 +285,7 @@ def _commit_storage_field(
     except Exception as exc:  # noqa: BLE001 - 롤백 후 500 반환
         db.rollback()
         current_app.logger.error("[STORAGE] typed field 저장 실패: %s", exc, exc_info=True)
-        return _json_error(f"오류 발생: {exc}", 500, "STORAGE_WRITE_FAILED")
+        return _json_error("저장하지 못했습니다. 잠시 뒤 다시 해 주세요.", 500, "STORAGE_WRITE_FAILED")
 
     resp = jsonify({
         "success": True, "error": None,

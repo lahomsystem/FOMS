@@ -3,9 +3,13 @@
 - 영어 계정(스위치 켬 · 태블릿 · PC)이 누르면 공정 · 보류 · 불량 · 제작 API 의 ``error`` · ``message`` 가 문장째 영어. 한글 계정 ·
   스위치 꺼짐 요청은 한글 그대로(응답 바이트를 다시 쓰지 않는다).
 - 다 만든 문장 꼴 맞추기(reply_text): 자리 값 숫자 · 표 낱말 · ' · ' 목록 조각, 사람이 적은 보류 사유는 그대로.
+- 뜻밖에 실패하면 공통 실패 답(``foms.platform.http``)이 나가는데, 생산 주소에서는 그 글도 생산 화면 말투 · 누른 계정 언어다.
 되돌리면 실패: 영어 계정 답이 한글 · 한글 계정 답이 영어 · 사유가 영어로. 이름은 모두 지어낸 값이다.
 """
 from __future__ import annotations
+
+import pytest
+from flask import jsonify
 
 from db import db_session
 from foms.services.production import lang
@@ -50,6 +54,29 @@ def test_api_refusals_follow_the_pressing_account_language(client, cohort, monke
     monkeypatch.setenv(lang.SWITCH_ENV, "off")
     assert _post(client, lead, url, {"key": "zzz", "done": True}).get_json()["error"] == "key 또는 done 값이 올바르지 않아요."
     assert _post(client, lead, "/api/production/part-marks", {}).get_json()["error"] == "주문 번호가 올바르지 않아요."
+
+
+def _raises(**_):
+    raise ValueError("SELECT secret")
+
+
+def _answers_raw(**_):
+    return jsonify({"success": False, "error": "SELECT secret"}), 500
+
+
+@pytest.mark.parametrize("broken", [_raises, _answers_raw], ids=["그냥 터짐", "잡아서 답함"])
+@pytest.mark.parametrize("url", ["/api/orders/1/production/steps", "/api/production/part-marks", "/api/production/materials"])
+@pytest.mark.parametrize("value, words", [("ko", "처리하지 못했어요. 잠시 뒤 다시 눌러 주세요."), ("en", "Could not save. Tap again in a moment.")])
+def test_an_unexpected_failure_speaks_like_the_factory_screens(
+        app, client, cohort, monkeypatch, broken, url, value, words):  # noqa: F811
+    monkeypatch.setenv(lang.SWITCH_ENV, "on")
+    monkeypatch.setitem(app.config, "PROPAGATE_EXCEPTIONS", False)
+    monkeypatch.setitem(app.view_functions, app.url_map.bind("localhost").match(url, method="POST")[0], broken)
+    lead = make_user("박반장", lead=True)
+    _set_lang(lead, value)
+    answer = _post(client, lead, url, {})
+    assert answer.status_code == 500 and "secret" not in answer.get_data(as_text=True)
+    assert (answer.get_json()["error"], answer.get_json()["message"]) == (words, words)
 
 
 def test_finished_sentences_match_by_shape_and_keep_human_words():
