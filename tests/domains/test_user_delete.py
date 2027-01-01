@@ -494,7 +494,7 @@ def test_delete_user_blocks_login_and_frees_username(client):
     client.post(f"/admin/users/delete/{target_id}", follow_redirects=True)
     db_session.expire_all()
 
-    # 익명화된 아이디 + 옛 비밀번호로는 로그인 불가(비활성 계정 차단).
+    # 지울 때 비밀번호도 바뀌므로, 바뀐 아이디에 옛 비밀번호를 넣으면 비밀번호가 틀렸다고 답한다.
     with client.session_transaction() as sess:
         sess.clear()
     blocked = client.post(
@@ -502,7 +502,7 @@ def test_delete_user_blocks_login_and_frees_username(client):
         data={"username": f"deleted_{target_id}_target_login", "password": _TARGET_PASSWORD},
         follow_redirects=True,
     )
-    assert "비활성화된 계정입니다" in blocked.get_data(as_text=True)
+    assert "아이디 또는 비밀번호가 일치하지 않습니다." in blocked.get_data(as_text=True)
     with client.session_transaction() as sess:
         assert "user_id" not in sess
 

@@ -147,6 +147,57 @@ def test_switch_back_records_back_audit(client, app):
 
 
 # --------------------------------------------------------------------------
+# 다른 관리자로 들어가 있는 동안 또 바꿀 때: 돌아올 사람과 기록에 남는 사람은 처음 관리자
+# --------------------------------------------------------------------------
+def _switched_to_another_admin(client):
+    """첫 관리자가 둘째 관리자로 들어간 상태를 만들고 (첫 관리자, 둘째 관리자) 번호를 준다."""
+    first_id = _make_user(username="first-admin", role="ADMIN", name="홍길동")
+    second_id = _make_user(username="second-admin", role="ADMIN", name="김철수")
+    db_session.get(User, first_id).session_version = 7
+    db_session.commit()
+    _login(client, first_id, username="first-admin", role="ADMIN")
+    with client.session_transaction() as sess:
+        sess["sv"] = 7
+    client.post(f"/switch-user/{second_id}")
+    return first_id, second_id
+
+
+def test_switching_again_still_belongs_to_the_first_admin(client, app):
+    first_id, second_id = _switched_to_another_admin(client)
+    staff_id = _make_user(username="staff-again", role="STAFF")
+
+    client.post(f"/switch-user/{staff_id}")
+
+    with client.session_transaction() as sess:
+        assert (sess["user_id"], sess["impersonating_from"], sess["impersonator_sv"]) == (staff_id, first_id, 7)
+    switched = [log for log in _security_logs() if log.action == "IMPERSONATE"]
+    assert [(log.user_id, log.target_id) for log in switched] == [(first_id, second_id), (first_id, staff_id)]
+    assert all(log.message.startswith(f"관리자(ID:{first_id})가") for log in switched)
+
+    client.post("/switch-back")
+
+    with client.session_transaction() as sess:
+        assert (sess["user_id"], sess["sv"]) == (first_id, 7)
+        assert not {"impersonating_from", "impersonator_sv"} & sess.keys()
+
+
+def test_switching_to_the_first_admin_is_coming_back(client, app):
+    first_id, second_id = _switched_to_another_admin(client)
+
+    client.post(f"/switch-user/{second_id}")  # 지금 들어가 있는 계정을 또 고르면 그대로다
+    with client.session_transaction() as sess:
+        assert (sess["user_id"], sess["impersonating_from"]) == (second_id, first_id)
+        assert sess["_flashes"][-1] == ("info", "이미 본인 계정입니다.")
+
+    client.post(f"/switch-user/{first_id}")
+
+    with client.session_transaction() as sess:
+        assert (sess["user_id"], sess["username"], sess["sv"]) == (first_id, "first-admin", 7)
+        assert not {"impersonating_from", "impersonator_sv"} & sess.keys()
+    assert [log.target_id for log in _security_logs() if log.action == "IMPERSONATE"] == [second_id]
+
+
+# --------------------------------------------------------------------------
 # 권한: ADMIN 만 switch, 그 외 403
 # --------------------------------------------------------------------------
 def test_non_admin_switch_user_forbidden_403(client, app):
