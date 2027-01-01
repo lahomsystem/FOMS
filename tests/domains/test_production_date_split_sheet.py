@@ -162,16 +162,17 @@ def _shown(html: str) -> list[str]:
 def test_sheet_opened_with_a_day_shows_only_that_day_drawings(client, people):
     seed = split_6385()
     login(client, people["admin"])
-    html = _sheet(client, seed.id)  # 날 없이 연 시트 = 전부 + 누른 표시 없는 날짜 단추 둘
+    html = _day_sheet(client, seed.id, "all")  # [전체] = 전부 + 누른 표시 없는 날짜 단추 둘
     assert _shown(html) == ["1", "2", "3", "4", "5", "6"]
     assert html.count('class="foms-prod-page__day"') == 2 and 'aria-current="date"' not in html
+    assert _shown(_sheet(client, seed.id)) == ["1", "2", "3", "4"]  # 날 없이 열면 시공이 안 끝난 첫 차수
     first, second = _day_sheet(client, seed.id, A), _day_sheet(client, seed.id, B)
     assert _shown(first) == ["1", "2", "3", "4"] and _shown(second) == ["5", "6"]
     # 번호는 주문 전체 번호 그대로 — 첫 글 · 장마다 글 모두 "도면 5 / 6"
     assert re.search(r"data-foms-sheet-dwg-cap>도면 5 / 6", second)
     assert 'data-foms-sheet-dwg-cap="도면 5 / 6"' in second and 'data-foms-sheet-dwg-cap="도면 6 / 6"' in second
-    assert f'?day={B}" aria-current="date"><b>{_label(B)}</b> 도면 2장</a>' in second
-    assert f'?day={A}"><b>{_label(A)}</b> 도면 4장</a>' in second  # 다른 날은 단추로
+    assert f'?day={B}" aria-current="date"><b>2차 {_label(B)}</b><em>시공 전</em></a>' in second
+    assert f'?day={A}"><b>1차 {_label(A)}</b><em>시공 전</em></a>' in second  # 다른 날은 단추로
     assert f"시공 {_label(B)}" in second and f"시공 {_label(A)}" in first  # 머리 시공일도 그 날
     assert _shown(_day_sheet(client, seed.id, "2020-01-01")) == _shown(html)  # 그 주문의 날이 아니면 전부
 
@@ -240,7 +241,7 @@ def test_day_with_all_material_done_is_ready_even_if_other_day_is_not(client, pe
 
 
 def test_sheet_day_shows_only_that_day_products(client, people):
-    """작업 시트 '만들 것' · 총 자수 · 머리 제품 이름도 그날 제품만(사장님 2026-12-24 답). 날 없이 열면 전부."""
+    """작업 시트 '만들 것' · 총 자수 · 머리 제품 이름도 그날 제품만(사장님 2026-12-24 답). [전체]를 누르면 전부."""
     seed = split_6385()
     order = db_session.get(Order, seed.id)
     sd = copy.deepcopy(order.structured_data)
@@ -258,7 +259,7 @@ def test_sheet_day_shows_only_that_day_products(client, people):
         title = re.search(r'foms-prod-page__title-prod"[^>]*> · ([^<]*)<', html).group(1)
         return rows, title, re.search(r"총 자수 ([\d.]+)", html).group(1), re.search(r'foms-prod-page__clr"[^>]*>([^<]*)<', html).group(1)
 
-    whole = _sheet(client, seed.id)
+    whole = _day_sheet(client, seed.id, "all")
     first, second = ["붙박이장", "신발장", "화장대", "책상"], ["드레스룸", "수납장"]
     assert view(whole) == ([*first, *second, "취소장"], ", ".join(first + second), "60.0", "색0")
     assert view(_day_sheet(client, seed.id, A)) == (first, ", ".join(first), "40.0", "색0")

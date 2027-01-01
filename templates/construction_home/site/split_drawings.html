@@ -1,0 +1,59 @@
+{#- 분할시공 현장의 도면. 이번 차수 도면만 먼저 보이고, 다른 차수 도면은 아래 단추로 펴서 함께 본다. 옛 화면과 새 화면이 같이 쓴다.
+    이번 차수 도면이 한 장이면 작은 그림 줄을 통째로 접고, 여러 장이면 다른 차수의 작은 그림만 접는다.
+    크게 볼 때 넘겨 보는 묶음은 둘이다. 접었을 때는 이번 차수(round)만, 폈을 때는 모두 넘긴다. -#}
+{%- from 'split_install/parts.html' import split_mark, split_more -%}
+{%- set _rest = _drawings|selectattr('is_other')|list -%}
+{%- set _own = _drawings|rejectattr('is_other')|list -%}
+{%- set _box = 'fld-rounds-' ~ _id -%}
+{%- macro stage(first, total) %}
+    <a class="fld-detail__drawing" href="{{ first.url }}" target="_blank" rel="noopener"
+      data-fld-drawing-stage data-fld-index="0" aria-label="도면 크게 보기">
+      <img src="{{ first.url }}" alt="{{ first.title|default('도면') }}" decoding="async" data-fld-drawing-img>
+      <span class="fld-detail__count" data-fld-drawing-count>1 / {{ total }}</span>
+    </a>
+{%- endmacro -%}
+{%- macro thumbs(drawings, start) %}
+      {%- for d in drawings %}
+      <button type="button" class="fld-detail__thumb{% if start + loop.index0 == 0 %} fld-detail__thumb--selected{% endif %}"
+        data-fld-thumb="{{ start + loop.index0 }}"{% if d.is_other %} data-fld-other{% endif %} data-fld-src="{{ d.url }}" data-fld-title="{{ d.title|default('도면') }}"
+        aria-pressed="{{ 'true' if start + loop.index0 == 0 else 'false' }}" aria-label="도면 {{ start + loop.index }}{% if d.title %} {{ d.title }}{% endif %}">
+        <img src="{{ d.thumb or d.url }}" alt="" loading="lazy" decoding="async">{{ split_mark(site.split, d.key, '이번') }}
+      </button>
+      {%- endfor %}
+{%- endmacro -%}
+{%- macro gallery(drawings, name) %}
+    <div data-fld-gallery{% if name %}="{{ name }}"{% endif %} data-foms-erp-attachment-preview-gallery data-foms-erp-attachment-preview-readonly="true" aria-hidden="true" hidden>
+      {%- for d in drawings %}
+      <span data-foms-erp-attachment-view-url="{{ d.url }}" data-foms-erp-attachment-download-url="{{ d.url }}" data-foms-erp-attachment-label="{{ d.title|default('도면') }}"></span>
+      {%- endfor %}
+    </div>
+{%- endmacro -%}
+{%- if _own %}
+    {{- stage(_own[0], _own|length) }}
+    {%- if site.checklist %}{% include 'install_checklist/phone_list.html' %}{% endif %}
+    {%- if _own|length > 1 %}
+    <div class="fld-detail__thumbs" role="group" aria-label="도면 고르기">
+      {{- thumbs(_own, 0) }}
+      <div class="fld-detail__rounds" id="{{ _box }}" data-fld-rounds hidden>{{ thumbs(_rest, _own|length) }}</div>
+    </div>
+    {%- else %}
+    <div class="fld-detail__thumbs" id="{{ _box }}" role="group" aria-label="도면 고르기" data-fld-rounds hidden>
+      {{- thumbs(_own, 0) }}
+      {{- thumbs(_rest, 1) }}
+    </div>
+    {%- endif %}
+{%- else %}
+    <div class="fld-detail__drawing">
+      <i class="fas fa-drafting-compass" aria-hidden="true"></i>
+      <p class="fld-detail__label">{{ site.split.names }} 도면은 아직 없습니다.</p>
+    </div>
+    <div class="fld-detail__other-only" id="{{ _box }}" data-fld-rounds hidden>
+      {{- stage(_rest[0], _rest|length) }}
+      <div class="fld-detail__thumbs" role="group" aria-label="도면 고르기">
+        {{- thumbs(_rest, 0) }}
+      </div>
+    </div>
+{%- endif %}
+    {{ split_more(site.split, _box, '도면', _rest|length) }}
+    {{- gallery(_drawings, '') }}
+    {%- if _own %}{{ gallery(_own, 'round') }}{% endif %}

@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import copy
 
+import pytest
+
 from foms.services.orders import item_construction_done as icd
 
 UID_A = "aaaaaaaa-0000-4000-8000-000000000001"
@@ -79,6 +81,18 @@ def test_visit_candidates_precheck_by_last_date():
         ("화장대", True), ("베란다장", True), ("부엌가구", False),
     ]
     assert rows[2]["last_label"] == "11/17"
+
+
+@pytest.mark.parametrize("day, done, checked", [
+    ("2026-11-17", (UID_A,), ["부엌가구"]),                # 앞 차수에서 못 끝낸 베란다장은 체크하지 않는다
+    ("2026-11-18", (UID_A,), ["부엌가구"]),                # 하루 늦게 가도 같다
+    ("2026-11-06", (), ["화장대", "베란다장"]),             # 1차를 하루 늦게 갔다
+    ("2026-11-20", (UID_A, UID_C), ["베란다장"]),          # 남은 것이 앞 차수 제품뿐이면 그것을 체크한다
+    ("2026-11-04", (), []),
+])
+def test_only_this_visits_items_are_prechecked(day, done, checked):
+    rows = icd.visit_candidates(_split_sd(done={uid: _mark() for uid in done}), day)
+    assert [row["name"] for row in rows if row["precheck"]] == checked
 
 
 def test_apply_marks_mints_uid_for_legacy_item_and_skips_done():

@@ -1,7 +1,7 @@
-"""전달 창 "어느 제품 도면인가요?"를 진짜 크롬으로 끝까지 누른다(시안 docs/design/mockups/drawing-item-link-mockup.html).
+"""전달 창에서 도면을 바꿔 보내도 제품 연결이 남는지 진짜 크롬으로 끝까지 누른다(시안 docs/design/mockups/2026-12-30-drawing-replace-compare-mockup.html).
 
-제품마다 시공일이 다른 주문에서: 안 고르면 빨간 줄이 서고 요청이 안 나간다 · 바꾸는 도면의 제품을 이어받는다 · 고른 제품이 저장된다 ·
-교체 대상 그림은 잘리지 않는다. 로컬 준비물 서버(파일 SQLite)를 띄운다. 크롬이 없는 곳에서는 건너뛴다.
+제품마다 시공일이 다른 주문에서: 안 고르면 요청이 안 나간다 · 바꾸는 도면의 제품을 이어받는다 · 고른 제품이 저장된다.
+네 길(고객컨펌 전 전체 교체 · 수정본 · 최종 도면 · 바로 반영) 모두 어느 제품 도면인지 남는다. 로컬 준비물 서버(파일 SQLite)를 띄운다. 크롬이 없는 곳에서는 건너뛴다.
 """
 from __future__ import annotations
 
@@ -12,6 +12,8 @@ from contextlib import closing
 from pathlib import Path
 
 import pytest
+
+from tests.support.transfer_compare import place
 
 sync_api = pytest.importorskip("playwright.sync_api")
 
@@ -26,26 +28,35 @@ def _sd(db: str, oid: int) -> dict:
         return json.loads(con.execute("SELECT structured_data FROM orders WHERE id = ?", (oid,)).fetchone()[0])
 
 
-def _seed(db: str, oid: int) -> None:
+def _seed(db: str, oid: int, *, stage: str = "CONFIRM", status: str = "CONFIRMED", links: tuple[tuple[str, ...], ...] = ((U1,),)) -> None:
+    """주문을 그 단계로 옮긴다. ``links`` = 도면 차례대로 이어진 제품. 모자라면 제품이 정해지지 않은 도면이다."""
     sd = _sd(db, oid)
-    sd["items"] = ITEMS
-    sd["drawing_current_files"][0]["item_uids"] = [U1]  # 첫 도면만 제품이 정해져 있다
+    sd["items"], sd["drawing_status"] = ITEMS, status
+    sd["workflow"]["stage"] = stage
+    for index, entry in enumerate(sd["drawing_current_files"]):
+        entry.pop("item_uids", None)
+        if index < len(links):
+            entry["item_uids"] = list(links[index])
     with closing(sqlite3.connect(db, timeout=10)) as con:
-        con.execute("UPDATE orders SET structured_data = ? WHERE id = ?", (json.dumps(sd), oid))
+        con.execute("UPDATE orders SET structured_data = ?, status = ?, erp_stage_code = ? WHERE id = ?", (json.dumps(sd), stage, stage, oid))
         con.commit()
 
 
-def _replace_first_drawing(page, png: Path) -> None:
-    sent: list[str] = []
-    page.on("request", lambda r: sent.append(r.url) if "/transfer-drawing" in r.url else None)
+def _open_window(page) -> None:
     page.locator('[data-bs-target="#dwTransferModal"]:visible').first.click()
     page.wait_for_selector("#dwTransferModal.show")
+
+
+def _replace_first_drawing(page, png: Path, first_key: str) -> None:
+    sent: list[str] = []
+    page.on("request", lambda r: sent.append(r.url) if "/transfer-drawing" in r.url else None)
+    _open_window(page)
     page.select_option("#dw-transfer-mode", "REPLACE")
-    page.locator("#dw-transfer-target-cards .drawing-target-card").first.click()
-    picture = page.locator("#dw-transfer-target-cards .drawing-target-preview img").first
-    assert picture.evaluate("el => [getComputedStyle(el).objectFit, el.parentElement.clientHeight]") == ["contain", 170]
     page.set_input_files("#dw-transfer-files", str(png))
-    sync_api.expect(page.locator("#dw-transfer-preview .dip-ok")).to_contain_text("붙박이장 · 시공 12/28(월)")
+    page.click("#btn-submit-transfer")
+    sync_api.expect(page.locator("[data-dc-msg]")).to_have_text("아직 확인하지 않은 도면이 있습니다. 두 도면을 견줘 봐 주세요.")
+    place(page, png.name, first_key)
+    sync_api.expect(page.locator("[data-dc-root] .dc-item")).to_have_text("제품: 붙박이장 (바꾸는 도면과 같음)")
 
     page.click("#btn-submit-transfer")
     rows = page.locator("[data-dip-current] .dip-row.is-missing")  # 남는 두 장은 제품이 안 정해졌다
@@ -77,6 +88,44 @@ def test_item_button_keeps_the_mockup_padding() -> None:
     assert padding == "6px 14px"
 
 
+def _replace_every_drawing(page, pngs: list[Path], mode: str) -> None:
+    """파일 이름의 번호로 추천한 짝을 한 장씩 확인하고 모두 바꿔 보낸다. 교체는 직접 고른다."""
+    _open_window(page)
+    page.select_option("#dw-transfer-mode", mode)
+    page.set_input_files("#dw-transfer-files", [str(png) for png in pngs])
+    if mode == "REPLACE_ALL":
+        for _ in pngs:
+            page.click('[data-dc="see"]')
+    else:
+        keys = page.locator(".dc-old:not(.plus)").evaluate_all("all => all.map(one => one.dataset.value)")
+        for png, key in zip(reversed(pngs), reversed(keys)):  # 뒤에서부터 골라도 짝이 맞는다
+            place(page, png.name, key)
+    sync_api.expect(page.locator("[data-dc-root] .dc-after .dc-h")).to_have_text("보내고 나면: 3장 바뀜")
+    page.fill("#dw-transfer-note", "문짝 고침")
+    page.click("#btn-submit-transfer")
+    again = page.locator("button:visible", has_text="그래도 보내기")
+    page.wait_for_function("() => location.search.includes('tab=timeline') || document.querySelector('dialog[open] .dfx-btn--go')")
+    if again.count():
+        again.last.click()
+    page.wait_for_url("**/*tab=timeline*")
+
+
+#: 도면을 바꿔 보내는 네 길. (단계, 도면 상태, 전달 모드)
+ROADS = (("DRAWING", "TRANSFERRED", "REPLACE_ALL"), ("DRAWING", "RETURNED", "REPLACE"), ("CONFIRM", "CONFIRMED", "REPLACE_ALL"),
+         ("PRODUCTION", "CONFIRMED", "REPLACE_ALL"), ("CONSTRUCTION", "CONFIRMED", "REPLACE"))
+
+
+def _keeps_links_on_every_road(page, db: str, oid: int, detail: str, pngs: list[Path]) -> None:
+    for stage, status, mode in ROADS:
+        _seed(db, oid, stage=stage, status=status, links=((U1,), (U2, U3), (U3,)))
+        page.goto(detail)
+        page.wait_for_load_state("networkidle")
+        _replace_every_drawing(page, pngs, mode)
+        files = _sd(db, oid)["drawing_current_files"]
+        assert [f["filename"] for f in files] == [png.name for png in pngs], (stage, status, mode)
+        assert [f.get("item_uids") for f in files] == [[U1], [U2, U3], [U3]], (stage, status, mode)
+
+
 def test_item_pick_reaches_the_order_from_the_screen(tmp_path) -> None:
     pytest.importorskip("tools.qa.mockup_compare")  # 화면 시험 도구가 없는 가지(운영 승격 가지)에서는 건너뛴다
     from PIL import Image
@@ -84,8 +133,9 @@ def test_item_pick_reaches_the_order_from_the_screen(tmp_path) -> None:
     from tools.qa.fixtures import FixtureServer
     from tools.qa.mockup_compare import OUTSIDE, _outside, login
 
-    png = tmp_path / "fixed.png"
-    Image.new("RGB", (600, 400), "white").save(png)
+    png, *pngs = [tmp_path / f"{name}.png" for name in ("fixed", "새도면1", "새도면2", "새도면3")]
+    for picture in (png, *pngs):
+        Image.new("RGB", (600, 400), "white").save(picture)
     with sync_api.sync_playwright() as pw:
         try:
             browser = pw.chromium.launch()
@@ -104,13 +154,15 @@ def test_item_pick_reaches_the_order_from_the_screen(tmp_path) -> None:
             page.on("pageerror", lambda e: errors.append(str(e)))
             page.on("dialog", lambda d: d.accept())
             login(page, srv.base_url, *srv.login_for("drafter"))
-            page.goto(f"{srv.base_url}/erp/drawing-workbench/{oid}")
+            detail = f"{srv.base_url}/erp/drawing-workbench/{oid}"
+            page.goto(detail)
             page.wait_for_load_state("networkidle")
-            _replace_first_drawing(page, png)
+            _replace_first_drawing(page, png, _sd(db, oid)["drawing_current_files"][0]["key"])
             files = _sd(db, oid)["drawing_current_files"]
             uids = sorted(tuple(sorted(f.get("item_uids") or [])) for f in files)
             assert uids == [(U1,), (U2,), (U2, U3)], files
             assert next(f for f in files if f["filename"] == png.name)["item_uids"] == [U1]
+            _keeps_links_on_every_road(page, db, oid, detail, pngs)
             assert errors == []
         finally:
             srv.stop()

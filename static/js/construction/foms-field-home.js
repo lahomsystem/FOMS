@@ -73,6 +73,20 @@
   }
 
   // ---- 도면 ---------------------------------------------------------------
+  // 분할시공 현장에서 다른 차수의 도면을 접어 둔 상태인가.
+  function isFolded(root) {
+    var box = root.querySelector('[data-fld-rounds]');
+    return !!box && box.hidden;
+  }
+
+  // 다른 차수의 도면을 펴거나 접은 뒤 장수를 다시 적는다. 접으면 이번 차수의 첫 도면으로 돌아간다.
+  function settleRounds(root) {
+    var stage = root.querySelector('[data-fld-drawing-stage]');
+    var idx = isFolded(root) || !stage ? '0' : stage.getAttribute('data-fld-index') || '0';
+    var thumb = root.querySelector('[data-fld-thumb="' + idx + '"]');
+    if (thumb) selectDrawing(thumb);
+  }
+
   function selectDrawing(thumb) {
     var root = thumb.closest('[data-fld-detail]');
     if (!root) return;
@@ -81,6 +95,7 @@
     var src = thumb.getAttribute('data-fld-src') || '';
     var stage = root.querySelector('[data-fld-drawing-stage]');
     var thumbs = root.querySelectorAll('[data-fld-thumb]');
+    var shown = isFolded(root) ? root.querySelectorAll('[data-fld-thumb]:not([data-fld-other])') : thumbs;
     if (stage && src) {
       stage.setAttribute('data-fld-index', String(idx));
       stage.setAttribute('href', src);
@@ -90,7 +105,7 @@
         img.alt = thumb.getAttribute('data-fld-title') || '도면';
       }
       var count = stage.querySelector('[data-fld-drawing-count]');
-      if (count) count.textContent = (idx + 1) + ' / ' + thumbs.length;
+      if (count) count.textContent = (idx + 1) + ' / ' + shown.length;
     }
     thumbs.forEach(function (t) {
       var on = t === thumb;
@@ -101,7 +116,7 @@
 
   function openDrawingViewer(ev, stage) {
     var root = stage.closest('[data-fld-detail]');
-    var gallery = root && root.querySelector('[data-fld-gallery]');
+    var gallery = root && ((isFolded(root) && root.querySelector('[data-fld-gallery="round"]')) || root.querySelector('[data-fld-gallery]'));
     if (!gallery) return;
     if (typeof window.fomsMountErpAttachmentPreviewGalleries === 'function') {
       window.fomsMountErpAttachmentPreviewGalleries(root);
@@ -245,6 +260,10 @@
     if (tab) { onTabClick(ev, tab); return; }
     var thumb = t.closest('[data-fld-thumb]');
     if (thumb) { ev.preventDefault(); selectDrawing(thumb); return; }
+    var more = t.closest('[data-spl-more]');
+    var rounds = more && more.closest('[data-fld-detail]');
+    // 상자를 펴고 접는 일은 분할시공 스크립트가 맡으므로 그 뒤에 센다.
+    if (rounds) { window.setTimeout(function () { settleRounds(rounds); }, 0); return; }
     var stage = t.closest('[data-fld-drawing-stage]');
     if (stage) openDrawingViewer(ev, stage);
   });

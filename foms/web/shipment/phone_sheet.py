@@ -14,6 +14,7 @@ from typing import Any, Optional
 
 from flask import url_for
 
+from foms.services.split_install.view import SplitView
 from foms.services.construction.my_drawings import other_people_drawing_views
 from foms.services.erp_display import _ensure_dict
 from foms.services.erp_template_filters import strip_product_w_filter
@@ -43,6 +44,7 @@ from foms.services.shipment.item_workers import (clean_names, day_item_names, or
                                                   union_names)
 from foms.services.shipment.packing_factory import packing_glance
 from foms.services.shipment.phone_rows import day_label, row_time_text, time_tone
+from foms.services.shipment.phone_split import aside_views, drawing_keys, round_change, sheet_split
 from foms.services.orders.schedule_row_kind import ROW_DAY_ATTR
 from foms.services.shipment.main_installers import main_applies, main_names
 from foms.services.shipment.separate_install import names_sd
@@ -228,11 +230,13 @@ def phone_sheet_context(db, order: Any, user: Any, *, target_date: str, settings
     time = row_time_text(order)
     unpaid = bool(getattr(order, 'partner_org_id', None)) and order.id in unpaid_order_ids(db, [order.id])
     installer = _is_installer(user)
+    split = sheet_split(order, target_date or '', is_office=not installer)
     product = _product_names(items) or (strip_product_w_filter(order.product or '') or '')
     photos = inspect_photos.rows_by_order(db, [order.id]).get(order.id, [])
     return {
         'installer': installer,
-        'insp': field_view(order, photos, user=user, day=target_date or '', product=product),  # 공장 검수 사진(쿼리 1번)
+        'split': split, 'change': round_change(getattr(order, 'shipment_change_alerts', None) or [], split),
+        'insp': field_view(order, photos, user=user, day=target_date or '', product=product, split=split),  # 공장 검수 사진(쿼리 1번)
         'day': day_label(target_date, today) if target_date else None, 'date': target_date or '',
         'orderer': card.get('orderer_name') or '',
         'urgent': bool((card.get('alerts') or {}).get('urgent')),
@@ -247,7 +251,7 @@ def phone_sheet_context(db, order: Any, user: Any, *, target_date: str, settings
         'load_mark': getattr(sheet_sep, 'load_mark', None),
         'load': _load_view(db, order, sd, is_as=is_as, editable=can_edit_shipment(user), target_date=target_date),
         'separate': bool(getattr(sheet_sep, 'separate', False)) and not is_as,
-        'drawing_count': max(0, drawings - len(_hidden_views(order, user, target_date))),  # 시공팀은 그날 내 품목 도면 수
+        **_drawing_counts(order, user, target_date, split, drawings),
         'packing': _packing(sd),
         'rec_link': getattr(order, 'shipment_as_recommendation_link', None),
         'todo': None if installer else _todo(card, order.id, detail_href),
@@ -263,16 +267,29 @@ def _hidden_views(order: Any, user: Any, day: str) -> set[str]:
     return other_people_drawing_views(order, user, day) if day and _is_installer(user) else set()
 
 
-def phone_drawings(db, order: Any, *, user: Any = None, day: str = '') -> list[dict[str, str]]:
+def _drawing_counts(order: Any, user: Any, day: str, split: Optional[SplitView], drawings: int) -> dict[str, int]:
+    """[도면 n장]에 적을 수와 그 아래 접어 둘 수. 시공팀은 그날 남의 도면을 빼고, 분할시공은 다른 차수 도면을 접는다."""
+    aside = aside_views(order, split)
+    hidden = _hidden_views(order, user, day) - aside
+    return {'drawing_count': max(0, drawings - len(hidden) - len(aside)), 'drawings_aside': len(aside) if drawings else 0}
+
+
+def phone_drawings(db, order: Any, *, user: Any = None, day: str = '',
+                   split: Optional[SplitView] = None) -> list[dict[str, str]]:
     """[도면 n장]을 눌렀을 때 받는 도면 미리보기(카드와 같은 고르기 — 교체된 옛 도면 뺌). 쿼리 1.
 
-    시공팀은 그날(``day``) 내 품목 도면만 — 누구 것인지 모르는 장은 그대로 둔다(``other_people_drawing_views``)."""
+    시공팀은 그날(``day``) 내 품목 도면만 — 누구 것인지 모르는 장은 그대로 둔다(``other_people_drawing_views``).
+    분할시공(``split``)이면 다른 차수 도면도 남기고, 화면이 나눠 그리도록 도면마다 ``key`` 를 단다."""
     sd = _ensure_dict(order.structured_data)
     items = batch_resolve_queue_attachment_preview_items(
         db, [order.id], categories=_DRAWING, structured_data_by_order={order.id: sd}
     ).get(order.id, [])
-    hidden = _hidden_views(order, user, day)
-    return [it for it in items if it.get('view') not in hidden] if hidden else items
+    hidden = _hidden_views(order, user, day) - aside_views(order, split)
+    shown = [it for it in items if it.get('view') not in hidden]
+    if split is None:
+        return shown
+    keys = drawing_keys(order)
+    return [{**it, 'key': keys.get(it['view'], '')} for it in shown]
 
 
 __all__ = ['phone_drawings', 'phone_sheet_context']

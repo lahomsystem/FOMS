@@ -1,0 +1,23 @@
+{#- 도면마다 어느 제품 도면인지 적는 줄. 옛 화면과 새 화면이 함께 쓴다. 고르는 창은 frontend/drawing_base/item_pick/ 에 있다. -#}
+{% macro item_pick_files(tags) -%}
+{% if tags %}
+<link rel="stylesheet" href="{{ asset_url('dist/drawing-base-item-pick.css') }}">
+{% if tags.can_pick %}<script type="module" src="{{ asset_url('dist/drawing-base-item-pick.js') }}"></script>{% endif %}
+{% endif %}
+{%- endmacro %}
+{% macro item_tag(tags, order, key, number) -%}
+{% if tags and key in tags.names %}
+{% set name = tags.names[key] %}
+{% if tags.can_pick %}
+<button type="button" class="dip-tag{% if not name %} is-missing{% endif %}" data-dip data-order-id="{{ order.id }}"
+  data-key="{{ key }}" data-number="{{ number }}" data-mutation-version="{{ order.mutation_version|default('', true) }}"
+  title="{{ name ~ ' 도면입니다. 다른 제품이면 눌러서 바꿔 주세요.' if name else '어느 제품 도면인지 정해지지 않았습니다. 눌러서 골라 주세요.' }}">{{ name or '제품 미정' }}</button>
+{% else %}
+{{ item_name(tags, key) }}
+{% endif %}
+{% endif %}
+{%- endmacro %}
+{#- 누를 수 없는 제품 이름. 휴대폰 도면 목록은 줄 전체가 링크라서 단추를 넣지 않는다. -#}
+{% macro item_name(tags, key) -%}
+{% if tags and key in tags.names %}<span class="dip-tag{% if not tags.names[key] %} is-missing{% endif %}" title="{{ tags.names[key] }}">{{ tags.names[key] or '제품 미정' }}</span>{% endif %}
+{%- endmacro %}

@@ -1,12 +1,25 @@
 {#- 폰 세부 창 [도면 n장]을 눌렀을 때 받는 도면 미리보기(설계서 §4.2 '도면 미리보기 → 세부 창 [도면 n장], 누를 때 불러옴').
     자료 = 카드와 같은 고르기(batch_resolve_queue_attachment_preview_items — 도면만, 교체된 옛 도면 뺌). 누르면 지금 카드처럼
     전체 화면 보기로 넘겨 본다(erp-attachment-preview-open.js — phone-ship-sheet.js 가 넣은 뒤 묶는다). 인라인 style 없음. -#}
-{%- if drawings %}
-<div class="ship-ph-gallery" data-foms-erp-attachment-preview-gallery data-foms-erp-attachment-preview-readonly="true" aria-label="도면 {{ drawings|length }}장">
-  {%- for item in drawings %}
-  <img class="ship-ph-gallery__img" src="{{ item.thumb }}" alt="{{ item.label|default('도면') }}" loading="lazy" decoding="async" data-foms-erp-attachment-view-url="{{ item.view }}" data-foms-erp-attachment-download-url="{{ item.download|default(item.view) }}" data-foms-erp-attachment-label="{{ item.label|default('도면') }}">
+{%- from 'split_install/parts.html' import split_mark, split_more -%}
+{%- macro gallery(items) %}
+<div class="ship-ph-gallery" data-foms-erp-attachment-preview-gallery data-foms-erp-attachment-preview-readonly="true" aria-label="도면 {{ items|length }}장">
+  {%- for item in items %}
+  {% if split %}<figure class="ship-ph-fig">{{ split_mark(split, item.key, '이번 시공') }}{% endif %}<img class="ship-ph-gallery__img" src="{{ item.thumb }}" alt="{{ item.label|default('도면') }}" loading="lazy" decoding="async" data-foms-erp-attachment-view-url="{{ item.view }}" data-foms-erp-attachment-download-url="{{ item.download|default(item.view) }}" data-foms-erp-attachment-label="{{ item.label|default('도면') }}">{% if split %}</figure>{% endif %}
   {%- endfor %}
 </div>
+{%- endmacro -%}
+{#- 분할시공이면 이번 차수 도면만 바로 보이고, 다른 차수 도면은 단추로 펴 본다. -#}
+{%- set now = drawings|rejectattr('key', 'in', split.elsewhere)|list if split else drawings %}
+{%- set aside = drawings|selectattr('key', 'in', split.elsewhere)|list if split else [] %}
+{%- if now %}
+{{- gallery(now) }}
 {%- else %}
-<p class="ship-ph-muted">도면이 없어요</p>
+<p class="ship-ph-muted">{% if aside %}{{ split.names }} 도면은 아직 없습니다.{% else %}도면이 없어요{% endif %}</p>
+{%- endif %}
+{%- if aside %}
+{{ split_more(split, 'ship-drawings-aside-' ~ order.id, '도면', aside|length) }}
+<div id="ship-drawings-aside-{{ order.id }}" hidden>
+{{- gallery(aside) }}
+</div>
 {%- endif %}

@@ -3593,7 +3593,7 @@ async function erpSaveStructuredOnce(opts = {}) {
         if (typeof window.erpInvalidateEstimateCache === 'function') {
             window.erpInvalidateEstimateCache();
         }
-        if (doRedirect) {
+        if (doRedirect) { await window.fomsSplitAsk?.(targetId); // 제품마다 시공일이 다르면 떠나기 전에 그날 도면을 묻는다
             if (redirectUrlOverride) {
                 erpLeaveTo(redirectUrlOverride);
             } else if (isErpOrderDraftMode()) {

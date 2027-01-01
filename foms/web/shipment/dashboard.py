@@ -52,6 +52,7 @@ from foms.services.shipment.readiness import READY_MAKE, attach_ship_readiness, 
 from foms.web.shipment.phone_sheet import _is_installer, phone_assign_view, phone_drawings, phone_sheet_context
 from foms.services.production.inspect_photo_field import attach_row_counts
 from foms.web.shipment.phone_view import build_ship_phone, hide_balance, hide_outsource, search_pairs
+from foms.services.shipment.phone_split import sheet_split
 from foms.services.shipment.phone_scope import VIEW_MINE, phone_scope, table_args as phone_table_args
 from foms.services.production.part_marks_query import order_marks
 from foms.services.production_read_model import fetch_production_current_run_ids
@@ -1142,7 +1143,9 @@ def _phone_drawings_response(db, order, user, day):
     """폰 세부 창 [도면 n장]을 눌렀을 때 받는 도면 미리보기 조각(설계서 §4.2 '누를 때 불러옴') — 쿼리 1.
 
     시공팀은 그날(``day``) 내 품목 도면만(사장님 2026-12-14 "도면을 열면 여전히 도면이 다보여")."""
-    response = make_response(render_template('shipment/partials/shipment_phone_drawings.html',
-                                             order=order, drawings=phone_drawings(db, order, user=user, day=day)))
+    attach_shipment_row_kinds([order], target_date=day or None)
+    split = sheet_split(order, day, is_office=True)
+    response = make_response(render_template('shipment/partials/shipment_phone_drawings.html', order=order, split=split,
+                                             drawings=phone_drawings(db, order, user=user, day=day, split=split)))
     apply_erp_shell_fragment_headers(response, request)
     return response

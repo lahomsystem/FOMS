@@ -42,6 +42,7 @@ data-bar-key="{{ item.key }}"
 {%- elif item.key == 'edit_revision' %} data-bs-toggle="modal" data-bs-target="#dwRevisionEditModal" data-order-id="{{ order_id }}"
 {%- endif %}
 {%- endmacro %}
+{% from 'drawing_base/item_pick.html' import item_name, item_tag %}{% set item_tags = drawing_item_tags(order, item_link) %}
 <div class="erp-mobile-shell foms-drawing-handoff d-lg-none{% if _bar_reason %} foms-drawing-handoff--bar-reason{% endif %}"
   data-handoff-mode="{{ mobile_handoff_view }}"
   data-selected-drawing-key="{{ mobile_handoff_selected_file.key if mobile_handoff_selected_file else '' }}"
@@ -193,6 +194,7 @@ data-bar-key="{{ item.key }}"
             {% if file.chip %}<em>{{ file.chip }}</em>{% endif %}
           </span>
           <span class="foms-drawing-sheet-row__meta">{{ file.meta }}{% if file.note %} · {{ file.note }}{% endif %}</span>
+          {{- item_name(item_tags, file.key) }}
         </span>
         <i class="fas fa-chevron-right" aria-hidden="true"></i>
       </a>
@@ -229,6 +231,7 @@ data-bar-key="{{ item.key }}"
           <span>{% if selected %}{{ selected.no }}번 · {{ selected.filename }}{% else %}도면 없음{% endif %}</span>
           <span>원본 비율 유지 · 전체 보기</span>
         </div>
+        {{- item_tag(item_tags, order, selected.key, selected.no) if selected }}
         {% if selected and selected.view_url %}
         <div class="foms-drawing-viewer__stage">
           {% if selected.download_url %}

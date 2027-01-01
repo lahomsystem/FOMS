@@ -81,8 +81,8 @@
     var input = document.getElementById('dw-transfer-files');
     var files = input && input.files ? Array.prototype.slice.call(input.files) : [];
     var byKey = safeJsonParse(box.getAttribute('data-by-key'), {}) || {};
-    var fix = window.FomsWorkbenchFix;
-    var picked = fix && fix.picked ? fix.picked() : [];
+    var compare = window.FomsTransferCompare;   // 전달 창 비교 칸(frontend/drawing_base/compare)
+    var picked = compare ? compare.picked() : [];
     var seen = {};
     var keep = {};
     rows.textContent = '';
@@ -191,10 +191,6 @@
     if (preview && filesBox() && !preview.__hfpBound) {
       preview.__hfpBound = true;   // 끌어 놓기 · 붙여넣기 · 지우기 모두 미리 보기를 다시 그리므로 그것을 본다
       new MutationObserver(function () { renderFiles(); }).observe(preview, { childList: true });
-      // 바꿀 도면을 고르면 안 누른 파일 줄의 기본 공장이 따라간다. drawing-fix-picks.js 가 누르는 즉시 줄을 새로 그려
-      // 누른 단추가 화면에서 빠지므로 누름이 아니라 다시 그린 것을 본다
-      var pickRows = document.querySelector('#dwTransferModal [data-dfx-pick-rows]');
-      if (pickRows) { new MutationObserver(function () { renderFiles(); }).observe(pickRows, { childList: true }); }
     }
     var pop = document.getElementById('dws-savesend');
     var fixBox = pop && pop.querySelector('[data-savesend-fix]');
@@ -209,9 +205,7 @@
   document.addEventListener('show.bs.modal', function (e) {
     if (e.target && e.target.id === 'dwTransferModal') { fileChosen = {}; bind(); renderFiles(); }
   });
-  document.addEventListener('change', function (e) {
-    if (e.target && e.target.id === 'dw-transfer-mode') { window.setTimeout(renderFiles, 0); }
-  });
+  document.addEventListener('foms:transfer-compare', renderFiles);   // 바꿀 도면을 고르면 안 누른 파일 줄의 기본 공장이 따라간다
   if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', bind); } else { bind(); }
 
   window.FomsHotfixFactory = { collect: collect, wizardPicks: wizardPicks, wizardSent: wizardSent, renderFiles: renderFiles };

@@ -1,0 +1,2 @@
+{#- 주문 화면 맨 위의 분할시공 자리. 분할시공이 아니면 아무것도 적지 않는다. 그림은 frontend/split_install/ask/ 가 그린다. -#}
+{% set split = split_order_screen(order) if order is defined and order and order.id else none %}{% if split %}<div data-split-order="{{ order.id }}" data-split='{{ split|tojson }}'></div>{% endif %}

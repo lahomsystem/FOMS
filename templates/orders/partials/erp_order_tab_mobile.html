@@ -14,7 +14,7 @@ ERP Order mobile-v2 tab pane.
 {% set erp_is_naver_intake = order is defined and order and (order.structured_data or {}).get('source') == 'NAVER_SMARTSTORE' %}
 <div class="tab-pane fade{% if erp_order_active %} show active{% endif %}" id="erp-order" role="tabpanel" lang="ko" data-erp-surface="1"{% if erp_order_active %} data-erp-ready="1"{% endif %}>
     <div class="card erp-order-mobile-card" data-erp-order-id="{{ order.id if order is defined and order else 0 }}">
-        <div class="card-body foms-page-form erp-order-mobile-form">
+        <div class="card-body foms-page-form erp-order-mobile-form">{% include 'split_install/order_slot.html' %}
             {% if erp_is_naver_intake %}
             {# 2026-09-21: 모바일에서는 이 칩이 네이버 원본 서랍의 입구다(플로팅 FAB 대신).
                data-erp-order-source 계약·문구는 그대로, 남은 항목 배지는 FAB 와 같은 클래스로 함께 갱신. #}

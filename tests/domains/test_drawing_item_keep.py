@@ -69,7 +69,7 @@ def test_replacing_every_sheet_in_production_keeps_items_and_splits_by_day(clien
     _patch(oid, lambda sd: sd["items"][0].update(construction_date="2027-01-06"))   # 영업은 제품 시공일만 바꾼다
     sd = sd_of(oid)
     shown = {g.day: [f["filename"] for f in group_files({"date_group": g}, sd["drawing_current_files"])] for g in date_groups(sd)}
-    assert shown == {"2026-12-28": ["c.pdf", "b.pdf"], "2027-01-06": ["a.pdf"]}
+    assert shown == {"2026-12-28": ["b.pdf", "c.pdf"], "2027-01-06": ["a.pdf"]}
 
 
 def test_links_survive_file_after_file(client, team, quiet):

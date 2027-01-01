@@ -227,6 +227,7 @@ ACTION_LABELS: dict[str, str] = {
     "ITEM_CANCELLED_AFTER_CONFIRM": "확정 뒤 제품 취소",
     # 컨펌 전 도면 한 장 빼기(설계서 2026-12-08)
     "DRAWING_FILE_REMOVED": "도면 한 장 빼기",
+    "DRAWING_ITEM_PICKED": "도면의 제품 고름",
     "PRODUCTION_DEFECT_REPORTED": "생산 불량 보고",
     # '불량' 탭 [처리했어요] · [처리 취소](설계서 2026-12-01 불량 모아 보기 §4-1 ②)
     "PRODUCTION_DEFECT_RESOLVED": "생산 불량 처리",

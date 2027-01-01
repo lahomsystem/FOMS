@@ -1,0 +1,45 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>분할시공 시안</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css"><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link rel="stylesheet" href="../../../../static/css/foundation/style-pro-max.css">
+<link rel="stylesheet" href="../../../../static/css/foundation/foms-tokens.css">
+<link rel="stylesheet" href="../../../../static/css/foundation/erp-pro.css">
+<link rel="stylesheet" href="../../../../static/css/contexts/production/sheet.css">
+<link rel="stylesheet" href="../../../../static/css/components/foms-factory-chip.css">
+<link rel="stylesheet" href="../../../../static/css/contexts/production/pen-record.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"><link rel="stylesheet" href="split.css"><script src="art.js"></script></head>
+<style>
+/* 태블릿은 터치 기기 규칙(pointer:coarse)을 그대로 옮김 */
+@media (min-width:992px){.foms-prod-page{height:100vh;display:flex;flex-direction:column}.foms-prod-page__bar{flex-wrap:nowrap}.foms-prod-page__body{flex:1;min-height:0!important}.foms-prod-page__dwg{min-height:0!important}.foms-prod-page__side{overflow:auto}.foms-prod-page__main-btn{padding:12px 86px!important}.foms-prod-page__main{max-height:100%!important}}
+.foms-prod-page__day em{font-style:normal;font-size:14px;font-weight:700;opacity:.95}
+.foms-prod-page__th .spl-t{background:var(--spl);border-radius:5px;padding:2px 7px}.foms-prod-page__th .spl-t.is-done{background:var(--spl-done);color:var(--spl-done-t)}
+@media (max-width:991px){.foms-prod-page__days{gap:6px;padding:10px 6px 0;flex-wrap:nowrap}.foms-prod-page__day{padding:0 10px;gap:5px;white-space:nowrap;flex:none}.foms-prod-page__day b{font-size:16px}}
+.foms-prod-page__th .fpp-fac .foms-fac{position:static;padding:1px 6px;border:1.5px solid var(--foms-fac2-line);border-radius:6px;background:var(--foms-fac2-fill);color:var(--foms-fac2-ink)}
+.foms-prod-page__cap .spl-b{margin-left:6px}
+</style>
+<body><div class="foms-prod-page-wrap"><section class="foms-prod-page"><header class="foms-prod-page__bar"><a class="foms-prod-page__back"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg>생산</a><h1 class="foms-prod-page__title">김○○ <small>#1001</small></h1><span class="foms-prod-page__due" id="due"></span><span class="spl-b" data-new>분할 2차</span><span class="foms-prod-page__sp"></span><a class="foms-prod-page__btn foms-prod-page__btn--ghost">상세</a></header>
+<div class="foms-prod-page__body"><div class="foms-prod-page__dwg"><nav class="foms-prod-page__days" data-new id="days"></nav><p class="foms-prod-page__cap" id="cap"></p><button type="button" class="foms-prod-page__main-btn"><img class="foms-prod-page__main" id="main" alt="도면"></button><button type="button" class="foms-prod-page__nav foms-prod-page__nav--prev" id="pv" aria-label="이전 도면"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button><button type="button" class="foms-prod-page__nav foms-prod-page__nav--next" id="nx" aria-label="다음 도면"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button><div class="foms-prod-page__thumbs" id="th"></div></div>
+<div class="foms-prod-page__side"><div class="foms-prod-page__side-scroll"><div data-new id="strip"></div><section class="foms-prod-page__box"><h2 class="foms-prod-page__h">공정 <small id="sc"></small></h2><div class="foms-prod-page__steps" id="st"></div><p class="foms-prod-page__steps-note" id="sn"></p></section>
+<section class="foms-prod-page__box"><h2 class="foms-prod-page__h">만들 것</h2><ul class="foms-prod-page__items" id="mk"></ul></section></div></div></div></section></div>
+<script>
+var old=HV==='before';$$(old?'[data-new]':'[data-old]').forEach(function(e){e.remove()});
+var tab=old?'all':'2',i=0;
+var SP={fridge:'1791×750×2305',powder:'800×620×2305',bar:'2475×600×2300'};
+function list(){return DW.filter(function(d){return tab==='all'||String(d.v)===tab})}
+function draw(){var L=list();if(i>=L.length)i=0;var d=L[i];
+ $('#main').src=d.src;
+ $('#cap').innerHTML='도면 '+d.no+' / 3'+(old?'':' · '+d.name+' <span class="'+(d.v==1?'spl-b" style="background:var(--spl-done);color:var(--spl-done-t)':'spl-b')+'">'+(d.v==1?'12/28 시공 끝':'1/6 시공')+'</span>');
+ $('#pv').hidden=$('#nx').hidden=L.length<2;
+ $('#th').innerHTML=L.map(function(x,n){return '<button type="button" class="foms-prod-page__th'+(n===i?' is-on':'')+'" data-n="'+n+'"><img src="'+x.src+'" alt=""><span>'+x.no+'</span><span class="fpp-fac"><span class="foms-fac foms-fac--2">2공장</span></span>'+(old?'':'<b class="spl-t'+(x.v==1?' is-done':'')+'">'+(x.v==1?'시공 끝':'1/6')+'</b>')+'</button>'}).join('');
+ $$('#th button').forEach(function(b){b.onclick=function(){i=+b.dataset.n;draw()}});
+ if(old){$('#due').textContent='시공 12/28 (월)';$('#sc').textContent='0/3';var t='2/3 완료 · 미정',c='is-miss';}
+ else{$('#due').textContent='시공 1/6 (수)';
+  $('#days').innerHTML=[['1','1차 12/28','시공 끝'],['2','2차 1/6','시공 전'],['all','전체','']].map(function(a){return '<a class="foms-prod-page__day'+(a[0]===tab?' is-on':'')+'" role="button" tabindex="0" data-d="'+a[0]+'"><b>'+a[1]+'</b><em>'+a[2]+'</em></a>'}).join('');
+  $$('#days a').forEach(function(a){a.onclick=function(){tab=a.dataset.d;i=0;draw()}});
+  $('#sc').textContent=tab==='2'?'3/3':'';
+  var t=tab==='2'?'1/1 완료':tab==='1'?'시공 끝':'냉장고장 완료 · 나머지 시공 끝',c='is-ok';
+  $('#sn').textContent=tab==='2'?'':'홈바장 도면은 제작 완료 뒤 12/24에 바뀌었습니다.';}
+ $('#st').innerHTML=['재단','조립','검수'].map(function(s){return '<div class="foms-prod-page__step is-view is-line'+(c==='is-ok'?' is-done':'')+'"><span>'+s+'</span> <small class="fpp-note '+c+'">'+t+'</small></div>'}).join('');
+ $('#mk').innerHTML=L.map(function(x){return '<li class="foms-prod-page__item"><span>'+x.name+'</span><span>'+SP[x.k]+' · 1</span></li>'}).join('')}
+$('#pv').onclick=function(){i=(i+list().length-1)%list().length;draw()};$('#nx').onclick=function(){i=(i+1)%list().length;draw()};
+if(!old)$('#strip').innerHTML=STRIP('제작 완료');draw();
+</script></body></html>
