@@ -57,6 +57,30 @@ def test_first_page_after_switch(both: BothSides, name: str) -> None:
     assert both(_people, act)[1].goes_to == places[name]
 
 
+def test_switching_again_belongs_to_the_first_admin(both: BothSides) -> None:
+    """다른 관리자로 들어가 있는 동안 또 바꿔도 돌아올 사람과 기록에 남는 사람은 처음 관리자다."""
+    def people() -> dict[str, int]:
+        return {**_people(), "other": add_user("other", role="ADMIN", session_version=9)}
+
+    def act(browser: Visitor, ids: dict[str, int]) -> None:
+        _switch(browser, ids, "other")
+        for name in ("other", "hong"):
+            browser.post(f"/switch-user/{ids[name]}")
+        browser.post("/switch-back")
+        _switch(browser, ids, "other")
+        browser.post(f"/switch-user/{ids['boss']}")
+
+    _, _, same, second, back, _, _, home = both(people, act)
+    assert same.notices[-1] == ("info", "이미 본인 계정입니다.")
+    assert (second.login["username"], second.login["impersonator_sv"]) == ("hong", 4)
+    assert second.login["impersonating_from"] == back.login["user_id"]
+    for page in (back, home):
+        assert (page.login["username"], page.login["sv"]) == ("boss", 4)
+        assert not {"impersonating_from", "impersonator_sv"} & page.login.keys()
+    logs = db_session.query(SecurityLog).filter(SecurityLog.action == "IMPERSONATE").all()
+    assert {log.user_id for log in logs} == {back.login["user_id"]} and len(logs) == 3
+
+
 def test_cannot_switch(both: BothSides) -> None:
     def act(browser: Visitor, ids: dict[str, int]) -> None:
         ids = {**ids, "nobody": 9999}

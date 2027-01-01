@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from foms.areas.naver.service.attach import attach_link_to_order
 from foms.areas.naver.service.extra_payments import ATTACHABLE_RELATIONS
 from foms.areas.naver.service.repay_marks import DISCARDABLE_STATUSES, clear_repay_expected, stage_label
+from foms.core.order_doc import lock_order_row
 from foms.services.erp_display import erp_deposit_amount_from_structured
 from foms.services.orders.soft_delete import soft_delete_order
 from models import Order
@@ -216,12 +217,15 @@ def _discard_note(order: Order, *, claim_code: str, reason: str, actor_is_admin:
 
 
 def _order_to_reconcile(session: Session, *, order_id: int, relation: str, fork: str, claim_code: str) -> Order:
-    """정리할 주문을 읽는다. 어느 길로 정리하든 걸리는 것을 여기서 막는다."""
+    """정리할 주문을 잠그고 읽는다. 어느 길로 정리하든 걸리는 것을 여기서 막는다.
+
+    다른 사람이 저장하는 중이면 끝나기를 기다린다. 먼저 읽으면 그 사람이 적은 것을 옛 문서로 덮어쓴다.
+    """
     if fork not in RECONCILE_FORKS:
         raise ReconcileError(f"알 수 없는 갈래입니다 ({fork}).")
     if relation not in ATTACHABLE_RELATIONS:
         raise ReconcileError(f"붙일 수 없는 관계입니다 ({relation}).")
-    order = session.get(Order, int(order_id))
+    order = lock_order_row(session, int(order_id))
     if order is None or order.deleted_at is not None:
         raise ReconcileError(f"정리할 주문을 찾을 수 없습니다 (order {order_id}).")
     can_run, run_block = run_gate(claim_code)

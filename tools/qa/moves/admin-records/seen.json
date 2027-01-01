@@ -14,10 +14,10 @@
   "foms/web/admin/audit.py": ["b5317d2334f017d0", "8a0630f379583783", "_ACTION_SAMPLE_ROWS", "_CHANGE_SET_MATCH_LIMIT", "_DENIED_ACTIONS", "_DENIED_MESSAGE_PREFIX", "_FILE_ACCESS_ACTIONS", "_PER_PAGE", "_access_log_row", "_apply_access_log_filters", "_apply_change_ledger_filters", "_apply_security_log_filters", "_detail_text", "_display_changes", "_kst_date_bound_utc", "_order_display_names", "_recent_change_templates", "_security_log_row", "change_logs", "file_access_logs", "security_logs", "summarize_user_agent"],
   "foms/web/admin/backup_status.py": ["0e81011dbbb468c2", "7a99b57557a50c08", "backup_heartbeat", "backup_status"],
   "foms/web/admin/ops_approvals.py": ["eaaa12c2689ec202", "", "_mask", "_masked_detail", "_normalize_approval_id", "ops_approval_review"],
-  "foms/web/admin/routes.py": ["f46b6e68ab3969c6", "3eb76aee6669c422"],
+  "foms/web/admin/routes.py": ["a7f7d1469d90f329", "a68ff1c6b12663f4"],
   "foms/web/admin/sent_unregistered_drafts.py": ["3473131bdf731e3c", "85ae5066cce36c01", "_row"],
   "foms/web/auth/menu_choice_form.py": ["52ee79c9d5febfc1", "304a053de4623bf0", "CHECK_FIELD", "PRESENT_FIELD", "TEAM_CHANGED_MESSAGE", "ZERO_MESSAGE", "_row_note", "audit_text", "edit_context", "menu_choice_from_form", "stored_value"],
-  "foms/web/auth/routes.py": ["8d69b914a69ea65d", "d179749135c74934", "_AUDITED_USER_FIELDS", "_PEN_FIELDS", "_as_installer_from_form", "_format_audit_value", "_held_marks_note", "_notification_off_from_form", "_pen_flags_from_form", "_production_factory_from_form", "_production_lang_from_form", "_production_lead_from_form", "_production_parts_from_form", "_render_add_user_form", "_render_edit_user_form", "_team_line_label", "_user_audit_snapshot", "_user_change_detail", "_user_change_summary", "add_user", "approve_user", "delete_user", "edit_user", "handle_reset_request", "reject_user", "user_list"],
+  "foms/web/auth/routes.py": ["975da0f828ab80db", "c6f38da9e0096b3a", "_AUDITED_USER_FIELDS", "_PEN_FIELDS", "_as_installer_from_form", "_format_audit_value", "_held_marks_note", "_notification_off_from_form", "_pen_flags_from_form", "_production_factory_from_form", "_production_lang_from_form", "_production_lead_from_form", "_production_parts_from_form", "_render_add_user_form", "_render_edit_user_form", "_team_line_label", "_user_audit_snapshot", "_user_change_detail", "_user_change_summary", "add_user", "approve_user", "delete_user", "edit_user", "handle_reset_request", "reject_user", "user_list"],
   "foms/web/auth/team_menus.py": ["bf772cbab1778a1d", "7d54c5755cc25cc2", "_TEAM_NAMES", "_build_boxes", "_locked", "_members", "_note_kind", "_someone_left_empty", "team_menus_page", "team_menus_save"],
   "static/css/components/user-list-mobile.css": ["09c5684600cc48e1", "a4faf130d67971eb"],
   "static/css/contexts/admin/audit-tables.css": ["81f4c16a60f2089c", "12e48c620922b041"],
@@ -88,10 +88,10 @@
     "foms/web/auth/routes.py:_user_audit_snapshot → foms/areas/company_admin/service/user_audit.py:snapshot": {"old": "09960389f0644096", "new": "eadd0b4f2a68860e", "verdict": "다름"},
     "foms/web/auth/routes.py:_user_change_detail → foms/areas/company_admin/service/user_save.py:_log_edit": {"old": "4e744f5b8c737582", "new": "8eb783f7e6648522", "verdict": "다름"},
     "foms/web/auth/routes.py:_user_change_summary → foms/areas/company_admin/service/user_audit.py:describe_change": {"old": "a5d0464643c7ef58", "new": "da0fcbeada407171", "verdict": "다름"},
-    "foms/web/auth/routes.py:add_user → foms/areas/company_admin/service/user_save.py:add_user": {"old": "33ab25f6ba38cffe", "new": "c8cb018cc5b85d1c", "verdict": "다름", "dropped": "@auth_bp.route('/admin/users/add', methods=['GET', 'POST'])"},
+    "foms/web/auth/routes.py:add_user → foms/areas/company_admin/service/user_save.py:add_user": {"old": "ef4083d4157bc1bd", "new": "e060dd321555e923", "verdict": "다름", "dropped": "@auth_bp.route('/admin/users/add', methods=['GET', 'POST'])"},
     "foms/web/auth/routes.py:approve_user → foms/areas/company_admin/service/user_requests.py:approve_signup": {"old": "28559abc69c9f8d8", "new": "00440b7187a31661", "verdict": "다름", "dropped": "@auth_bp.route('/admin/users/approve/<int:user_id>', methods=['POST'])"},
     "foms/web/auth/routes.py:delete_user → foms/areas/company_admin/service/user_requests.py:deactivate_user": {"old": "467cf0fec3fa666b", "new": "269604e1a33e6131", "verdict": "다름", "dropped": "@auth_bp.route('/admin/users/delete/<int:user_id>', methods=['POST'])"},
-    "foms/web/auth/routes.py:edit_user → foms/areas/company_admin/service/user_save.py:edit_user": {"old": "e21fd324c1fce116", "new": "3ae7da1f16ecca6b", "verdict": "다름", "dropped": "@auth_bp.route('/admin/users/edit/<int:user_id>', methods=['GET', 'POST'])"},
+    "foms/web/auth/routes.py:edit_user → foms/areas/company_admin/service/user_save.py:edit_user": {"old": "9e0cad96a226ee0b", "new": "c6d73aa43364799c", "verdict": "다름", "dropped": "@auth_bp.route('/admin/users/edit/<int:user_id>', methods=['GET', 'POST'])"},
     "foms/web/auth/routes.py:handle_reset_request → foms/areas/company_admin/service/user_requests.py:close_reset_request": {"old": "01b448767ee7f306", "new": "0102bc9a9fe48348", "verdict": "다름", "dropped": "@auth_bp.route('/admin/password-reset/<int:request_id>/handle', methods=['POST'])"},
     "foms/web/auth/routes.py:reject_user → foms/areas/company_admin/service/user_requests.py:reject_signup": {"old": "9803670895ef6249", "new": "ed78bad74b7c4f0f", "verdict": "다름", "dropped": "@auth_bp.route('/admin/users/reject/<int:user_id>', methods=['POST'])"},
     "foms/web/auth/routes.py:user_list → foms/areas/company_admin/service/user_pages.py:list_page": {"old": "a51708afb81e1fd4", "new": "326edb11eb7bfd74", "verdict": "다름", "dropped": "@auth_bp.route('/admin/users')"},
@@ -119,7 +119,7 @@
     "foms/areas/company_admin/service/user_pages.py": "97af76bf7df4c11e",
     "foms/areas/company_admin/service/user_removal.py": "c42ae3026edcb13b",
     "foms/areas/company_admin/service/user_requests.py": "c84c9ac1592c48a7",
-    "foms/areas/company_admin/service/user_save.py": "d6d7caea78486014",
+    "foms/areas/company_admin/service/user_save.py": "cf65abe13cc61c2f",
     "foms/core/access.py": "d4e1b42c7401e183",
     "foms/core/auth.py": "aea96e5020a6cde4",
     "foms/core/clock.py": "904d6d6691e21204",
@@ -146,9 +146,9 @@
     "foms/services/user_deletion.py": "0c794dbf4e3a5bc6",
     "foms/web/admin/sent_unregistered_drafts.py": "3473131bdf731e3c",
     "foms/web/auth/menu_choice_form.py": "52ee79c9d5febfc1",
-    "foms/web/auth/routes.py": "8d69b914a69ea65d",
+    "foms/web/auth/routes.py": "975da0f828ab80db",
     "foms/web/auth/team_menus.py": "bf772cbab1778a1d",
-    "models.py": "b21a1d0f9a4faaf7"
+    "models.py": "16a221439825b3d1"
    },
    "rest": {},
    "text": "e9b4dcd5ac8c7d15"
@@ -226,10 +226,10 @@
     "foms/services/security_log_writer.py": "71f9de9e71e89ef7",
     "foms/web/admin/backup_status.py": "0e81011dbbb468c2",
     "foms/web/admin/ops_approvals.py": "eaaa12c2689ec202",
-    "foms/web/admin/routes.py": "f46b6e68ab3969c6",
+    "foms/web/admin/routes.py": "a7f7d1469d90f329",
     "foms/web/auth/__init__.py": "8f50f0a3bb5ef4a9",
-    "foms/web/auth/routes.py": "8d69b914a69ea65d",
-    "models.py": "b21a1d0f9a4faaf7"
+    "foms/web/auth/routes.py": "975da0f828ab80db",
+    "models.py": "16a221439825b3d1"
    },
    "rest": {},
    "text": "fd3b95fbf7d2d9c7"
@@ -362,13 +362,13 @@
     "foms/core/auth.py": "aea96e5020a6cde4",
     "foms/core/clock.py": "904d6d6691e21204",
     "foms/core/db.py": "44a3f55293981a0a",
-    "foms/services/audit_message_display.py": "3a3ee51321c35416",
+    "foms/services/audit_message_display.py": "ef4f1c748bafb350",
     "foms/services/datetime_kst.py": "3ef85447540cfd9f",
     "foms/web/admin/audit.py": "b5317d2334f017d0",
-    "foms/web/admin/routes.py": "f46b6e68ab3969c6",
+    "foms/web/admin/routes.py": "a7f7d1469d90f329",
     "foms/web/auth/__init__.py": "8f50f0a3bb5ef4a9",
-    "foms/web/auth/routes.py": "8d69b914a69ea65d",
-    "models.py": "b21a1d0f9a4faaf7"
+    "foms/web/auth/routes.py": "975da0f828ab80db",
+    "models.py": "16a221439825b3d1"
    },
    "rest": {},
    "text": "3904baf55826ac57"

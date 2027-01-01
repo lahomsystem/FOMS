@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Mapping, MutableMapping
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -37,6 +38,9 @@ from foms.services.security.session_guard import (
     user_session_version,
 )
 from models import User
+
+#: 저장에 실패하면 오류의 종류만 적는다.
+logger = logging.getLogger(__name__)
 
 __all__ = [
     "LoginCheck",
@@ -119,7 +123,10 @@ def _find_failure(username: str, password: str, user: User | None) -> _Failure |
         return _Failure("unknown_username", f"로그인 실패: 사용자 {username} (계정 없음)", _WRONG_LOGIN)
     if not user.is_active:
         log_text = f"로그인 실패: 비활성화된 계정 {username} (ID: {user.id})"
-        return _Failure("inactive_account", log_text, "비활성화된 계정입니다. 관리자에게 문의하세요.")
+        # 승인 대기처럼, 쓰지 않는 계정이라는 것도 비밀번호가 맞은 사람에게만 알린다.
+        is_owner = check_password(user, password)
+        screen_text = "비활성화된 계정입니다. 관리자에게 문의하세요." if is_owner else _WRONG_LOGIN
+        return _Failure("inactive_account", log_text, screen_text)
     if not check_password(user, password):
         log_text = f"로그인 실패: 사용자 {username} (ID: {user.id}) (비밀번호 오류)"
         return _Failure("bad_password", log_text, _WRONG_LOGIN)
@@ -311,7 +318,8 @@ def save_profile(
         raise
     except Exception as exc:
         db.rollback()
-        raise Refusal(f"프로필 업데이트 중 오류가 발생했습니다: {exc}") from exc
+        logger.warning("내 정보 저장 실패: %s", type(exc).__name__)
+        raise Refusal("내 정보를 저장하지 못했습니다. 고친 내용을 다시 적고 저장해 주세요.") from exc
     return notices
 
 

@@ -9,7 +9,6 @@ from foms.areas.order_edit.routes.edit_form import (
     read_edit_form_values,
 )
 from foms.areas.order_edit.service.change_words import describe_order_changes
-from foms.areas.order_edit.service.edit_form import parse_order_options
 from foms.areas.order_edit.service.save_edit import FORM_VALUES, FormEdit, save_form_edit
 from foms.areas.order_edit.service.view_context import build_order_edit_get_context
 from foms.areas.order_rules.service.construction_dates import all_construction_dates
@@ -21,6 +20,7 @@ from foms.core.cache import invalidate_dashboard_caches_after_delete_transition
 from foms.core.db import get_db
 from foms.core.jobs import enqueue_geocode_order_address
 from foms.services.erp_permissions import can_edit_construction_schedule, can_edit_erp
+from foms.services.error_logging import log_handled_exception
 from foms.services.orders.regional_missing_orders import (
     MISSING_ORDERS_EDIT_RETURN_URL,
     MISSING_ORDERS_RETURN_TO,
@@ -84,24 +84,6 @@ def _render_edit_order_get(order, return_to, regional_missing_return, constructi
     return response
 
 
-def _render_failed_edit(order, options):
-    """저장하다 오류가 났을 때 고치기 화면을 다시 그린다. options 는 저장하기 전에 풀어 둔 옵션 값이다."""
-    option_type, online_options, direct_options = options
-    return make_response(
-        render_template(
-            'order_edit/edit_order.html',
-            order=order,
-            option_type=option_type,
-            online_options=online_options,
-            direct_options=direct_options,
-            mobile_shell_title=f'{order.customer_name} 고객님' if order.customer_name else '주문 수정',
-            mobile_shell_show_back=True,
-            mobile_shell_back_href=url_for('erp_dashboard.erp_order_mobile_detail', order_id=order.id),
-            erp_sub_nav_active='dashboard',
-        )
-    )
-
-
 def _clear_dashboard_caches():
     """현황 화면이 담아 둔 숫자를 비운다. 이 저장은 저절로 비워지지 않고, 어느 탭의 숫자든 바뀔 수 있다."""
     try:
@@ -125,8 +107,7 @@ def _save_and_answer(db, order, order_id, regional_missing_return):
 
 
 def _answer_edit_post(db, order, order_id, regional_missing_return):
-    """고친 값을 저장하고 답을 돌려준다. 값이 잘못됐으면 None 을 주고, 부른 쪽이 화면을 다시 그린다."""
-    options = parse_order_options(order)
+    """고친 값을 저장하고 답을 돌려준다. 저장하지 못했으면 None 을 주고, 부른 쪽이 화면을 다시 그린다."""
     from_script = request.headers.get('X-Requested-With') == 'XMLHttpRequest'
     try:
         return _save_and_answer(db, order, order_id, regional_missing_return)
@@ -134,13 +115,11 @@ def _answer_edit_post(db, order, order_id, regional_missing_return):
         db.rollback()
         flash('입력 데이터 오류가 있습니다.', 'error')
         return jsonify({'status': 'error', 'message': '입력 데이터 오류'}) if from_script else None
-    except Exception as error:
+    except Exception:  # noqa: BLE001 — 어떤 오류든 되돌리고 못 했다고 알린다. 까닭은 서버 기록에 남긴다.
         db.rollback()
-        current_app.logger.warning("order edit save failed", exc_info=True)
-        flash(f'주문 수정 중 오류가 발생했습니다: {error}', 'error')
-        if from_script:
-            return jsonify({'status': 'error', 'message': '시스템 오류가 발생했습니다.'})
-        return _render_failed_edit(order, options)
+        log_handled_exception('order edit save')
+        flash('주문을 저장하지 못했습니다. 고친 내용을 다시 적고 저장해 주세요.', 'error')
+        return jsonify({'status': 'error', 'message': '시스템 오류가 발생했습니다.'}) if from_script else None
 
 
 def _edit_right(order):

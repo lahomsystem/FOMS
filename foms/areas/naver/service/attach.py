@@ -19,6 +19,7 @@ from foms.areas.naver.service.extra_payments import (
 from foms.areas.naver.service.link_summary import group_siblings_for_attach
 from foms.areas.naver.service.promotion import PromotionError
 from foms.areas.naver.service.repay_marks import DISCARDABLE_STATUSES, read_repay_expected, stage_label
+from foms.core.order_doc import lock_order_row
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.orders.soft_delete import soft_delete_order
 from foms.services.orders.state_axes import read_deleted
@@ -43,9 +44,12 @@ def _find_link(session: Session, link_id: int) -> ExternalOrderLink:
     return link
 
 
-def _find_live_order(session: Session, order_id: int) -> Order:
-    """붙일 주문을 찾는다. 없거나 지운 주문이면 막는다."""
-    order = session.get(Order, int(order_id))
+def _lock_live_order(session: Session, order_id: int) -> Order:
+    """붙일 주문을 잠그고 읽는다. 없거나 지운 주문이면 막는다.
+
+    다른 사람이 저장하는 중이면 끝나기를 기다린다. 먼저 읽으면 그 사람이 적은 것을 옛 문서로 덮어쓴다.
+    """
+    order = lock_order_row(session, int(order_id))
     if order is None or order.deleted_at is not None or order.status == "DELETED":
         raise PromotionError(f"붙일 주문을 찾을 수 없습니다 (order {order_id}).")
     return order
@@ -134,7 +138,7 @@ def attach_link_to_order(session: Session, *, link_id: int, order_id: int,
     if relation not in ATTACHABLE_RELATIONS:
         raise PromotionError(f"붙일 수 없는 관계입니다 ({relation}).")
     link = _find_link(session, link_id)
-    order = _find_live_order(session, order_id)
+    order = _lock_live_order(session, order_id)
     siblings = group_siblings_for_attach(session, link)
     # 줄을 붙이기 전에 센다. 처음 붙는 주문이면 지금 예약금은 네이버 밖에서 받은 돈이라 따로 적어 둔다.
     first_naver_money = _has_no_naver_money(session, order_id)

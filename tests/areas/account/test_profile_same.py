@@ -91,7 +91,8 @@ def test_not_saved(both: BothSides) -> None:
 
     page = both(_hong, act)[1]
     assert page.status == 200
-    assert "프로필 업데이트 중 오류가 발생했습니다" in page.text
+    assert "내 정보를 저장하지 못했습니다. 고친 내용을 다시 적고 저장해 주세요." in page.text
+    assert "저장하지 못함" not in page.text  # 컴퓨터가 낸 오류 글
     assert _me().name == "홍길동"
 
 

@@ -8,7 +8,6 @@ from typing import Any, Callable
 
 from sqlalchemy.orm.attributes import flag_modified
 
-from foms.areas.order_field.queries.orders import find_order
 from foms.areas.order_field.service.field_effects import (
     apply_field_update_change_alerts,
     bridge_as_completed_date,
@@ -41,6 +40,7 @@ from foms.areas.order_stage.service.admin_override import (
 from foms.core.auth import get_user_by_id
 from foms.core.company import current_company
 from foms.core.db import get_db
+from foms.core.order_doc import lock_order_row
 from foms.services.as_content_safety import (
     load_order_structured_data_for_update as _load_order_structured_data_for_update,
 )
@@ -81,7 +81,8 @@ def update_order_field_from_payload(
     order_id = data.get("order_id")
     field = data["field"] if "field" in data else data.get("field_name")
     value = data["value"] if "value" in data else data.get("new_value")
-    order = find_order(db, order_id)
+    # 다른 사람이 저장하는 중이면 끝나기를 기다린다. 먼저 읽으면 그 사람이 적은 것을 옛 문서로 덮어쓴다.
+    order = lock_order_row(db, order_id)
     if not order:
         return {"success": False, "message": "유효하지 않은 주문입니다."}, 404
     status_snapshot = getattr(order, "status", None)

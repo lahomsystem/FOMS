@@ -62,6 +62,11 @@ def fail_at_commit():
 
 
 ERRORS = {"any": RuntimeError("가짜 오류"), "integrity": IntegrityError("가짜 문장", {}, Exception("가짜 참조"))}
+#: 저장하지 못했을 때 화면에 뜨는 글
+NOT_SAVED = {
+    "add": "사용자를 추가하지 못했습니다. 잠시 뒤 다시 해 주세요.",
+    "edit": "사용자 정보를 저장하지 못했습니다. 고친 내용을 다시 적고 저장해 주세요.",
+}
 
 
 @pytest.mark.parametrize("error", ERRORS)
@@ -70,7 +75,7 @@ def test_nothing_is_saved_when_commit_fails(ask, fail_at_commit, name, error):
     fail_at_commit(ERRORS[error])
     before, both = ask(name)
     assert _usernames(both.new.rows) == _usernames(before) and both.new.rows["security_logs"] == []
-    assert "오류" in _said(both) or "실패" in _said(both)
+    _says_it_failed(both, name)
 
 
 @pytest.mark.parametrize("name", REQUESTS)
@@ -82,19 +87,27 @@ def test_saved_rows_stay_when_the_log_fails_after_commit(ask, monkeypatch, name)
         monkeypatch.setattr(importlib.import_module(module), "log_access", fail)
     before, both = ask(name)
     assert both.new.rows["users"] != before["users"] or both.new.rows["password_reset_requests"] != before["password_reset_requests"]
-    assert "오류" in _said(both)
+    _says_it_failed(both, name)
 
 
 @pytest.mark.parametrize(("name", "said"), [("add", "사용자 추가 실패"), ("edit", "사용자 수정 실패")])
 def test_a_failed_save_leaves_only_the_kind_of_error_in_the_log(ask, fail_at_commit, caplog, name, said):
     fail_at_commit(ERRORS["integrity"])
     ask(name)
-    left = [one for one in caplog.records if one.name == "foms.areas.company_admin.service.user_save"]
-    assert [(one.getMessage(), one.exc_info) for one in left] == [(f"{said}: IntegrityError", None)]
+    for place in ("foms.web.auth.routes", "foms.areas.company_admin.service.user_save"):
+        left = [one for one in caplog.records if one.name == place]
+        assert [(one.getMessage(), one.exc_info) for one in left] == [(f"{said}: IntegrityError", None)]
 
 
 def _usernames(rows: dict[str, Any]) -> list[tuple[Any, ...]]:
     return [(row["username"], row["name"], row["is_active"], row["approval_status"]) for row in rows["users"]]
+
+
+def _says_it_failed(both: Both, name: str) -> None:
+    """저장하지 못했다고 알리고, 컴퓨터가 낸 오류 글은 보이지 않는다."""
+    said = _said(both)
+    assert NOT_SAVED.get(name, "오류") in said or name not in NOT_SAVED and "실패" in said
+    assert "가짜 오류" not in said and "가짜 문장" not in said and "가짜 기록 오류" not in said
 
 
 def _said(both: Both) -> str:

@@ -117,6 +117,8 @@ def switch_user(target_user_id: int) -> Response:
     if refusal:
         flash(*refusal)
         return redirect(request.referrer or url_for("order_pages.index"))
+    if target.id == session.get("impersonating_from"):
+        return switch_back()
     _switch_to(target, actor)
     return redirect(_first_page_of(target))
 
@@ -132,10 +134,14 @@ def _why_not_switch(target: User | None, admin_id: int) -> service.Notice | None
 
 
 def _switch_to(target: User, admin: User) -> None:
-    """돌아올 관리자를 세션에 적어 두고 대상으로 바꾼다."""
-    admin_id = admin.id
-    session["impersonating_from"] = admin_id
-    session[IMPERSONATOR_VERSION_KEY] = user_session_version(admin)
+    """돌아올 관리자를 세션에 적어 두고 대상으로 바꾼다.
+
+    다른 관리자로 들어가 있는 동안 또 바꿔도, 돌아올 사람과 기록에 남는 사람은 처음 관리자다.
+    """
+    if not session.get("impersonating_from"):
+        session["impersonating_from"] = admin.id
+        session[IMPERSONATOR_VERSION_KEY] = user_session_version(admin)
+    admin_id = session["impersonating_from"]
     _become(target)
     session[SESSION_VERSION_KEY] = user_session_version(target)
     log_access(

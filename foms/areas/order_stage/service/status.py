@@ -30,7 +30,6 @@ from foms.areas.order_rules.service.status_constants import (
 from foms.areas.order_rules.service.sync_columns import sync_erp_flat_columns
 from foms.areas.order_rules.service.transition import transition_order
 from foms.areas.order_rules.service.transition_commands import TransitionError
-from foms.areas.order_stage.queries.status import find_order
 from foms.areas.order_stage.service.admin_override import Answer, record_admin_override_event
 from foms.areas.order_stage.service.status_common import (
     idempotency_key_of,
@@ -49,6 +48,7 @@ from foms.areas.order_stage.service.status_logistics import (
     completed_logistics_response,
 )
 from foms.core.auth import get_user_by_id, log_access
+from foms.core.order_doc import lock_order_row
 from foms.services.audit_message_display import describe_field_change
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.order_hold.access import enabled as asks_before_moving
@@ -355,7 +355,8 @@ def update_order_status_response(
         return {"success": False, "message": "유효하지 않은 상태입니다."}, 400
     if needs_reason(new_status):
         return reason_needed_body(), 409
-    order = find_order(db, order_id)
+    # 다른 사람이 저장하는 중이면 끝나기를 기다린다. 먼저 읽으면 그 사람이 적은 것을 옛 문서로 덮어쓴다.
+    order = lock_order_row(db, order_id)
     answer = _answer_without_writing(order, new_status)
     if answer is not None:
         return answer

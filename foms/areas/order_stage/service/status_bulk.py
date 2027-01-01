@@ -18,7 +18,7 @@ from foms.areas.order_rules.service.stage_moves import (
     normalize_main_stage,
 )
 from foms.areas.order_rules.service.status_constants import BULK_ACTION_STATUS, STATUS
-from foms.areas.order_stage.queries.status import find_orders
+from foms.areas.order_stage.queries.status import lock_orders
 from foms.areas.order_stage.service.admin_override import (
     GATE_USE_CS_COMPLETE,
     AdminOverride,
@@ -200,7 +200,7 @@ def _change_all(
 ) -> Answer:
     """주문을 하나씩 옮기고 끝에 한 번 커밋한다. 막힌 주문은 까닭별로 모으고 다음 주문으로 간다."""
     result = BulkResult()
-    orders = find_orders(db, order_ids)
+    orders = lock_orders(db, order_ids)
     # 제품 표시 줄은 시공으로 옮길 때만 보므로, 그때만 한 번에 읽는다.
     to_construction = normalize_main_stage(new_status) == "CONSTRUCTION"
     marks = marks_by_order(db, [order.id for order in orders]) if to_construction else {}

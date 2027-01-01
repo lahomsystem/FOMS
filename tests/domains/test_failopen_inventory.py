@@ -47,7 +47,8 @@ _SCANNER_PATH = _REPO_ROOT / "tools" / "harness" / "failopen_scan.py"
 #: 150 → 147 (2026-12-24 코드 정리): 부르는 화면이 없는 주소를 지우면서 그 안의 무로깅 broad catch 3건이
 #: 함께 사라졌다.
 #: 146 → 138 (2026-12-26): 추천 계산은 받은 로거의 ``warn`` 으로 이미 적고 있었다. 훑는 도구가 그것을 알아보게 했다.
-_SWALLOW_BASELINE = 138
+#: 138 → 133 (2027-01-01): 저장하지 못한 까닭을 화면에 보이는 대신 서버 기록에 남기면서 다섯 곳에 로거가 생겼다.
+_SWALLOW_BASELINE = 133
 
 
 def _load_scanner():

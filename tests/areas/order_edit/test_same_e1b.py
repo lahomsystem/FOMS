@@ -314,7 +314,7 @@ def test_status_closes_shipping_first(desk: Desk, logistics: str, status: str) -
 @pytest.mark.parametrize("headers", [None, SCRIPT])
 @pytest.mark.parametrize("name", ["김철수", ""])
 def test_save_goes_wrong(desk: Desk, monkeypatch: pytest.MonkeyPatch, error: Exception, headers: Any, name: str) -> None:
-    """저장하다 오류가 나면 모두 되감고, 화면이면 다시 그린다."""
+    """저장하다 오류가 나면 모두 되감고, 화면이면 처음 열 때와 똑같이 다시 그린다."""
     def broken(*_args: Any, **_values: Any) -> None:
         raise error
 
@@ -324,10 +324,13 @@ def test_save_goes_wrong(desk: Desk, monkeypatch: pytest.MonkeyPatch, error: Exc
     view, told = desk.both(form={**FORM, "customer_name": "이영희", "product": "문"}, headers=headers)
     assert (view[0], desk.saved().product, len(desk.screens)) == (200, "장", 0 if headers else 1)
     assert "커밋" not in desk.log and "되감기" in desk.log and told[0][0] == "error"
-    assert ("입력 데이터 오류" in told[0][1]) == isinstance(error, ValueError)
+    assert told[0][1] == ("입력 데이터 오류가 있습니다." if isinstance(error, ValueError)
+                          else "주문을 저장하지 못했습니다. 고친 내용을 다시 적고 저장해 주세요.")
     if not headers:
-        assert ("erp_bootstrap" in desk.screens[0][1]) == isinstance(error, ValueError)
-        assert desk.screens[0][1]["online_options"] == "'흰색'"
+        drawn = desk.screens[0]
+        assert drawn[1]["online_options"] == "'흰색'"
+        desk.both()
+        assert drawn == desk.screens[0]
 
 
 def test_save_stands_when_clearing_fails(desk: Desk, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture) -> None:

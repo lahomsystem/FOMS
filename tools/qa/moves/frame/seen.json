@@ -191,7 +191,7 @@
   "foms/web/admin/__init__.py": ["be48218431e82645", "11d1184b60e69d86"],
   "foms/web/admin/area_switches.py": ["6b87c859daa0540e", "924243055fb8095a"],
   "foms/web/auth/__init__.py": ["8f50f0a3bb5ef4a9", "6f0014521e078558"],
-  "foms/web/auth/routes.py": ["8d69b914a69ea65d", "f0025025a4ddd5bb", "ROLES", "TEAMS", "_build_next_param", "_normalize_next_url", "get_request_user", "get_user_by_id", "get_user_by_username", "log_access", "login_required", "role_required"],
+  "foms/web/auth/routes.py": ["975da0f828ab80db", "8342f2e8264827c6", "ROLES", "TEAMS", "_build_next_param", "_normalize_next_url", "get_request_user", "get_user_by_id", "get_user_by_username", "log_access", "login_required", "role_required"],
   "foms/web/brain.py": ["48a4b1f68897d54a", "b572265a5a7ebea5"],
   "foms/web/installer_pay.py": ["a27989c883318c8e", "bf2dc86d2b624ac4"],
   "foms/web/orders/listing.py": ["2b1d8212572aeaf4", "69c8cddd57ad5971"],
@@ -348,7 +348,7 @@
     "foms/services/error_logging.py": "59f67d4c37f8b3ea",
     "foms/services/post_auth_navigation.py": "2c83632e449e3722",
     "foms/services/security_log_writer.py": "71f9de9e71e89ef7",
-    "foms/web/auth/routes.py": "8d69b914a69ea65d",
+    "foms/web/auth/routes.py": "975da0f828ab80db",
     "models.py": "16a221439825b3d1"
    },
    "rest": {},

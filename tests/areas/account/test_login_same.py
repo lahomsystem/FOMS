@@ -80,6 +80,8 @@ def test_refused(both: BothSides) -> None:
         browser.sign_in("hong", "")
         browser.sign_in("nobody", WRONG_PASSWORD)
         browser.sign_in("off", PASSWORD)
+        browser.sign_in("off", WRONG_PASSWORD)
+        browser.another_browser()
         browser.sign_in("hong", WRONG_PASSWORD, next="/erp/dashboard")
         browser.sign_in("waiting", WRONG_PASSWORD)
         browser.sign_in("waiting", PASSWORD)
@@ -87,7 +89,7 @@ def test_refused(both: BothSides) -> None:
     seen = both(_team, act)
     texts = [
         "아이디와 비밀번호를 모두 입력해주세요.", "아이디와 비밀번호를 모두 입력해주세요.", WRONG,
-        "비활성화된 계정입니다. 관리자에게 문의하세요.", WRONG, WRONG,
+        "비활성화된 계정입니다. 관리자에게 문의하세요.", WRONG, WRONG, WRONG,
         "가입 승인 대기 중입니다. 관리자 승인 후 로그인할 수 있습니다.",
     ]
     for page, text in zip(seen, texts, strict=True):
@@ -96,7 +98,7 @@ def test_refused(both: BothSides) -> None:
         assert "user_id" not in page.login
     logs = _logs()
     assert [detail["reason"] for *_, detail in logs] == [
-        "unknown_username", "inactive_account", "bad_password", "bad_password", "pending_approval",
+        "unknown_username", "inactive_account", "inactive_account", "bad_password", "bad_password", "pending_approval",
     ]
     assert not any(secret in repr(logs) for secret in (PASSWORD, WRONG_PASSWORD))
 

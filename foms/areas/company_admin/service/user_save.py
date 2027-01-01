@@ -58,10 +58,10 @@ def add_user(
         db.add(user)
         db.commit()
         log_access(f"사용자 추가: {username}", admin_id)
-    except Exception as exc:  # noqa: BLE001 — 어떤 오류든 되돌리고, 관리자가 입력 화면에서 까닭을 읽게 한다.
+    except Exception as exc:  # noqa: BLE001 — 어떤 오류든 되돌리고, 입력 화면에서 못 했다고 알린다.
         db.rollback()
         logger.warning("사용자 추가 실패: %s", type(exc).__name__)
-        return Outcome((Notice(f"사용자 추가 중 오류가 발생했습니다: {exc}", "error"),))
+        return Outcome((Notice("사용자를 추가하지 못했습니다. 잠시 뒤 다시 해 주세요.", "error"),))
     return Outcome((Notice("사용자가 성공적으로 추가되었습니다.", "success"),), is_saved=True)
 
 
@@ -117,10 +117,10 @@ def edit_user(
         if refusal.should_undo:
             db.rollback()
         return _refused(refusal, notices, username)
-    except Exception as exc:  # noqa: BLE001 — 어떤 오류든 되돌리고, 관리자가 수정 화면에서 까닭을 읽게 한다.
+    except Exception as exc:  # noqa: BLE001 — 어떤 오류든 되돌리고, 수정 화면에서 못 했다고 알린다.
         db.rollback()
         logger.warning("사용자 수정 실패: %s", type(exc).__name__)
-        notices.append(Notice(f"사용자 정보 업데이트 중 오류가 발생했습니다: {exc}", "error"))
+        notices.append(Notice("사용자 정보를 저장하지 못했습니다. 고친 내용을 다시 적고 저장해 주세요.", "error"))
         return Outcome(tuple(notices), username=username)
     return Outcome(tuple(notices), is_saved=True, username=username)
 

@@ -16,6 +16,7 @@ from foms.areas.naver.service.repay_marks import (
 )
 from foms.areas.naver_act.service.saving import Refused, saving
 from foms.core.auth import log_access
+from foms.core.order_doc import lock_order_row
 from foms.services.orders.soft_delete import soft_delete_order
 from models import Order, User
 
@@ -98,7 +99,8 @@ def discard_ghost(db: Session, target: dict[str, Any], *, order_id: int, note: s
 
 
 def _order_to_mark(db: Session, order_id: int) -> Order:
-    order = db.get(Order, int(order_id))
+    """표시를 고칠 주문을 잠그고 읽는다. 다른 사람이 저장하는 중이면 끝나기를 기다린다."""
+    order = lock_order_row(db, int(order_id))
     if order is None:
         raise Refused("주문을 찾을 수 없습니다.")
     return order
