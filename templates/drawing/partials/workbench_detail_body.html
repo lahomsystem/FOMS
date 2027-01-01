@@ -1543,7 +1543,7 @@
             {% if revision_requests %}
             {#- 직원 요청 줄 표 "수정 요청 · 영업"(2026-11-26)은 공장 요청 줄 표와 같은 CSS — 생산 · 시공 단계와 공장 요청이 있는 주문은 이미 실려 있다 -#}
             {%- if not drawing_hotfix_stage and not factory_requests and revision_requests | selectattr('staff_tag') | list %}
-            <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/workbench-fix.css') }}?v=20261228b">
+            <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/workbench-fix.css') }}?v=20270101a">
             {%- endif %}
             {% for r in revision_requests %}
             {% set review = r.review_check if r.review_check is mapping else {} %}
@@ -1969,8 +1969,8 @@
         <script src="{{ url_for('static', filename='js/drawing/pen-final-ask.js') }}?v=20261228a" defer></script>
         {% if drawing_hotfix_stage %}
         {#- 생산·시공 단계 수정본(설계서 2026-11-25 §2-3, D2) — '바뀐 도면' 줄 · 메모 꼭 적기 · 보내기 전 확인 창 -#}
-        <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/workbench-fix.css') }}?v=20261228b">
-        <script src="{{ url_for('static', filename='js/drawing/drawing-fix-send.js') }}?v=20261228a" defer></script>
+        <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/workbench-fix.css') }}?v=20270101a">
+        <script src="{{ url_for('static', filename='js/drawing/drawing-fix-send.js') }}?v=20270101a" defer></script>
         <script type="module" src="{{ asset_url('dist/drawing-detail-transfer-fix.js') }}"></script>
         {#- 보낼 장마다 공장 같이 고르기(사장님 12-22 "바로 반영 창에서만 같이 고르게") — 모양은 공장 칸 그대로 -#}
         {%- if hotfix_factory_pick %}
@@ -1978,7 +1978,7 @@
         <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/sheet-factory.css') }}?v=20261222b">
         {%- endif %}
         <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/hotfix-factory-pick.css') }}?v=20261222a">
-        <script src="{{ url_for('static', filename='js/drawing/hotfix-factory-pick.js') }}?v=20261222c" defer></script>
+        <script src="{{ url_for('static', filename='js/drawing/hotfix-factory-pick.js') }}?v=20270101a" defer></script>
         {%- endif %}
         {% endif %}
         {#- 수정 요청 대상 그림 전체 보이기 · 제품마다 시공일이 다른 주문의 "어느 제품 도면인가요?"(12-24 승인 시안 drawing-item-link-mockup) -#}
