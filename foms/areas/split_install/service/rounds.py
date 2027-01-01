@@ -1,0 +1,93 @@
+"""제품마다 시공일이 다른 주문을 시공일 차례로 나눈다. 첫 시공일이 같은 제품끼리 한 차수다. 조회하지 않는다."""
+
+from __future__ import annotations
+
+from typing import Any, NamedTuple, Optional
+
+from foms.core.order_doc import read_doc
+from foms.services.feature_flags import is_item_construction_done_enabled
+from foms.services.orders.construction_dates import short_date_label
+from foms.services.orders.drawing_confirm_partial import file_item_uids
+from foms.services.orders.item_construction_done import ItemLine, item_lines
+from foms.services.orders.item_no_drawing import is_no_drawing
+from foms.services.orders.state_axes import read_main_stage
+from foms.services.production.ship_dates import SHIP_BUILD, ship_dates
+
+#: 시공이 다 끝난 단계. 마지막 방문은 제품마다 끝 표시를 남기지 않아도 끝난 것이다.
+_FINISHED = frozenset({"CS", "COMPLETED"})
+
+
+class Product(NamedTuple):
+    """한 차수의 제품. ``ref`` 는 도면 줄의 ``item_uids`` 와 같은 값이다."""
+
+    ref: str
+    name: str
+    is_done: bool
+    has_drawing: bool
+
+
+class Round(NamedTuple):
+    """같은 날 시공을 시작하는 제품들과, 그 제품에만 이어진 도면."""
+
+    no: int
+    day: str
+    days: frozenset[str]
+    products: tuple[Product, ...]
+    keys: frozenset[str]
+
+    @property
+    def label(self) -> str:
+        """화면에 적는 날짜. 예: ``1/6``"""
+        return short_date_label(self.day)
+
+    @property
+    def is_done(self) -> bool:
+        return all(product.is_done for product in self.products)
+
+
+def _is_on_build_day(order: Any, doc: dict[str, Any]) -> bool:
+    """시공일에 싣는 주문인지. 상차일 하루에 모두 싣는 지방 주문은 나누지 않는다."""
+    ship = ship_dates(doc, regional=bool(getattr(order, "is_regional", False)),
+                      loading_date=getattr(order, "shipping_scheduled_date", None), partner_org_id=None, stage_code=None)
+    return bool(ship) and ship[0][1] == SHIP_BUILD
+
+
+def _lines_by_day(doc: dict[str, Any]) -> dict[str, list[ItemLine]]:
+    by_day: dict[str, list[ItemLine]] = {}
+    for line in item_lines(doc):
+        if line.dates:
+            by_day.setdefault(line.dates[0], []).append(line)
+    return dict(sorted(by_day.items()))
+
+
+def _file_refs(doc: dict[str, Any]) -> dict[str, set[str]]:
+    """지금 도면의 key 마다 이어진 제품. 비었으면 어느 제품 도면인지 모르는 것이다."""
+    files = [entry for entry in doc.get("drawing_current_files") or [] if isinstance(entry, dict) and entry.get("key")]
+    return {str(entry["key"]): set(file_item_uids(doc, entry)) for entry in files}
+
+
+def split_rounds(order: Any) -> tuple[Round, ...]:
+    """차수 목록(날 순). 분할시공이 아닌 주문은 빈 값이다."""
+    if not is_item_construction_done_enabled():
+        return ()
+    doc = read_doc(order.structured_data)
+    by_day = _lines_by_day(doc)
+    if len(by_day) < 2 or not _is_on_build_day(order, doc):
+        return ()
+    is_over = read_main_stage(order) in _FINISHED
+    raw, file_refs = doc["items"], _file_refs(doc)
+    owner = {ref: day for day, lines in by_day.items() for line in lines for ref in (line.ref, line.uid) if ref}
+    days_of = {key: {owner[ref] for ref in refs if ref in owner} for key, refs in file_refs.items()}
+    return tuple(
+        Round(no, day, frozenset(one for line in lines for one in line.dates),
+              tuple(Product(line.ref, line.name, is_over or line.is_done, not is_no_drawing(raw[line.index])) for line in lines),
+              frozenset(key for key, days in days_of.items() if days == {day}))
+        for no, (day, lines) in enumerate(by_day.items(), 1))
+
+
+def round_of(rounds: tuple[Round, ...], day: Optional[str]) -> Optional[Round]:
+    """그날의 차수. 날을 주지 않으면 아직 안 끝난 첫 차수(모두 끝났으면 마지막)다. 그날 시공하는 제품이 없으면 ``None``."""
+    if not day:
+        return next((one for one in rounds if not one.is_done), rounds[-1] if rounds else None)
+    started = [one for one in rounds if day in one.days]
+    return started[-1] if started else None

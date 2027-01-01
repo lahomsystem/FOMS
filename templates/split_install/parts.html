@@ -1,0 +1,23 @@
+{#- 분할시공 조각: 배지 하나, 차수 줄 하나, 도면 딱지 하나. 출고 · 생산 · 시공 · 주문 화면이 함께 쓴다. 값은 split_install(order, day) 이 준다. -#}
+{% macro split_files() -%}
+<link rel="stylesheet" href="{{ asset_url('dist/split-install.css') }}">
+<script type="module" src="{{ asset_url('dist/split-install.js') }}"></script>
+{%- endmacro %}
+{% macro split_badge(split) -%}
+{% if split %}<span class="spl-b">{{ split.badge }}</span>{% endif %}
+{%- endmacro %}
+{% macro split_rows(split) -%}
+{% if split %}<div class="spl" role="group" aria-label="분할시공">
+{% for row in split.rows %}<div class="spl-r{% if row.tone %} {{ row.tone }}{% endif %}"><b>{{ row.title }}</b><span>{{ row.names }}</span><em>{{ row.word }}</em></div>
+{% endfor %}</div>{% endif %}
+{%- endmacro %}
+{#- word 는 이번 차수 도면에 적는 말이다. 비우면 날짜를 적는다. -#}
+{% macro split_mark(split, key, word='') -%}
+{% set mark = split.marks.get(key) if split else none %}
+{% if mark %}<span class="spl-t{% if mark.is_done %} is-done{% endif %}">{{ '시공 끝' if mark.is_done else (word if word and mark.is_now else mark.label) }}</span>{% endif %}
+{%- endmacro %}
+{#- 접어 둔 상자(box)를 펴는 단추. 상자에는 hidden 을 적어 둔다. what 은 '도면' 이나 '제품 사진' 이다. -#}
+{% macro split_more(split, box, what, count) -%}
+{% if split and count %}<button type="button" class="spl-more" data-spl-more="{{ box }}" aria-expanded="false" aria-controls="{{ box }}"
+  data-spl-open="{{ split.elsewhere_title }} {{ what }} {{ count }}장 보기" data-spl-close="{{ split.elsewhere_title }} {{ what }} 접기">{{ split.elsewhere_title }} {{ what }} {{ count }}장 보기</button>{% endif %}
+{%- endmacro %}

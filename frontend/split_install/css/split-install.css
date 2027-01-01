@@ -1,0 +1,38 @@
+/* 분할시공을 알리는 모양: 배지 하나, 차수 줄 하나, 도면 딱지 하나, 접어 둔 것을 펴는 단추 하나.
+   청록은 다른 배지 색과 섞이지 않고, 끝난 차수는 시공 화면의 '완료' 연초록과 같다. */
+.spl-b, .spl, .spl-t, .spl-more {
+  --spl: #0f766e;
+  --spl-soft: #e3f5f2;
+  --spl-line: #8fd0c7;
+  --spl-done: #d2f8ea;
+  --spl-done-t: #027a51;
+}
+.spl-b {
+  display: inline-flex; flex: 0 0 auto; align-items: center; min-height: 24px; padding: 0 8px; border-radius: 6px;
+  background: var(--spl); color: #fff; font-size: calc(14px * var(--foms-fs, 1)); font-weight: 700; line-height: 1.2; white-space: nowrap;
+}
+.spl {
+  margin: 10px 0; overflow: hidden; border: 1px solid var(--spl-line); border-radius: 12px; background: #fff; color: #14171c;
+  font-size: calc(15px * var(--foms-fs, 1)); line-height: 1.4; letter-spacing: -0.01em; word-break: keep-all;
+}
+.spl-r { display: grid; grid-template-columns: 76px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 9px 12px; }
+.spl-r + .spl-r { border-top: 1px solid #d9ece9; }
+.spl-r b { font-weight: 700; white-space: nowrap; }
+.spl-r em {
+  padding: 2px 8px; border-radius: 6px; background: #dbe7fb; color: #1d4b91; font-size: calc(14px * var(--foms-fs, 1)); font-style: normal; font-weight: 700; white-space: nowrap;
+}
+.spl-r.is-done { color: #4b525d; }
+.spl-r.is-done em { background: var(--spl-done); color: var(--spl-done-t); }
+.spl-r.is-now { background: var(--spl-soft); }
+.spl-r.is-now b, .spl-r.is-now span { color: #0b4f4a; font-weight: 800; }
+.spl-r.is-now em { background: var(--spl); color: #fff; }
+.spl-r.is-ask em { background: #ffe1c9; color: #9a3412; }
+.spl-more {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; border: 0; background: none; color: #0b5f58; font: inherit;
+  font-size: calc(15px * var(--foms-fs, 1)); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+}
+.spl-t {
+  position: absolute; z-index: 2; top: 4px; left: 4px; padding: 2px 7px; border-radius: 5px; background: var(--spl); color: #fff;
+  font-size: calc(13px * var(--foms-fs, 1)); font-weight: 800; line-height: 1.35;
+}
+.spl-t.is-done { background: var(--spl-done); color: var(--spl-done-t); }
