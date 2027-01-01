@@ -88,6 +88,7 @@ _init_worker_sentry()
 
 # 목록 작은 그림 작업 본체(Flask 앱 ``foms.platform`` 을 열지 않는 모듈 — 저장소 · 큐 · Pillow 만). 워커 단독 실행 때
 # 저장소 루트가 sys.path 에 먼저 들어가야 하므로 경로 설정 뒤 여기서 연다(함수 안 지연 import 는 레이어 래칫이 막는다).
+from foms.core.own_words import own_words  # noqa: E402
 from foms.services.files.list_thumb import create_list_thumb  # noqa: E402
 from foms.services.files.part_thumb import (  # noqa: E402
     RESULT_MISSING,
@@ -525,7 +526,7 @@ def run_naver_fulfillment_task(link_id: int, action: str, actor_user_id=None,
             try:
                 naver_fulfillment.record_task_failure(
                     db, link_id=int(link_id), action=str(action),
-                    reason=f"작업이 실패했습니다: {exc}")
+                    reason=f"작업이 실패했습니다: {own_words(exc, '네이버에서 처리되었는지 먼저 확인해 주세요.')}")
                 db.commit()
             except Exception as record_exc:  # noqa: BLE001 - 통지 실패가 원인을 덮지 않게
                 db.rollback()

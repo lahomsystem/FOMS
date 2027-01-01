@@ -31,6 +31,7 @@ from sqlalchemy.orm.attributes import flag_modified
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.erp_display import _ensure_dict
 from foms.services.erp_sync_columns import sync_erp_flat_columns
+from foms.services.error_logging import log_handled_exception
 from foms.services.orders.admin_override import (
     GATE_STEPS_INCOMPLETE,
     admin_override_error,
@@ -272,9 +273,10 @@ def complete_production(db: Any, order_id: int, user: Any, user_id: Any, body: d
         db.commit()
         floor_alarm.flush(db)  # 커밋 바로 뒤 — 실패해도 완료를 되감지 않는다
         return jsonify({"success": True, "message": "제작이 완료됐어요. (시공 대기로 바뀜)", "new_status": "CONSTRUCTION"})
-    except Exception as exc:  # noqa: BLE001 - 최종 방어(구체 전이 예외는 위에서 매핑)
+    except Exception:  # noqa: BLE001 - 최종 방어(구체 전이 예외는 위에서 매핑)
+        log_handled_exception("production-complete")
         db.rollback()
-        return jsonify({"success": False, "message": str(exc)}), 500
+        return jsonify({"success": False, "message": "처리하지 못했어요. 잠시 뒤 다시 눌러 주세요."}), 500
 
 
 def _complete_gates(db: Any, order: Order, sd: dict[str, Any], release_hold: bool, override: Any, punched: list, *,

@@ -222,7 +222,7 @@ def log_call_response(order_id: int) -> Any:
     except Exception as exc:  # noqa: BLE001 - 상위에서 롤백 후 500 반환
         db.rollback()
         logger.exception("[ORDERS] call-log 오류: %s", exc)
-        return jsonify({"success": False, "error": str(exc)}), 500
+        return jsonify({"success": False, "error": "통화 결과를 저장하지 못했습니다. 잠시 뒤 다시 해 주세요."}), 500
 
     # P1-2: 통화 기록(sd.calls)은 7 family 캐시 DTO 어디에도 없다. 이 저장은 execute_order_mutation
     # 을 타므로 MUT-CACHE-01 리스너가 커밋 직후 orders + 현재 단계 family 를 이미 비운다. 실측일을

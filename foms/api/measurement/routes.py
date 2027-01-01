@@ -523,7 +523,7 @@ def api_erp_measurement_update(order_id):
     except Exception as e:  # noqa: BLE001 - 롤백 후 500
         db.rollback()
         logger.exception("[ERP_MEASUREMENT] 업데이트 오류: %s", e)
-        return jsonify({'success': False, 'message': str(e)}), 500
+        return jsonify({'success': False, 'message': '실측 내용을 저장하지 못했습니다. 잠시 뒤 다시 해 주세요.'}), 500
 
     resp = jsonify({'success': True, 'mutation_receipt': outcome.read_receipt_id})
     for header, hvalue in outcome.headers.items():

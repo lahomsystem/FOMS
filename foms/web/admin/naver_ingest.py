@@ -28,6 +28,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.sql.elements import ColumnElement
 
 from db import get_db
+from foms.core.own_words import own_words
 from foms.services.auth.freelancer_scope import is_freelancer_user
 from foms.services.common.ept_b7_profile import apply_ept_b7_render_headers, phase
 from foms.services.datetime_kst import (format_datetime_kst, get_today_kst,
@@ -68,10 +69,11 @@ logger = logging.getLogger(__name__)
 
 
 def _failure_reason(exc: Exception) -> str:
-    """실패 사유를 화면에 보일 글로 바꾼다. DB 오류 원문에는 SQL 과 고객 정보가 실려서 가린다."""
-    if isinstance(exc, SQLAlchemyError):
-        return "저장하는 중에 문제가 생겼습니다. 잠시 뒤에 다시 해 보고, 계속되면 관리자에게 알려 주세요."
-    return str(exc)
+    """실패 사유를 화면에 보일 글로 바꾼다. 우리가 쓴 까닭만 그대로 보인다.
+
+    DB 오류 원문에는 SQL 과 고객 정보가 실리고, 그 밖의 오류 원문도 직원이 읽을 수 없는 글이다.
+    """
+    return own_words(exc, "저장하는 중에 문제가 생겼습니다. 잠시 뒤에 다시 해 보고, 계속되면 관리자에게 알려 주세요.")
 
 
 def _request_role() -> str:

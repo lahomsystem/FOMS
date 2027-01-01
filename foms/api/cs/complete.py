@@ -15,6 +15,7 @@ from flask import Blueprint, jsonify, request, session
 from foms.web.auth import get_user_by_id, login_required
 from db import get_db
 from foms.services.erp_permissions import erp_edit_required
+from foms.services.error_logging import log_handled_exception
 from foms.services.orders.admin_override import (
     admin_override_error,
     log_admin_override_denied,
@@ -103,9 +104,10 @@ def api_cs_complete(order_id):
                    else "CS가 완료되어 최종 완료 처리되었습니다.")
         return jsonify({"success": True, "message": message,
                         "new_status": "COMPLETED"})
-    except Exception as e:
+    except Exception:
+        log_handled_exception("cs-complete")
         db.rollback()
-        return jsonify({"success": False, "message": str(e)}), 500
+        return jsonify({"success": False, "message": "완료로 처리하지 못했습니다. 잠시 뒤 다시 해 주세요."}), 500
 
 
 __all__ = ["erp_orders_cs_bp", "api_cs_complete"]

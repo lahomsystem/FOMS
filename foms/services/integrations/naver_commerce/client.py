@@ -30,6 +30,7 @@ from typing import Any, Callable, Iterator, Optional, Protocol, Sequence
 
 import bcrypt
 
+from foms.core.own_words import own_words
 from foms.services.integrations.naver_commerce.settle_enums import (
     PERIOD_TYPES,
     SETTLE_DECISION_TYPES,
@@ -165,6 +166,12 @@ class CallSpacer:
 CLAIM_CALL_SPACER = CallSpacer(CLAIM_CALLS_PER_SECOND)
 
 
+#: 네이버에서 처리되었는지 모를 때 덧붙이는 말. 읽어 오기만 하는 일에는 확인할 것이 없어 ``stopped_because`` 가 바꿔 적는다.
+_CHECK_FIRST = "네이버에서 상태를 확인한 뒤 다시 해 주세요."
+_CUT_OFF = f"네이버와 연결이 끊겼습니다. {_CHECK_FIRST}"
+_UNREADABLE = f"네이버의 답을 읽지 못했습니다. {_CHECK_FIRST}"
+
+
 class NaverCommerceError(Exception):
     """네이버 커머스API 연동 실패의 최상위 예외."""
 
@@ -185,6 +192,16 @@ class NaverCommerceHTTPError(NaverCommerceError):
         self.status = status
         self.body = body
         self.url = url
+
+
+def stopped_because(exc: Exception) -> str:
+    """수집이나 정산 동기화가 멈춘 까닭을 화면에 보일 글로 바꾼다.
+
+    네이버가 보낸 까닭과 우리가 쓴 글은 그대로 두고, 그 밖의 글은 가린다. DB 오류의 글에는 SQL 과 고객 정보가 실린다.
+    """
+    if isinstance(exc, NaverCommerceError):
+        return str(exc).replace(_CHECK_FIRST, "잠시 뒤 다시 해 주세요.")
+    return own_words(exc, "받은 자료를 저장하는 중에 문제가 생겼습니다. 잠시 뒤에 다시 해 보고, 계속되면 관리자에게 알려 주세요.")
 
 
 class TokenCache(Protocol):
@@ -1257,7 +1274,8 @@ class NaverCommerceClient:
             except Exception as exc:  # noqa: BLE001 - 네트워크 계층 예외는 재시도 대상
                 # 불가역 호출은 여기서 멈춘다 — 타임아웃은 "안 나갔다"가 아니다.
                 if not retry or attempt >= self._max_retries:
-                    raise NaverCommerceError(f"{method} {url} 네트워크 실패: {exc}") from exc
+                    logger.warning("[NAVER] %s %s 네트워크 실패: %s", method, url, exc)
+                    raise NaverCommerceError(_CUT_OFF) from exc
                 attempt += 1
                 self._backoff(attempt, reason=str(exc))
                 continue
@@ -1357,9 +1375,11 @@ class NaverCommerceClient:
         try:
             payload = response.json()
         except Exception as exc:  # noqa: BLE001 - 본문 파싱 실패는 그대로 실패다
-            raise NaverCommerceError(f"{url} 응답 JSON 파싱 실패: {exc}") from exc
+            logger.warning("[NAVER] %s 응답 JSON 파싱 실패: %s", url, exc)
+            raise NaverCommerceError(_UNREADABLE) from exc
         if not isinstance(payload, dict):
-            raise NaverCommerceError(f"{url} 응답이 dict 가 아니다: {type(payload).__name__}")
+            logger.warning("[NAVER] %s 응답이 dict 가 아니다: %s", url, type(payload).__name__)
+            raise NaverCommerceError(_UNREADABLE)
         return payload
 
     @staticmethod

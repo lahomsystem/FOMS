@@ -15,6 +15,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 
 import pytest
+from sqlalchemy.exc import OperationalError
 
 from db import db_session
 from foms.services.integrations.naver_commerce import backfill as backfill_mod
@@ -260,6 +261,18 @@ def test_failed_window_keeps_earlier_progress_and_records_error(app):
     state = read_state(db_session)
     assert state["running"] is False
     assert "네이버 500" in state["last_error"]
+
+
+def test_a_database_text_is_not_written_down_as_the_reason(app):
+    """멈춘 까닭은 화면에 보인다. DB 오류의 글에는 SQL 과 고객 정보가 실려서 적지 않는다."""
+    class Broken(WindowClient):
+        def get_last_changed_statuses(self, start, end):
+            raise OperationalError("INSERT INTO external_order_links", {"name": "홍길동"}, Exception("끊김"))
+
+    payload = _run(Broken([], []), days=1)
+    written = f"{payload} {read_state(db_session)}"
+    assert "받은 자료를 저장하는 중에 문제가 생겼습니다." in payload["failed"]
+    assert "INSERT" not in written and "홍길동" not in written
 
 
 def test_calls_are_spaced_between_windows(app):

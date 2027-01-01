@@ -12,6 +12,7 @@ from datetime import datetime, timedelta
 
 import bcrypt
 import pytest
+from sqlalchemy.exc import OperationalError
 
 from foms.services.integrations.naver_commerce.client import (
     CLAIM_CALLS_PER_SECOND,
@@ -27,6 +28,7 @@ from foms.services.integrations.naver_commerce.client import (
     NaverCommerceHTTPError,
     build_signature,
     iter_time_windows,
+    stopped_because,
 )
 
 CLIENT_ID = "test-client-id"
@@ -364,7 +366,7 @@ def test_persistent_unauthorized_raises_auth_error_without_loop():
     assert len(transport.calls_to(TOKEN_PATH)) == 2
 
 
-def test_network_exception_is_retried_then_raises():
+def test_network_exception_is_retried_then_raises(caplog):
     """네트워크 예외도 재시도 대상이고, 소진되면 연동 오류로 올린다."""
 
     class ExplodingTransport:
@@ -383,10 +385,13 @@ def test_network_exception_is_retried_then_raises():
                                  token_cache=MemoryTokenCache(), sleep=slept.append,
                                  max_retries=2)
     start = datetime(2026, 8, 10, 0, 0, tzinfo=KST)
-    with pytest.raises(NaverCommerceError):
+    with pytest.raises(NaverCommerceError) as stopped:
         client.get_last_changed_statuses(start, start + timedelta(hours=1))
     assert transport.count == 3  # 첫 시도 + 2회 재시도
     assert slept == [1.0, 2.0]
+    # 이 글은 실패 까닭으로 적혀 워크벤치에 그대로 보인다. 주소와 영어 까닭은 기록에만 남는다.
+    assert str(stopped.value) == "네이버와 연결이 끊겼습니다. 네이버에서 상태를 확인한 뒤 다시 해 주세요."
+    assert "connection reset" in caplog.text and CHANGED_PATH in caplog.text
 
 
 def test_unparseable_body_raises_integration_error():
@@ -397,8 +402,22 @@ def test_unparseable_body_raises_integration_error():
     }
     client, _, _ = make_client(routes)
     start = datetime(2026, 8, 10, 0, 0, tzinfo=KST)
-    with pytest.raises(NaverCommerceError):
+    with pytest.raises(NaverCommerceError, match="^네이버의 답을 읽지 못했습니다"):
         client.get_last_changed_statuses(start, start + timedelta(hours=1))
+
+
+@pytest.mark.parametrize("error, shown", [
+    (NaverCommerceError("네이버와 연결이 끊겼습니다. 네이버에서 상태를 확인한 뒤 다시 해 주세요."), "네이버와 연결이 끊겼습니다. 잠시 뒤 다시 해 주세요."),
+    (NaverCommerceHTTPError(400, '{"message":"처리권한이 없는 상품주문번호"}', url="/v1/x"), "처리권한이 없는 상품주문번호"),
+    (NaverCommerceHTTPError(500, "Internal Server Error", url="/v1/x"), "HTTP 500"),
+    (RuntimeError("수집 계정이 없습니다."), "수집 계정이 없습니다."),
+    (OperationalError("INSERT INTO external_order_links", {"name": "홍길동"}, Exception("끊김")), "받은 자료를 저장하는 중에 문제가 생겼습니다."),
+    (KeyError("productOrderId"), "받은 자료를 저장하는 중에 문제가 생겼습니다."),
+], ids=["연결이 끊김", "네이버가 말한 까닭", "네이버 고장", "우리가 쓴 글", "DB 오류", "없는 칸"])
+def test_why_a_run_stopped(error, shown):
+    """수집 · 정산 동기화가 멈춘 까닭은 화면에 보인다. 네이버의 까닭은 그대로, SQL 과 고객 정보는 가린다."""
+    told = stopped_because(error)
+    assert shown in told and "홍길동" not in told and "INSERT" not in told
 
 
 # --------------------------------------------------------------------------- #

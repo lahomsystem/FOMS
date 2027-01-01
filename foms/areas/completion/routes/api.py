@@ -73,9 +73,9 @@ def completion_list() -> Response | tuple[Response, int]:
     try:
         user = current_user()
         return jsonify(_answer(user, _read_ask(user)))
-    except Exception as exc:  # noqa: BLE001 — 어떤 오류든 화면이 읽을 수 있는 답으로 바꾼다.
+    except Exception:  # noqa: BLE001 — 어떤 오류든 화면이 읽을 수 있는 답으로 바꾼다.
         log_handled_exception()
-        return jsonify({"success": False, "message": str(exc)}), 500
+        return jsonify({"success": False, "message": "완료 목록을 불러오지 못했습니다. 잠시 뒤 다시 해 주세요."}), 500
 
 
 #: endpoint 이름 → 새 view.

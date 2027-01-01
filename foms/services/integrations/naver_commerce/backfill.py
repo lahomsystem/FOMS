@@ -45,7 +45,7 @@ from typing import Any, Callable, Optional
 
 from sqlalchemy.orm import Session
 
-from foms.services.integrations.naver_commerce.client import KST, MAX_WINDOW, iter_time_windows
+from foms.services.integrations.naver_commerce.client import KST, MAX_WINDOW, iter_time_windows, stopped_because
 from models import SystemSetting
 
 logger = logging.getLogger(__name__)
@@ -230,14 +230,15 @@ def run_backfill(
             )
         except Exception as exc:  # noqa: BLE001 - 한 창의 실패가 앞 창의 성과를 지우지 않게
             session.rollback()
-            result.errors.append(f"{window_start.isoformat()}~{window_end.isoformat()}: {exc}")
+            reason = stopped_because(exc)
+            result.errors.append(f"{window_start.isoformat()}~{window_end.isoformat()}: {reason}")
             logger.error("[NAVER][백필] 창 실패 %s ~ %s: %s",
                          window_start.isoformat(), window_end.isoformat(), exc, exc_info=True)
             _record(session, result, begin=begin, finish=finish, now=current,
-                    dry_run=dry_run, finished=True, failed=str(exc))
+                    dry_run=dry_run, finished=True, failed=reason)
             session.commit()
             payload.update(result.as_dict())
-            payload["failed"] = str(exc)
+            payload["failed"] = reason
             return payload
 
         result.windows += 1

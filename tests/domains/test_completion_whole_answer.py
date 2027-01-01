@@ -227,7 +227,7 @@ def test_error_answers_500_with_the_common_message_and_is_logged(client, boss, m
     res = client.get("/api/orders/completion")
     assert res.status_code == 500
     body = res.get_json()
-    assert (body["success"], body["error"]["code"]) == (False, "INTERNAL_ERROR")
+    assert (body["success"], body["error_code"]) == (False, "INTERNAL_ERROR")
     assert "시험 오류" not in res.get_data(as_text=True)
     assert logged == [True]
 

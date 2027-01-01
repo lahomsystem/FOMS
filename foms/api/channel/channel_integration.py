@@ -388,6 +388,9 @@ def _record_push_metadata(
 
 
 _PUSH_SLOT_BUSY_MESSAGE = "이미 전송 처리 중입니다. 잠시 후 다시 시도해주세요."
+_PUSH_FAILED = "채널톡으로 보내지 못했습니다. 잠시 뒤 다시 해 주세요."
+# 글은 들어갔는데 우리 기록만 실패했을 수 있다. 바로 다시 누르면 같은 글이 두 번 나간다.
+_PUSH_UNSURE = "채널톡에 글이 올라갔는지 확인하지 못했습니다. 채널톡 방을 먼저 확인해 주세요."
 
 
 def _try_claim_push_slot(db, order_id: int, push_kind: str) -> bool:
@@ -489,9 +492,18 @@ def _manager_room_stop_message(db, order) -> str | None:
     return None
 
 
-def _maybe_sent(delivered: bool, exc: Exception) -> dict[str, bool]:
-    """실패 답에 덧붙일 표시 — 글은 이미 들어갔을 수 있다(기록만 실패했거나 답을 못 받았다)."""
-    return {'maybe_sent': True} if delivered or may_have_been_sent(exc) else {}
+def _push_failure(exc: Exception, *, delivered: bool) -> tuple[dict[str, Any], int]:
+    """보내다 실패했을 때의 답. 채널톡이 거절한 까닭은 그대로 알리고(502), 그 밖의 오류 글은 기록에만 남긴다(500).
+
+    글이 이미 들어갔을 수 있으면(기록만 실패했거나 답을 못 받았다) ``maybe_sent`` 를 싣고 방부터 확인하라고 한다.
+    그 답은 늘 502 로 보낸다. 500 이면 공통 처리(``foms.platform.http``)가 본문을 바꿔 이 글이 사라진다.
+    """
+    if delivered or may_have_been_sent(exc):
+        return {'success': False, 'message': _PUSH_UNSURE, 'error': _PUSH_UNSURE, 'maybe_sent': True}, 502
+    if isinstance(exc, RuntimeError):
+        reason = str(exc)
+        return {'success': False, 'message': f'채널톡 API 오류: {reason}', 'error': reason}, 502
+    return {'success': False, 'message': _PUSH_FAILED, 'error': _PUSH_FAILED}, 500
 
 
 def run_manual_push(db, payload: dict, actor, *, pushed_by_name: str | None = None) -> tuple[dict, int]:
@@ -851,16 +863,12 @@ def run_manual_push(db, payload: dict, actor, *, pushed_by_name: str | None = No
 
     except RuntimeError as e:
         # 채널톡 API 레벨 오류 (토큰 발급 실패, API 거부 등)
-        err_msg = str(e)
-        logger.error("[채널톡 수동푸쉬] RuntimeError: %s", err_msg)
-        return {'success': False, 'message': f'채널톡 API 오류: {err_msg}', 'error': err_msg,
-                **_maybe_sent(delivered, e)}, 502
+        logger.error("[채널톡 수동푸쉬] RuntimeError: %s", e)
+        return _push_failure(e, delivered=delivered)
 
     except Exception as e:
-        err_msg = str(e)
-        logger.error("[채널톡 수동푸쉬] 예외: %s\n%s", err_msg, traceback.format_exc())
-        return {'success': False, 'message': f'서버 오류: {err_msg}', 'error': err_msg,
-                **_maybe_sent(delivered, e)}, 500
+        logger.error("[채널톡 수동푸쉬] 예외: %s\n%s", e, traceback.format_exc())
+        return _push_failure(e, delivered=delivered)
 
 
 
@@ -1248,32 +1256,36 @@ def api_channel_push_estimate():
 
         # 전송 성공 후 push 결과·metadata 를 typed command 로 원자 기록한다:
         # structured_data 이력 + mutation_version bump + receipt + OrderEvent 1 + dedupe enqueue.
-        outcome = _record_push_metadata(
-            db,
-            order=order,
-            history_key=_ESTIMATE_PUSH_HISTORY_KEY,
-            push_kind='estimate',
-            group_id=group_id,
-            result=result,
-            is_resend=is_resend,
-            change_note=change_note,
-            pushed_by_name=pushed_by_name,
-            actor_user_id=current_user.id if current_user else None,
-        )
-
-        _audit_channel_push(order, 'estimate', is_resend,
-                            actor_user_id=current_user.id if current_user else None)
+        try:
+            outcome = _record_push_metadata(
+                db,
+                order=order,
+                history_key=_ESTIMATE_PUSH_HISTORY_KEY,
+                push_kind='estimate',
+                group_id=group_id,
+                result=result,
+                is_resend=is_resend,
+                change_note=change_note,
+                pushed_by_name=pushed_by_name,
+                actor_user_id=current_user.id if current_user else None,
+            )
+            _audit_channel_push(order, 'estimate', is_resend,
+                                actor_user_id=current_user.id if current_user else None)
+        except Exception as e:  # 그림은 이미 방에 올라갔다. 못 보냈다고 하면 같은 그림이 두 번 나간다
+            logger.error("[채널톡 견적서푸쉬] 보낸 기록을 남기지 못했다: %s", e, exc_info=True)
+            body, status = _push_failure(e, delivered=True)
+            return jsonify(body), status
         return jsonify({'success': True, **outcome.version_step()})
 
     except RuntimeError as e:
-        err_msg = str(e)
-        logger.error("[채널톡 견적서푸쉬] RuntimeError: %s", err_msg)
-        return jsonify({'success': False, 'message': f'채널톡 API 오류: {err_msg}', 'error': err_msg}), 502
+        logger.error("[채널톡 견적서푸쉬] RuntimeError: %s", e)
+        body, status = _push_failure(e, delivered=False)
+        return jsonify(body), status
 
     except Exception as e:
-        err_msg = str(e)
-        logger.error("[채널톡 견적서푸쉬] 예외: %s\n%s", err_msg, traceback.format_exc())
-        return jsonify({'success': False, 'message': f'서버 오류: {err_msg}', 'error': err_msg}), 500
+        logger.error("[채널톡 견적서푸쉬] 예외: %s\n%s", e, traceback.format_exc())
+        body, status = _push_failure(e, delivered=False)
+        return jsonify(body), status
 
 
 # --- OPS-ROUTE-01 배포 단계 분리 노트 (machine detail) ---
@@ -1436,7 +1448,7 @@ def _evaluate_channel_readiness() -> tuple[dict, int]:
             'metrics': {},
             'security': security,
             'legacy_only_success_after_cutover': 0,
-            'error': str(e),
+            'error': '상태를 확인하지 못했습니다. 잠시 뒤 다시 해 주세요.',
         }, 503
 
 
@@ -1500,4 +1512,4 @@ def api_channel_admin_delivery_status():
         })
     except Exception as e:
         logger.error("[ChannelAdmin] delivery_status 오류: %s", str(e), exc_info=True)
-        return jsonify({'success': False, 'message': str(e)}), 500
+        return jsonify({'success': False, 'message': '채널톡 발송 현황을 불러오지 못했습니다. 잠시 뒤 다시 해 주세요.'}), 500

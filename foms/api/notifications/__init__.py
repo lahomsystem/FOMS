@@ -240,9 +240,9 @@ def api_notifications_list():
             "notifications": notif_payloads,
             "unread_count": int(unread_count),
         })
-    except Exception as e:
+    except Exception:
         log_handled_exception()
-        return jsonify({"success": False, "message": str(e)}), 500
+        return jsonify({"success": False, "message": "알림을 불러오지 못했습니다. 잠시 뒤 다시 해 주세요."}), 500
 
 
 @notifications_bp.route("/notifications/badge", methods=["GET"])
@@ -361,9 +361,9 @@ def api_notifications_pending_interrupts():
             if len(items) >= _PENDING_INTERRUPT_LIMIT:
                 break
         return jsonify({"success": True, "data": {"items": items}, "error": None})
-    except Exception as e:
+    except Exception:
         log_handled_exception()
-        return jsonify({"success": False, "data": None, "error": str(e)}), 500
+        return jsonify({"success": False, "data": None, "error": "알림을 불러오지 못했습니다. 잠시 뒤 다시 해 주세요."}), 500
 
 
 # 끊긴 동안·창이 닫힌 동안 온 긴급(is_urgent) 알림을 다시 띄우기 위한 재조회 범위.
@@ -419,9 +419,9 @@ def api_notifications_pending_urgent():
             for n in notifications
         ]
         return jsonify({"success": True, "data": {"items": items}, "error": None})
-    except Exception as e:
+    except Exception:
         log_handled_exception()
-        return jsonify({"success": False, "data": None, "error": str(e)}), 500
+        return jsonify({"success": False, "data": None, "error": "알림을 불러오지 못했습니다. 잠시 뒤 다시 해 주세요."}), 500
 
 
 @notifications_bp.route("/notifications/<int:notification_id>/read", methods=["POST"])
@@ -459,10 +459,11 @@ def api_notification_mark_read(notification_id):
         db.commit()
         _invalidate_badge_cache(user_id)
         return jsonify({"success": True, "message": "알림을 읽음 처리했습니다."})
-    except Exception as e:
+    except Exception:
+        log_handled_exception("mark-read")
         if db is not None:
             db.rollback()
-        return jsonify({"success": False, "message": str(e)}), 500
+        return jsonify({"success": False, "message": "알림을 읽음 처리하지 못했습니다. 잠시 뒤 다시 해 주세요."}), 500
 
 
 @notifications_bp.route("/notifications/read-all", methods=["POST"])
@@ -502,10 +503,11 @@ def api_notifications_mark_all_read():
         db.commit()
         _invalidate_badge_cache(user_id)
         return jsonify({"success": True, "message": f"{updated}개 알림을 읽음 처리했습니다.", "count": updated})
-    except Exception as e:
+    except Exception:
+        log_handled_exception("mark-all-read")
         if db is not None:
             db.rollback()
-        return jsonify({"success": False, "message": str(e)}), 500
+        return jsonify({"success": False, "message": "알림을 읽음 처리하지 못했습니다. 잠시 뒤 다시 해 주세요."}), 500
 
 
 @notifications_bp.route("/notifications/<int:notification_id>/archive", methods=["POST"])
@@ -539,10 +541,11 @@ def api_notification_archive(notification_id):
         db.commit()
         _invalidate_badge_cache(user_id)
         return jsonify({"success": True, "message": "알림을 보관했습니다."})
-    except Exception as e:
+    except Exception:
+        log_handled_exception("archive")
         if db is not None:
             db.rollback()
-        return jsonify({"success": False, "message": str(e)}), 500
+        return jsonify({"success": False, "message": "알림을 보관하지 못했습니다. 잠시 뒤 다시 해 주세요."}), 500
 
 
 @notifications_bp.route("/notifications/archive-all", methods=["POST"])
@@ -588,10 +591,11 @@ def api_notifications_archive_all():
         db.commit()
         _invalidate_badge_cache(user_id)
         return jsonify({"success": True, "message": f"{updated}개 알림을 보관했습니다.", "count": updated})
-    except Exception as e:
+    except Exception:
+        log_handled_exception("archive-all")
         if db is not None:
             db.rollback()
-        return jsonify({"success": False, "message": str(e)}), 500
+        return jsonify({"success": False, "message": "알림을 보관하지 못했습니다. 잠시 뒤 다시 해 주세요."}), 500
 
 
 @notifications_bp.route("/notifications/<int:notification_id>/ack", methods=["POST"])
@@ -619,10 +623,11 @@ def api_notification_ack(notification_id):
         db.commit()
         _invalidate_badge_cache(user_id)
         return jsonify({"success": True, "message": "긴급 알림을 확인했습니다."})
-    except Exception as e:
+    except Exception:
+        log_handled_exception("ack")
         if db is not None:
             db.rollback()
-        return jsonify({"success": False, "message": str(e)}), 500
+        return jsonify({"success": False, "message": "긴급 알림 확인을 저장하지 못했습니다. 잠시 뒤 다시 해 주세요."}), 500
 
 
 def _freelancer_urgent_target_ok(u: User) -> bool:
@@ -679,9 +684,9 @@ def api_urgent_targets():
             return jsonify({"success": False, "message": "사용자 정보를 찾을 수 없습니다."}), 404
         targets = _urgent_targets_payload(db, session.get("user_id"), freelancer=is_list_freelancer(user))
         return jsonify({"success": True, "targets": targets})
-    except Exception as e:
+    except Exception:
         log_handled_exception()
-        return jsonify({"success": False, "message": str(e)}), 500
+        return jsonify({"success": False, "message": "부를 사람 목록을 불러오지 못했습니다. 잠시 뒤 다시 해 주세요."}), 500
 
 
 @notifications_bp.route("/notifications/send", methods=["POST"])
@@ -810,14 +815,14 @@ def api_notifications_send():
             "sent_count": len(recipient_ids),
             "realtime_sent": realtime_sent,
         })
-    except Exception as e:
+    except Exception:
         log_handled_exception()
         if db is not None:
             try:
                 db.rollback()
             except Exception:
                 log_handled_exception("notifications rollback")
-        return jsonify({"success": False, "message": str(e)}), 500
+        return jsonify({"success": False, "message": "알림을 보내지 못했습니다. 잠시 뒤 다시 해 주세요."}), 500
 
 
 # 긴급 호출 rate: actor+order 당 시간당 상한(URGENT-CALL-01, report line 157).
@@ -1003,14 +1008,14 @@ def _urgent_call_response(order_id):
         data = request.get_json(silent=True) or {}
         body, status = _send_urgent_call(db, sender, data, order=order)
         return jsonify(body), status
-    except Exception as e:
+    except Exception:
         log_handled_exception()
         if db is not None:
             try:
                 db.rollback()
             except Exception:
                 log_handled_exception("notifications rollback")
-        return jsonify({"success": False, "message": str(e)}), 500
+        return jsonify({"success": False, "message": "긴급 호출을 보내지 못했습니다. 잠시 뒤 다시 해 주세요."}), 500
 
 
 @notifications_bp.route("/urgent-call", methods=["POST"])

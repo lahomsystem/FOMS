@@ -64,6 +64,7 @@ from foms.services.shipment.separate_install import separate_map
 from foms.services.orders.as_assignees import note_assign_on_change
 from foms.services.shipment.main_installers import keep_main_on_change
 from foms.services.erp_sync_columns import sync_erp_flat_columns
+from foms.services.error_logging import words_for_screen
 from foms.services.orders.as_log import append_system_log
 from foms.services.orders.construction_type import normalize_regional_construction_type
 from foms.services.orders.manager_names import normalize_manager_party, normalize_name_list
@@ -1267,12 +1268,12 @@ def update_order_field_from_payload(
     except ValueError as exc:
         db.rollback()
         current_app.logger.warning(f"주문 #{order_id} 필드 업데이트 중단: {str(exc)}")
-        return jsonify({"success": False, "message": str(exc)}), 409
+        return jsonify({"success": False, "message": words_for_screen(exc, "저장하지 못했습니다. 잠시 뒤 다시 해 주세요.", "order-field")}), 409
     except Exception as exc:
         db.rollback()
-        current_app.logger.error(f"주문 #{order_id} 필드 업데이트 실패: {str(exc)}")
+        current_app.logger.error(f"주문 #{order_id} 필드 업데이트 실패: {str(exc)}", exc_info=True)
         return (
-            jsonify({"success": False, "message": f"오류 발생: {str(exc)}"}),
+            jsonify({"success": False, "message": "저장하지 못했습니다. 잠시 뒤 다시 해 주세요."}),
             500,
         )
 

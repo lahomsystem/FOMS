@@ -37,6 +37,7 @@ from db import get_db
 from foms.services.datetime_kst import get_today_kst
 from foms.services.settlement_aggregation import aggregate_settlement
 from foms.services.common.partner_order_filter import partner_filter_value
+from foms.services.error_logging import words_for_screen
 from foms.services.settlement_channel_access import can_view_channel_settlement
 from foms.services.settlement_products import aggregate_products
 from foms.services.settlement_rows import PER_PAGE, list_settlement_rows
@@ -85,6 +86,11 @@ def _default_month_range() -> tuple[str, str]:
     )
 
 
+def _refused_by_rule(exc: ValueError):
+    """집계가 거절한 까닭을 400 으로 답한다. 컴퓨터가 낸 글이면 정한 글로 바꾸고 기록에 남긴다."""
+    return _error(words_for_screen(exc, "정산 자료를 불러오지 못했습니다. 잠시 뒤 다시 해 주세요.", "settlement"), 400)
+
+
 def _error(message: str, status: int):
     """공통 실패 응답(``{'success': False, 'data': None, 'error': ...}``)."""
     return jsonify({"success": False, "data": None, "error": message}), status
@@ -129,8 +135,7 @@ def api_settlement_aggregates():
             date_to=date_to,
         )
     except ValueError as exc:
-        # 집계 커널이 사람이 읽는 한글 사유를 담아 던진다 — 그대로 전달한다(내부 스택 노출 없음).
-        return _error(str(exc), 400)
+        return _refused_by_rule(exc)
 
     if not can_view_manager_breakdown(user):
         for key in _MANAGER_ONLY_KEYS:
@@ -185,7 +190,7 @@ def api_settlement_rows():
             date_to=(request.args.get("date_to") or "").strip() or None,
         )
     except ValueError as exc:
-        return _error(str(exc), 400)
+        return _refused_by_rule(exc)
 
     # 화면이 "칸이 없는 것"과 "값이 비어 있는 것"을 구분하려면 권한 판정 자체가 필요하다.
     data["channel_settlement_visible"] = include_naver_settlement
@@ -220,6 +225,6 @@ def api_settlement_products():
             date_to=(request.args.get("date_to") or "").strip() or None,
         )
     except ValueError as exc:
-        return _error(str(exc), 400)
+        return _refused_by_rule(exc)
 
     return jsonify({"success": True, "data": data, "error": None})

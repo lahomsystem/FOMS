@@ -19,6 +19,7 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from db import get_db
 from foms.api.installer_pay import accounting_user, fail, installer_pay_api_bp, ok
+from foms.core.own_words import own_words
 from foms.services.common.address_converter import FOMSAddressConverter
 from foms.services.installer_pay import live_cache
 from foms.services.installer_pay.branch_rules import measure_origins
@@ -157,7 +158,7 @@ def api_freight_preview():
     try:
         freight = freight_for_km(km, rule)
     except (ValueError, TypeError) as exc:
-        return fail(400, str(exc) if isinstance(exc, ValueError) else "운임 규칙 값은 숫자로 넣어 주세요.")
+        return fail(400, own_words(exc, "운임 규칙 값은 숫자로 넣어 주세요."))
     return ok({"km": km, "freight": freight})
 
 

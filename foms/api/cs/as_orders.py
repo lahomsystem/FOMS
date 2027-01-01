@@ -28,6 +28,7 @@ from sqlalchemy.orm.attributes import flag_modified
 
 from foms.web.auth import get_user_by_id, log_access, login_required
 from foms.api.cs.as_construction_push import is_construction_member, push_as_room_after_register
+from foms.core.own_words import own_words
 from foms.services.construction.undo import as_register_hook, capture
 from foms.platform.db_lock_timeout import (
     SAVE_FAILED_MESSAGE,
@@ -260,17 +261,24 @@ def _audit_as(
     log_access(message, actor, **fields)
 
 
-def _as_error_response(db, exc: Exception):
-    """AS cycle/REV 계약 위반을 409 로, 그 외는 500 으로 매핑하고 rollback 한다.
+def _as_failure(db, exc: Exception, otherwise: str = SAVE_FAILED_MESSAGE) -> tuple[str, int]:
+    """되돌린 뒤 (화면에 보일 글, 상태 번호)를 정한다. AS cycle/REV 계약 위반은 409, 그 외는 500 이다.
 
     :class:`ASCycleError` 는 ValueError 파생이고, structured_data 무결성 실패도 ValueError
-    로 올라온다(둘 다 낙관/무결성 계열 = 409). 그 밖의 예외만 500 이다.
+    로 올라온다(둘 다 낙관/무결성 계열 = 409). 컴퓨터가 만든 글은 화면에 내보내지 않고 기록에만 남긴다.
     """
     db.rollback()
-    if isinstance(exc, (ValueError, RevisionError)):
-        return jsonify({"success": False, "message": str(exc)}), 409
-    logger.error("AS command failed", exc_info=True)
-    return jsonify({"success": False, "message": str(exc)}), 500
+    refused = isinstance(exc, (ValueError, RevisionError))
+    message = own_words(exc, otherwise)
+    if not refused or message == otherwise:
+        logger.error("AS command failed", exc_info=True)
+    return message, 409 if refused else 500
+
+
+def _as_error_response(db, exc: Exception):
+    """AS 명령이 실패했을 때의 답(:func:`_as_failure`)."""
+    message, status = _as_failure(db, exc)
+    return jsonify({"success": False, "message": message}), status
 
 
 def _run_sd_mutation(
@@ -1234,11 +1242,8 @@ def api_as_cancel(order_id: int):
             request_hash=_request_hash(data), idempotency_key=_idempotency_key(data),
         )
     except Exception as exc:  # noqa: BLE001 — 계약 위반은 409, 그 외 500 (다른 AS 명령과 같은 갈래)
-        db.rollback()
-        if isinstance(exc, (ValueError, RevisionError)):
-            return jsonify({"success": False, "data": None, "error": str(exc)}), 409
-        logger.error("AS cancel failed", exc_info=True)
-        return jsonify({"success": False, "data": None, "error": str(exc)}), 500
+        message, status = _as_failure(db, exc, "AS 접수를 취소하지 못했습니다. 잠시 뒤 다시 해 주세요.")
+        return jsonify({"success": False, "data": None, "error": message}), status
     _audit_as(order, "AS_CANCELLED", user_id, note=reason, extra={"reason": reason})
     db.commit()
     _invalidate_shipment_asrec_caches("api_as_cancel")

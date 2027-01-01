@@ -460,7 +460,7 @@ def api_shipment_packing_save(order_id: int):
     except Exception as exc:  # noqa: BLE001 - 상위에서 롤백 후 500 반환
         db.rollback()
         logger.exception("[SHIPMENT_PACKING] save error: %s", exc)
-        return jsonify({"success": False, "error": str(exc)}), 500
+        return jsonify({"success": False, "error": "패킹 내용을 저장하지 못했습니다. 잠시 뒤 다시 해 주세요."}), 500
 
     if outcome.replayed:  # same-key replay: 저장된 write 를 재조회해 응답 재구성(중복 제출 0).
         fresh = db.query(Order).filter(Order.id == order_id).first()

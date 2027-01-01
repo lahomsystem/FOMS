@@ -24,6 +24,7 @@ from sqlalchemy import func
 
 from foms.web.auth import login_required
 from foms.services.datetime_kst import now_utc_naive
+from foms.services.error_logging import log_handled_exception
 from foms.services.notifications.push_sender import send_test_push, subscription_status_rows
 from foms.services.notifications.muted_teams import user_id_is_muted
 from foms.services.request_write_guard import require_same_origin_write
@@ -83,6 +84,13 @@ def _clip(value: Any, length: int) -> Optional[str]:
     if value is None:
         return None
     return str(value)[:length]
+
+
+def _failed(db: Any, words: str) -> Any:
+    """저장하던 것을 되돌리고 실패를 알린다."""
+    if db is not None:
+        db.rollback()
+    return jsonify({"success": False, "data": None, "error": words}), 500
 
 
 def require_web_push_enabled(f: Callable[..., Any]) -> Callable[..., Any]:
@@ -217,9 +225,7 @@ def _handle_subscribe() -> Any:
                 _endpoint_hash(endpoint),
                 user_id,
             )
-            return jsonify(
-                {"success": False, "data": None, "error": "endpoint_owned_by_another_user"}
-            ), 403
+            return jsonify({"success": False, "data": None, "error": "endpoint_owned_by_another_user"}), 403
 
         now = now_utc_naive()
         sub = existing or NotificationPushSubscription(user_id=user_id, endpoint=endpoint)
@@ -227,13 +233,10 @@ def _handle_subscribe() -> Any:
         if existing is None:
             db.add(sub)
         db.commit()
-        return jsonify(
-            {"success": True, "data": {"subscription_id": sub.id, "active": True}}
-        )
-    except Exception as e:  # noqa: BLE001 - 롤백 후 표준 에러 응답
-        if db is not None:
-            db.rollback()
-        return jsonify({"success": False, "data": None, "error": str(e)}), 500
+        return jsonify({"success": True, "data": {"subscription_id": sub.id, "active": True}})
+    except Exception:  # noqa: BLE001 - 롤백 후 표준 에러 응답
+        log_handled_exception("push-subscribe")
+        return _failed(db, "알림 받기를 켜지 못했습니다. 잠시 뒤 다시 해 주세요.")
 
 
 def _handle_unsubscribe() -> Any:
@@ -253,17 +256,14 @@ def _handle_unsubscribe() -> Any:
             .first()
         )
         if sub is None or sub.user_id != user_id:
-            return jsonify(
-                {"success": False, "data": None, "error": "subscription_not_found"}
-            ), 404
+            return jsonify({"success": False, "data": None, "error": "subscription_not_found"}), 404
         if sub.revoked_at is None:
             sub.revoked_at = now_utc_naive()
         db.commit()
         return jsonify({"success": True, "data": {"revoked": True}})
-    except Exception as e:  # noqa: BLE001 - 롤백 후 표준 에러 응답
-        if db is not None:
-            db.rollback()
-        return jsonify({"success": False, "data": None, "error": str(e)}), 500
+    except Exception:  # noqa: BLE001 - 롤백 후 표준 에러 응답
+        log_handled_exception("push-unsubscribe")
+        return _failed(db, "알림 받기를 끄지 못했습니다. 잠시 뒤 다시 해 주세요.")
 
 
 def _resolve_test_target(
@@ -329,10 +329,9 @@ def push_test() -> Any:
                 },
             }
         )
-    except Exception as e:  # noqa: BLE001 - 롤백 후 표준 에러 응답
-        if db is not None:
-            db.rollback()
-        return jsonify({"success": False, "data": None, "error": str(e)}), 500
+    except Exception:  # noqa: BLE001 - 롤백 후 표준 에러 응답
+        log_handled_exception("push-test")
+        return _failed(db, "시험 알림을 보내지 못했습니다. 잠시 뒤 다시 해 주세요.")
 
 
 @push_bp.route("/event", methods=["POST"])
@@ -405,10 +404,9 @@ def push_event() -> Any:
         )
         db.commit()
         return jsonify({"success": True, "data": {"recorded": event}})
-    except Exception as e:  # noqa: BLE001 - 롤백 후 표준 에러 응답
-        if db is not None:
-            db.rollback()
-        return jsonify({"success": False, "data": None, "error": str(e)}), 500
+    except Exception:  # noqa: BLE001 - 롤백 후 표준 에러 응답
+        log_handled_exception("push-event")
+        return _failed(db, "기록하지 못했습니다. 잠시 뒤 다시 해 주세요.")
 
 
 @push_bp.route("/health", methods=["GET"])
@@ -456,9 +454,9 @@ def push_subscriptions_status() -> Any:
         return jsonify({"success": False, "data": None, "error": "forbidden"}), 403
     try:
         rows = subscription_status_rows(get_db(), request.args.get("team"))
-    except Exception as e:  # noqa: BLE001 - 표준 에러 응답
+    except Exception:  # noqa: BLE001 - 표준 에러 응답
         current_app.logger.warning("push subscriptions-status failed", exc_info=True)
-        return jsonify({"success": False, "data": None, "error": str(e)}), 500
+        return jsonify({"success": False, "data": None, "error": "알림 구독 현황을 불러오지 못했습니다. 잠시 뒤 다시 해 주세요."}), 500
     return jsonify({"success": True, "data": {"rows": rows}, "error": None})
 
 
@@ -491,8 +489,9 @@ def mobile_state() -> Any:
                 },
             }
         )
-    except Exception as e:  # noqa: BLE001 - 표준 에러 응답
-        return jsonify({"success": False, "data": None, "error": str(e)}), 500
+    except Exception:  # noqa: BLE001 - 표준 에러 응답
+        log_handled_exception("mobile-state")
+        return _failed(None, "알림 상태를 불러오지 못했습니다. 잠시 뒤 다시 해 주세요.")
 
 
 __all__ = ["push_bp", "push_state_bp", "require_web_push_enabled",

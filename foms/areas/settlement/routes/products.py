@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from flask import Response, request
 
-from foms.areas.settlement.routes.access import refuse_other_teams
+from foms.areas.settlement.routes.access import refuse_other_teams, refused_by_rule
 from foms.areas.settlement.service.products import aggregate_products
-from foms.core.answers import done, refused
+from foms.core.answers import done
 from foms.core.auth import current_user, login_required
 from foms.core.db import get_db
 from foms.services.common.partner_order_filter import partner_filter_value
@@ -27,7 +27,7 @@ def products() -> Response | tuple[Response, int]:
             date_to=(request.args.get("date_to") or "").strip() or None,
         )
     except ValueError as exc:
-        return refused(str(exc), 400)
+        return refused_by_rule(exc)
     return done(data)
 
 

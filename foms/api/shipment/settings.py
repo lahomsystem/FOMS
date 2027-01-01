@@ -175,7 +175,7 @@ def api_erp_shipment_settings_save():
     except Exception as exc:  # noqa: BLE001 - 상위에서 롤백 후 500 반환
         db.rollback()
         logger.exception("[SHIPMENT_REFERENCE] save error: %s", exc)
-        return jsonify({"success": False, "data": None, "error": str(exc)}), 500
+        return jsonify({"success": False, "data": None, "error": "출고 설정을 저장하지 못했습니다. 잠시 뒤 다시 해 주세요."}), 500
 
     if not result.replayed:
         _invalidate_reference_caches()
@@ -465,7 +465,7 @@ def api_erp_shipment_update(order_id: int):
     except Exception as exc:
         db.rollback()
         logger.exception("[ERP_SHIPMENT] 업데이트 오류: %s", exc)
-        return jsonify({"success": False, "message": str(exc)}), 500
+        return jsonify({"success": False, "message": "출고 내용을 저장하지 못했습니다. 잠시 뒤 다시 해 주세요."}), 500
 
     worker_keys = {"construction_workers", ITEM_WORKERS_KEY} & set(payload)
     load_changes = captured.get("load") or {}

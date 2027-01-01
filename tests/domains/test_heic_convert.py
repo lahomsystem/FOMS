@@ -92,6 +92,20 @@ def test_jpeg_if_heic_goes_through_run_cpu(monkeypatch) -> None:
     assert calls == [hc.heic_to_jpeg]
 
 
+def test_jpeg_if_heic_hides_a_computer_error(monkeypatch) -> None:
+    """사진을 바꾸다 난 오류의 글은 올린 사람에게 그대로 나간다. 우리가 쓴 글만 내보낸다."""
+    from werkzeug.datastructures import FileStorage
+
+    import foms.services.files.heic_convert as hc
+
+    def _broken(_fn, *_args):
+        raise ValueError("cannot decode image: bad box")
+
+    monkeypatch.setattr(hc, "run_cpu", _broken)
+    photo = FileStorage(stream=io.BytesIO(_heic_bytes()), filename="가짜.heic")
+    assert hc.jpeg_if_heic(photo) == (photo, hc.ERR_OPEN)
+
+
 def test_direct_upload_schedules_heic_conversion_and_returns_signed_type() -> None:
     direct = (ROOT / "foms/api/files/direct_upload.py").read_text(encoding="utf-8")
     assert "schedule_order_attachment_post_upload(attachment.id, storage_key)" in direct

@@ -50,9 +50,12 @@ from foms.services.orders.status_constants import STATUS
 from foms.services.sidefx_outbox import enqueue_side_effect
 from foms.web.auth import log_access, login_required, role_required
 from foms.services.audit_message_display import describe_order_action
+from foms.services.error_logging import words_for_screen
 from foms.services.orders.audit_order_context import order_audit_context
 
 erp_order_draft_bp = Blueprint("erp_order_draft", __name__, url_prefix="/api/erp")
+
+_DRAFT_NOT_SAVED = "임시 저장을 하지 못했습니다. 잠시 뒤 다시 해 주세요."
 
 
 def _wizard_enabled() -> bool:
@@ -371,7 +374,7 @@ def api_put_order_draft() -> tuple[Any, int]:
         step = int(body.get("step") or 1)
         payload = validate_draft_payload(body.get("payload") or body)
     except (TypeError, ValueError) as exc:
-        return jsonify({"success": False, "error": str(exc)}), 400
+        return jsonify({"success": False, "error": words_for_screen(exc, _DRAFT_NOT_SAVED, "order-draft")}), 400
 
     if_match = request.headers.get("X-If-Match")
     order_id = body.get("order_id")
@@ -411,7 +414,7 @@ def api_put_order_draft() -> tuple[Any, int]:
         )
     except ValueError as exc:
         db.rollback()
-        return jsonify({"success": False, "error": str(exc)}), 400
+        return jsonify({"success": False, "error": words_for_screen(exc, _DRAFT_NOT_SAVED, "order-draft")}), 400
 
     if row is None:
         # 값이 하나도 없는 새 초안 — 행을 만들지 않았다. 실패가 아니므로 화면은 오프라인 큐에

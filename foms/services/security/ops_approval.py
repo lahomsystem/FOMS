@@ -211,11 +211,11 @@ def approve_request(
         .one_or_none()
     )
     if row is None:
-        raise ApprovalConsumeError("approval request not found.")
+        raise ApprovalConsumeError("승인 요청을 찾을 수 없습니다.")
     if row.state != "PENDING":
-        raise ApprovalConsumeError(f"approval is not PENDING (state={row.state}).")
+        raise ApprovalConsumeError("이미 처리된 요청입니다.")
     if row.expires_at is None or row.expires_at <= now:
-        raise ApprovalConsumeError("approval has expired.")
+        raise ApprovalConsumeError("승인할 수 있는 시간이 지났습니다.")
 
     approver = (
         session.query(User)
@@ -224,7 +224,7 @@ def approve_request(
         .one_or_none()
     )
     if approver is None or not approver.is_active or approver.role != "ADMIN":
-        raise ApprovalConsumeError("approver is not an active ADMIN.")
+        raise ApprovalConsumeError("사용 중인 관리자 계정이 아닙니다.")
 
     pv = (
         session.query(SecurityPrincipalVersion)
@@ -233,7 +233,7 @@ def approve_request(
         .one_or_none()
     )
     if pv is None:
-        raise ApprovalConsumeError("approver has no principal version row.")
+        raise ApprovalConsumeError("이 계정의 보안 정보를 찾을 수 없습니다.")
 
     row.state = "APPROVED"
     row.approved_by_user_id = approver_user_id

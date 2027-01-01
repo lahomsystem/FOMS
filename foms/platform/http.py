@@ -42,17 +42,17 @@ def _current_request_id() -> str:
 def _contained_error_payload(request_id: str) -> dict[str, Any]:
     """Build the safe INTERNAL_ERROR JSON body (no str(e)/traceback/path/SQL).
 
-    A top-level ``message`` is kept for backward compatibility with existing
-    frontend code that reads ``data.message`` on failure.
+    화면마다 ``message`` 와 ``error`` 가운데 하나를 골라 그대로 띄운다. 그래서 둘 다 글로 싣는다.
+    ``error`` 에 묶음을 실으면 화면에 "[object Object]" 가 뜬다. 제 말투가 따로 있는 화면의 주소는
+    요청이 들어올 때 ``g.failure_words`` 에 글을 정해 둔다.
     """
+    words = g.get("failure_words") or _INTERNAL_ERROR_MESSAGE
     return {
         "success": False,
-        "message": _INTERNAL_ERROR_MESSAGE,
-        "error": {
-            "code": "INTERNAL_ERROR",
-            "message": _INTERNAL_ERROR_MESSAGE,
-            "request_id": request_id,
-        },
+        "message": words,
+        "error": words,
+        "error_code": "INTERNAL_ERROR",
+        "request_id": request_id,
     }
 
 

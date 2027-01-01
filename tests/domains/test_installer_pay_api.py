@@ -453,3 +453,12 @@ def test_freight_preview(app):
     assert client.post(f"{URL}/settings/freight-preview", json={"km": "몰라"}).status_code == 400
     assert client.post(f"{URL}/settings/freight-preview",
                        json={"km": 60, "rule": {"step_km": 0}}).status_code == 400
+
+
+def test_freight_rule_that_is_not_a_number(app):
+    """숫자가 아닌 값을 적으면 영어 오류 대신 무엇을 고칠지 알려 준다."""
+    client, _ = _client(app)
+    told = client.post(f"{URL}/settings/freight-preview", json={"km": 60, "rule": {"base": "열"}})
+    assert (told.status_code, told.get_json()["error"]) == (400, "운임 규칙 값은 숫자로 넣어 주세요")
+    saved = _save_settings(client, {"price_versions": [{"effective_date": "2031-01-01", "rates": {"붙박이장": 1_111}, "freight": {"base": "열"}}]})
+    assert saved.status_code == 400 and "운임 규칙 값은 숫자로 넣어 주세요" in saved.get_json()["error"]

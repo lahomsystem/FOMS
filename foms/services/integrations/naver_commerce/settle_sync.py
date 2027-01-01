@@ -46,7 +46,7 @@ from sqlalchemy.orm import Session
 
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.integrations.naver_commerce.backfill import CALL_INTERVAL_SECONDS
-from foms.services.integrations.naver_commerce.client import DEFAULT_SETTLE_PERIOD_TYPE
+from foms.services.integrations.naver_commerce.client import DEFAULT_SETTLE_PERIOD_TYPE, stopped_because
 from foms.services.integrations.naver_commerce.settle_sync_lock import settle_sync_lock
 from models import (
     NAVER_SETTLE_CHANNEL_DEFAULT,
@@ -907,7 +907,7 @@ def _drive(ctx: _SyncContext, *, start: date, end: date, scope: dict,
         return _finish(ctx, status="ABORTED_QUOTA", scope=scope, error=str(exc))
     except Exception as exc:  # noqa: BLE001 - 실패를 이력·상태로 남기고 반환한다
         logger.error("[NAVER][정산] 동기화 실패: %s", exc, exc_info=True)
-        return _finish(ctx, status="FAILED", scope=scope, error=str(exc))
+        return _finish(ctx, status="FAILED", scope=scope, error=stopped_because(exc))
     return _finish(ctx, status="OK", scope=scope, error=None)
 
 
