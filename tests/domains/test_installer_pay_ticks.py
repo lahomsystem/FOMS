@@ -20,6 +20,7 @@ import pytest
 from db import db_session
 from foms.services import datetime_kst
 from tests.support.crew_pay_paths import ADMIN_COLOR, PALETTE_SIZE, color_numbers, month_view as mv, person_fingerprint
+from tests.support.graft_char import fresh_tick
 from models import InstallerPayEntry, Order, SecurityLog
 from tests.domains.test_auth_finance import _login, _make_user
 
@@ -94,7 +95,9 @@ def _tick(client, line, **kw):
     body = {"work_date": DAY, "worker_name": "가가", "order_id": line["order_id"], "item_ref": line["item_ref"],
             "snapshot": {"item_name": line["item_name"], "units": line["units"], "amount": line["amount"]}}
     body.update(kw)
-    return client.post(f"{URL}/ticks", json=body)
+    answer = client.post(f"{URL}/ticks", json=body)
+    fresh_tick()   # 체크 뒤에 하는 고침이 체크와 같은 시각으로 적히지 않게
+    return answer
 
 
 def _untick(client, tick_id):
