@@ -117,6 +117,7 @@
     if (P.manualPanel) P.manualPanel(ctx, p, panel, body);   // 직접 넣는 줄(installer-pay-detail-manual.js)
     if (P.rowMenus) P.rowMenus(body);   // 줄마다 흩어진 단추를 [⋯] 하나로(installer-pay-row-menu.js)
     if (P.tickPanel) P.tickPanel(ctx, p, panel);   // 품목 줄 회계 체크 칸 — 다른 파일이 끼운 줄까지 칸 수를 맞춘다(-check.js)
+    if (P.branchPanel) P.branchPanel(ctx, p, panel, body);   // 지사의 실측비 · 운영비용(installer-pay-branch.js)
     panel.setAttribute('data-who', key);
     panel.classList.add('is-on');
     panel.setAttribute('aria-hidden', 'false');
