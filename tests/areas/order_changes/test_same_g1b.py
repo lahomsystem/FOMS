@@ -347,7 +347,8 @@ def test_without_a_db(both: Run, monkeypatch: pytest.MonkeyPatch, name: str) -> 
     caught = name.endswith("change_events")
     if caught:
         answers, _ = both(name, lambda: None, call(STAFF, *where))
-        assert answers == [({"success": False, "message": "DB 없음"}, 500)]
+        what_failed = "서버에서 문제가 생겼습니다" if name == "api_my_change_events" else "변경 이력을 불러오지 못했습니다"
+        assert answers == [({"success": False, "message": f"{what_failed}. 잠시 뒤 다시 해 주세요."}, 500)]
         return
     for module in (old, undo):
         both.log.clear()

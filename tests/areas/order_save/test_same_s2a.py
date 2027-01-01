@@ -174,7 +174,7 @@ def test_refused_before_the_lock(both: Both) -> None:
 
     answers, rows, outside = both(story)
     assert [a[1] for a in answers] == [404, 500, 200, 400, 400, 400, 400, 400, 400, 400, 400, 400, 200]
-    assert answers[1][0] == {"success": False, "message": "'list' object has no attribute 'get'"}
+    assert answers[1][0] == {"success": False, "message": "주문을 저장하지 못했습니다. 잠시 뒤 다시 해 주세요."}
     assert answers[5][0]["message"] == "필수 항목을 입력해주세요: 전화번호, 주소, 제품명"
     assert answers[10][0]["message"] == "지방주문 구분(하우드/협력사)을 선택해주세요."
     assert answers[11][0]["message"] == "If-Match 형식이 올바르지 않습니다."
@@ -300,7 +300,7 @@ def test_when_work_after_the_save_fails(both: Both, name: str, status: int) -> N
     (answer, address), _rows, _outside = both(story)
     assert answer[1] == status and address == "부산 어딘가 2"  # 저장은 이미 끝났다
     if status == 500:
-        assert answer[0] == {"success": False, "message": "바깥이 죽었다"}
+        assert answer[0] == {"success": False, "message": "주문을 저장하지 못했습니다. 잠시 뒤 다시 해 주세요."}
         assert answer[3][-1] == ("foms.api.erp_orders_structured", "ERROR", "[ERP_ORDER] structured PUT 오류: 바깥이 죽었다")
     else:
         assert ("foms.api.erp_orders_structured", "WARNING", "[ERP_ORDER] production change finalize failed: 바깥이 죽었다") in answer[3]

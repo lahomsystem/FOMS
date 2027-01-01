@@ -217,7 +217,7 @@ def test_upload_fails(ask: Any, what: str, fails: str) -> None:
     ask.storage.fail = {fails}
     oid = world.order(WHOLE)
     status, seen = _import(ask, oid, json={"key": _photo(oid)}) if what == IMPORT else _send(ask, what, oid)
-    assert status == 500 and ("오류 발생" in said(seen)["message"]) is (fails == "올림")
+    assert status == 500 and "올림 멎음" not in str(said(seen))
     assert _done(seen)[-1] == "올림" and rows(seen, "security_logs") == []
 
 
@@ -228,7 +228,7 @@ def test_asset_audit_fails(ask: Any, monkeypatch: pytest.MonkeyPatch) -> None:
     for module in (old, new):
         monkeypatch.setattr(module, name_in(module, "_audit_wizard"), broken)
     status, seen = _send(ask, ASSET, world.order(WHOLE))
-    assert (status, said(seen)["message"]) == (500, "오류 발생: 기록 멎음")
+    assert (status, said(seen)["message"]) == (500, "그림을 올리지 못했습니다. 잠시 뒤 다시 해 주세요.")
 
 
 # ---- 실측 사진 가져오기 ----------------------------------------------------------------------------
@@ -283,7 +283,8 @@ def test_rollback_fails_too(ask: Any, monkeypatch: pytest.MonkeyPatch, what: str
     ask.storage.fail = {"올림"}
     _broken_db(monkeypatch, "rollback")
     status, seen = _import(ask, oid, json={"key": key}) if what == IMPORT else _send(ask, what, oid)
-    assert (status, said(seen)["message"]) == (500, "오류 발생: 올림 멎음")
+    what_failed = "실측 사진을 가져오지" if what == IMPORT else "도면을 저장하지"
+    assert (status, said(seen)["message"]) == (500, f"{what_failed} 못했습니다. 잠시 뒤 다시 해 주세요.")
     assert [row[0] for row in seen["logs"]] == ["WARNING", "ERROR"]
 
 
@@ -440,7 +441,7 @@ def test_sheet_commit_fails(ask: Any, monkeypatch: pytest.MonkeyPatch, names: tu
     oid, _ = _saved_before()
     _broken_db(monkeypatch, *names)
     status, seen = _send(ask, SHEET, oid, sheet_id="s-1")
-    assert (status, said(seen)["message"]) == (500, "오류 발생: commit 멎음")
+    assert (status, said(seen)["message"]) == (500, "도면을 저장하지 못했습니다. 잠시 뒤 다시 해 주세요.")
     assert _pending(seen, oid)["s-1"]["sig"] == "v1:old" and not {"지움", "캐시 비움"} & set(_done(seen))
 
 

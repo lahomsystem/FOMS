@@ -19,9 +19,9 @@ from foms.areas.channel_push.service.push_checks import (
     require_order_and_text,
     require_push_kind,
 )
+from foms.areas.channel_push.service.push_failure import push_failure
 from foms.areas.channel_push.service.push_files import build_files, choose_attachments
 from foms.areas.channel_push.service.push_record import _audit_channel_push, _record_push_metadata
-from foms.services.channel_client import may_have_been_sent
 
 logger = logging.getLogger("foms.api.channel.channel_integration")
 
@@ -79,20 +79,12 @@ def run_manual_push(db, payload: dict, actor, *, pushed_by_name: str | None = No
             return stopped
         build_files(job)
         return _send_and_record(job, pushed_by_name or (actor.name if actor else None))
-    except RuntimeError as e:
-        # 채널톡이 열쇠를 내주지 않았거나 글을 거절했다.
-        err_msg = str(e)
-        logger.error("[채널톡 수동푸쉬] RuntimeError: %s", err_msg)
-        return {'success': False, 'message': f'채널톡 API 오류: {err_msg}', 'error': err_msg, **_maybe_sent(job, e)}, 502
-    except Exception as e:  # noqa: BLE001 — 화면은 무엇이 틀렸든 까닭이 적힌 JSON 답을 받아야 안내할 수 있다
-        err_msg = str(e)
-        logger.error("[채널톡 수동푸쉬] 예외: %s\n%s", err_msg, traceback.format_exc())
-        return {'success': False, 'message': f'서버 오류: {err_msg}', 'error': err_msg, **_maybe_sent(job, e)}, 500
-
-
-def _maybe_sent(job: PushJob | None, exc: Exception) -> dict[str, bool]:
-    """실패 답에 덧붙일 표시. 글은 이미 들어갔을 수 있다(기록만 실패했거나 답을 못 받았다)."""
-    return {'maybe_sent': True} if (job and job.delivered) or may_have_been_sent(exc) else {}
+    except Exception as e:  # noqa: BLE001 — 화면은 무엇이 틀렸든 JSON 답을 받아야 안내할 수 있다
+        if isinstance(e, RuntimeError):  # 채널톡이 열쇠를 내주지 않았거나 글을 거절했다
+            logger.error("[채널톡 수동푸쉬] RuntimeError: %s", e)
+        else:
+            logger.error("[채널톡 수동푸쉬] 예외: %s\n%s", e, traceback.format_exc())
+        return push_failure(e, delivered=bool(job and job.delivered))
 
 
 def _send_and_record(job: PushJob, pushed_by_name: str | None) -> Answer:

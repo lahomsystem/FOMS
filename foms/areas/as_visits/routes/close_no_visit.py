@@ -2,11 +2,9 @@
 
 from __future__ import annotations
 
-import logging
-
 from flask import jsonify, request, session
 
-from foms.areas.as_visits.routes.answers import read_idempotency_key, load_active_order
+from foms.areas.as_visits.routes.answers import load_active_order, read_idempotency_key, run_command
 from foms.areas.as_visits.service.cancel_policy import user_may_cancel_as
 from foms.areas.as_visits.service.close_no_visit import NO_VISIT_REASON_MAX, close_as_without_visit
 from foms.areas.as_visits.service.no_visit_policy import CLOSE_NO_VISIT_FORBIDDEN_MESSAGE
@@ -16,9 +14,6 @@ from foms.areas.as_visits.service.status import current_cycle
 from foms.core.auth import get_user_by_id, login_required
 from foms.core.db import get_db
 from foms.services.erp_permissions import erp_edit_required
-from foms.services.orders.revision import RevisionError
-
-logger = logging.getLogger("foms.api.cs.as_close_no_visit_route")
 
 
 def _fail(message: str, status: int):
@@ -50,18 +45,13 @@ def api_as_close_no_visit(order_id: int):
         return _fail("종료 사유를 적어 주세요.", 400)
     if len(reason) > NO_VISIT_REASON_MAX:
         return _fail(f"종료 사유는 {NO_VISIT_REASON_MAX}자까지 적을 수 있어요.", 400)
-    try:
-        close_as_without_visit(
-            db, order_id=order_id, actor_user_id=user_id, reason=reason,
-            cycle_id=data.get("cycle_id"), scope_hash=hash_scope("AS_CLOSE_NO_VISIT", order_id),
-            request_hash=hash_request(data), idempotency_key=read_idempotency_key(data),
-        )
-    except Exception as exc:  # noqa: BLE001 — 계약 위반은 409, 그 외 500 (다른 AS 명령과 같은 갈래)
-        db.rollback()
-        if isinstance(exc, (ValueError, RevisionError)):
-            return _fail(str(exc), 409)
-        logger.error("AS close-no-visit failed", exc_info=True)
-        return _fail(str(exc), 500)
+    failed = run_command(db, lambda: close_as_without_visit(
+        db, order_id=order_id, actor_user_id=user_id, reason=reason,
+        cycle_id=data.get("cycle_id"), scope_hash=hash_scope("AS_CLOSE_NO_VISIT", order_id),
+        request_hash=hash_request(data), idempotency_key=read_idempotency_key(data),
+    ), answer=_fail, otherwise="AS를 종료하지 못했습니다. 잠시 뒤 다시 해 주세요.")
+    if failed:
+        return failed
     cycle = current_cycle(order.structured_data or {}) or {}
     audit_as(order, "AS_CLOSED_NO_VISIT", user_id, note=reason, extra={"reason": reason})
     db.commit()

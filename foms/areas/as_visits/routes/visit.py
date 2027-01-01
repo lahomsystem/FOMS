@@ -195,7 +195,7 @@ def api_as_cancel(order_id: int):
         actor_name=(getattr(user, "name", None) or getattr(user, "username", None) or ""),
         cycle_id=data.get("cycle_id"), scope_hash=hash_scope("AS_CANCEL", order_id),
         request_hash=hash_request(data), idempotency_key=read_idempotency_key(data),
-    ), answer=_cancel_fail, failed="AS cancel failed")
+    ), answer=_cancel_fail, otherwise="AS 접수를 취소하지 못했습니다. 잠시 뒤 다시 해 주세요.")
     if failed:
         return failed
     audit_as(order, "AS_CANCELLED", user_id, note=reason, extra={"reason": reason})

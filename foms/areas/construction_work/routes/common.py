@@ -30,16 +30,17 @@ def read_order(db: Any, order_id: int) -> Optional[Order]:
     return db.get(Order, order_id)
 
 
-def with_order(order_id: int, step: Callable[[Any, Order], Answer], *,
+def with_order(order_id: int, step: Callable[[Any, Order], Answer], *, failed: str, log_as: str,
                find: Callable[[Any, int], Optional[Order]] = read_order,
-               missing: str = "Order not found", key: str = "message", log_as: str = "") -> Answer:
+               missing: str = "Order not found", key: str = "message") -> Answer:
     """살아 있는 주문을 찾아 `step` 에 넘긴다. 없으면 404, 오류가 나면 되돌리고 500 이다.
 
     Args:
+        failed: 오류가 났을 때 화면에 보일 글. 까닭은 화면에 내보내지 않고 기록에만 남긴다.
+        log_as: 오류를 기록에 남길 때 붙이는 이름.
         find: 주문을 읽는 함수. 잠그고 읽어야 하면 `lock_order_row` 를 넘긴다.
         missing: 주문이 없을 때의 글.
         key: 404 와 500 의 글을 담는 JSON 열쇠. 주소마다 `message` 나 `error` 로 다르다.
-        log_as: 오류를 기록에 남길 때 붙이는 이름. 비우면 남기지 않는다.
     """
     db = get_db()
     try:
@@ -47,11 +48,10 @@ def with_order(order_id: int, step: Callable[[Any, Order], Answer], *,
         if is_gone(order):
             return jsonify({"success": False, key: missing}), 404
         return step(db, order)
-    except Exception as exc:  # noqa: BLE001 — 어떤 오류든 저장을 되돌리고 화면에 JSON 으로 알린다
+    except Exception:  # noqa: BLE001 — 어떤 오류든 저장을 되돌리고 화면에 JSON 으로 알린다
         db.rollback()
-        if log_as:
-            log_handled_exception(log_as)
-        return jsonify({"success": False, key: str(exc)}), 500
+        log_handled_exception(log_as)
+        return jsonify({"success": False, key: failed}), 500
 
 
 def read_idempotency_key(body: dict[str, Any]) -> Optional[str]:

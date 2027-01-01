@@ -16,7 +16,7 @@ from foms.core.auth import current_user, login_required
 @notification_write_guard
 def api_notifications_send():
     """관리자와 매니저가 모두 · 팀 · 고른 사람에게 알림을 보낸다."""
-    return send_and_answer(_send)
+    return send_and_answer(_send, "알림을 보내지 못했습니다. 잠시 뒤 다시 해 주세요.")
 
 
 def _send(db: Any) -> Answer:

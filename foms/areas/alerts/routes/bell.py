@@ -47,9 +47,9 @@ def api_notifications_list():
             ],
             "unread_count": unread,
         })
-    except Exception as e:  # noqa: BLE001 — 어떤 오류든 화면에 까닭을 알려야 한다
+    except Exception:  # noqa: BLE001 — 어떤 오류든 기록하고 정한 글로 답한다
         log_handled_exception()
-        return jsonify(with_message(str(e))), 500
+        return jsonify(with_message("알림을 불러오지 못했습니다. 잠시 뒤 다시 해 주세요.")), 500
 
 
 @login_required
@@ -72,9 +72,9 @@ def _items_to_show(pick: Callable[[Any, Any], list[dict[str, Any]]]) -> Any:
             if not user_id_is_muted(db, user_id):
                 items = pick(db, user_id)
         return jsonify({"success": True, "data": {"items": items}, "error": None})
-    except Exception as e:  # noqa: BLE001 — 어떤 오류든 화면에 까닭을 알려야 한다
+    except Exception:  # noqa: BLE001 — 어떤 오류든 기록하고 정한 글로 답한다
         log_handled_exception()
-        return jsonify(with_error(str(e))), 500
+        return jsonify(with_error("알림을 불러오지 못했습니다. 잠시 뒤 다시 해 주세요.")), 500
 
 
 @login_required

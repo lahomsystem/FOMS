@@ -12,6 +12,7 @@ from foms.areas.as_visits.service.cycle_register import workers_kept_stage
 from foms.areas.as_visits.service.status import AS_IN_PROGRESS, AS_RECEIVED, current_cycle, cycle_status
 from foms.core.auth import get_user_by_id, login_required
 from foms.core.db import get_db
+from foms.core.order_doc import lock_order_row
 from foms.services.construction.undo import as_register_hook
 from foms.services.erp_permissions import can_edit_erp, erp_construction_edit_required
 from foms.services.orders.construction_finish_service import asks_finish_on_as_register, close_before_as_register
@@ -34,6 +35,8 @@ def api_as_register(order_id):
     data = request.get_json(silent=True) or {}
     user = get_user_by_id(session.get("user_id"))
     construction = is_construction_member(user)
+    # 먼저 잠그고 읽는다. 아래 판정과 [AS 접수 취소]에 쓸 앞 값에서 그사이 남이 고친 내용(시공일)이 빠지지 않는다.
+    base_version = _locked_version(order_id)
     refused = _refuse_installer(order_id, user) if construction else None
     if refused is not None:
         return refused
@@ -41,11 +44,11 @@ def api_as_register(order_id):
     keep_workers = construction and workers_kept_stage(find_order(order_id))
     undo_order, undo_before = undo_snapshot(order_id, data, construction)
     office_finish = not construction and data.get("finish_construction") is True
-    base_version = _locked_version(order_id)
     closed = (construction or (office_finish and _asks_finish(order_id))) and close_before_as_register(
         get_db(), order_id, user)
-    if not closed:  # 시공 끝 처리가 거절되면 되돌리면서 잠금도 풀린다. 접수 바로 앞 번호를 다시 읽는다
+    if not closed:  # 시공 끝 처리가 거절되면 되돌리면서 잠금도 풀린다. 접수 바로 앞 번호와 값을 다시 읽는다
         base_version = _locked_version(order_id)
+        undo_order, undo_before = undo_snapshot(order_id, data, construction)
     result = register_as_from_payload(
         order_id, data, session.get("user_id"), drawing_round=drawing_request_round(data),
         keep_workers=bool(keep_workers),
@@ -70,8 +73,9 @@ def _refuse_installer(order_id: int, user: Any) -> Optional[Tuple[Response, int]
 
 
 def _locked_version(order_id: int) -> Optional[int]:
-    """지금 주문 번호. 행을 잠그고 읽어, 접수가 끝날 때까지 다른 저장이 끼어들지 못한다."""
-    return get_db().query(Order.mutation_version).filter(Order.id == order_id).with_for_update().scalar()
+    """주문을 잠그고 새로 읽어 지금 번호를 준다. 접수가 끝날 때까지 다른 저장이 끼어들지 못한다."""
+    order = lock_order_row(get_db(), order_id)
+    return order.mutation_version if order is not None else None
 
 
 def _asks_finish(order_id: int) -> bool:

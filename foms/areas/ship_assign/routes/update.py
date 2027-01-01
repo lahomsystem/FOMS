@@ -102,7 +102,7 @@ def api_erp_shipment_update(order_id: int):
     except Exception as exc:
         db.rollback()
         logger.exception("[ERP_SHIPMENT] 업데이트 오류: %s", exc)
-        return jsonify({"success": False, "message": str(exc)}), 500
+        return jsonify({"success": False, "message": "출고 내용을 저장하지 못했습니다. 잠시 뒤 다시 해 주세요."}), 500
 
     version = _resulting_version(result)
     if not result.replayed:

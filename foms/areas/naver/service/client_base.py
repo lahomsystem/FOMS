@@ -134,6 +134,10 @@ class CallSpacer:
 CLAIM_CALL_SPACER = CallSpacer(CLAIM_CALLS_PER_SECOND)
 
 
+#: 네이버에서 처리되었는지 모를 때 덧붙이는 말. 읽어 오기만 하는 일에는 확인할 것이 없어 ``stopped_because`` 가 바꿔 적는다.
+CHECK_FIRST = "네이버에서 상태를 확인한 뒤 다시 해 주세요."
+
+
 class NaverCommerceError(Exception):
     """네이버 커머스 API 오류의 바탕. 아래 오류가 모두 이것을 물려받는다."""
 

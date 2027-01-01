@@ -45,12 +45,14 @@ from foms.areas.order_stage.service.override_targets import (
     split_override_targets,
 )
 from foms.core.auth import log_access
+from foms.services.error_logging import words_for_screen
 from foms.services.order_hold.ask import all_held_body, set_aside
 from foms.services.orders.drawing_fix_marks import release_on_stage_exit
 from models import Order, User
 
 #: 같은 요청이 두 번 왔는지 가릴 때 쓰는 이름. 권한과는 상관없고, 권한은 아래에서 역할로 본다.
 STAGE_OVERRIDE_POLICY_ID = "STAGE_OVERRIDE"
+NOT_CHANGED = "단계를 바꾸지 못했습니다. 잠시 뒤 다시 해 주세요."
 
 #: ``(본문, 상태 번호)``. 머리글을 함께 보내는 성공 답에는 셋째 칸이 붙는다.
 Reply = Union[Answer, tuple[dict[str, Any], int, dict[str, str]]]
@@ -278,7 +280,7 @@ def _execute_override(
     except ValueError as exc:
         # 단계나 사유가 맞지 않거나 같은 단계다.
         db.rollback()
-        return None, [], _json_error(str(exc), 400)
+        return None, [], _json_error(words_for_screen(exc, NOT_CHANGED, "stage_override"), 400)
     except RevisionError as rev:
         # 그사이 남이 바꿨으면 409, 주문이 없으면 404.
         db.rollback()

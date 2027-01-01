@@ -68,10 +68,10 @@ def api_production_defect(order_id: int):
     except (RevisionError, GateRefusal) as stopped:
         db.rollback()
         return write_stopped(stopped)
-    except Exception as exc:  # noqa: BLE001 — 뜻밖의 오류도 화면이 읽을 수 있는 답으로 바꾼다.
+    except Exception:  # noqa: BLE001 — 뜻밖의 오류도 화면이 읽을 수 있는 답으로 바꾼다.
         log_handled_exception("불량 알리기")
         db.rollback()
-        return refused(500, str(exc))
+        return refused(500, "처리하지 못했어요. 잠시 뒤 다시 눌러 주세요.")
 
 
 #: 옛 endpoint 이름 → 새 view.

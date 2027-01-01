@@ -14,6 +14,7 @@ from foms.core.files import (
     list_thumb_url,
     mid_thumb_url,
 )
+from foms.services.error_logging import words_for_screen
 from models import OrderAttachment
 
 
@@ -74,7 +75,7 @@ def bind_as_log_id_for_upload(db, order, category, raw_as_log_id, user):
     try:
         return True, ensure_as_upload_anchor_on_order(db, order, user), None
     except ValueError as exc:
-        return False, None, str(exc)
+        return False, None, words_for_screen(exc, "AS 첨부 위치를 만들지 못했습니다. 잠시 뒤 다시 해 주세요.", "as-upload-anchor")
 
 
 def resolve_as_sort_order(db, order_id, category, as_log_id, raw):

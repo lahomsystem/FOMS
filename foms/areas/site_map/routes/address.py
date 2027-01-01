@@ -130,7 +130,7 @@ def api_update_order_address(order_id):
             e,
             exc_info=True,
         )
-        return jsonify({'success': False, 'message': str(e)}), 500
+        return jsonify({'success': False, 'message': '주소를 저장하지 못했습니다. 잠시 뒤 다시 해 주세요.'}), 500
 
 
 #: 옛 주소 이름마다 대신 답할 함수.

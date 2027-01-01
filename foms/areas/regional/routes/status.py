@@ -141,6 +141,7 @@ def update_regional_status_response() -> Any:
 
     outcome, failed = _save(
         db, order_id, {"field": field, "value": value}, _change,
+        failed="저장하지 못했습니다. 잠시 뒤 다시 해 주세요.",
         trouble=("[REGIONAL] 체크리스트 업데이트 오류 order=%s field=%s", order_id, field),
     )
     if failed:
@@ -180,6 +181,7 @@ def update_regional_memo_response() -> Any:
 
     outcome, failed = _save(
         db, order_id, {"memo_len": len(memo)}, _change,
+        failed="메모를 저장하지 못했습니다. 잠시 뒤 다시 해 주세요.",
         trouble=("[REGIONAL] 메모 업데이트 오류 order=%s", order_id),
     )
     if failed:
@@ -196,11 +198,13 @@ def update_regional_memo_response() -> Any:
 
 
 def _save(
-    db: Session, order_id: int, payload: dict, change: Callable[[Session, Order], None], *, trouble: tuple
+    db: Session, order_id: int, payload: dict, change: Callable[[Session, Order], None], *,
+    failed: str, trouble: tuple,
 ) -> Tuple[Optional[MutationResult], Optional[Any]]:
     """주문을 잠그고 고친 뒤 커밋한다. (결과, None) 또는 (None, 오류 응답).
 
     고치는 일과 기록 쓰기를 ``change`` 안에서 함께 한다. 같은 요청이 다시 오거나 되돌릴 때 기록만 남지 않는다.
+    뜻밖의 오류면 화면에는 ``failed`` 를 보이고 기록에는 ``trouble`` 을 남긴다.
     """
     expected_versions, if_match_err = _parse_if_match(order_id)
     if if_match_err:
@@ -229,10 +233,10 @@ def _save(
         return None, (
             jsonify({"success": False, "message": str(rev), "code": rev.error_code}), rev.status_code
         )
-    except Exception as exc:  # noqa: BLE001 — 어떤 오류든 되돌리고, 화면이 읽을 수 있는 답으로 바꾼다.
+    except Exception:  # noqa: BLE001 — 어떤 오류든 되돌리고, 화면이 읽을 수 있는 답으로 바꾼다.
         db.rollback()
         logger.exception(*trouble)
-        return None, (jsonify({"success": False, "message": f"오류 발생: {str(exc)}"}), 500)
+        return None, (jsonify({"success": False, "message": failed}), 500)
     return outcome, None
 
 

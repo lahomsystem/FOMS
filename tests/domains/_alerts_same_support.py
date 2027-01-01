@@ -54,8 +54,8 @@ class Window:
         with _sql() as ran:
             said = self.client.open(path, method=method, json=body, headers=HEADERS if headers is None else headers)
         content = said.get_json() if said.is_json else said.get_data(as_text=True)
-        if isinstance(content, dict) and isinstance(content.get("error"), dict):
-            content["error"].pop("request_id", None)
+        if isinstance(content, dict):
+            content.pop("request_id", None)
         self.said.append((method, path, said.status_code, content, said.headers.get("Location"), ran))
         return content
 

@@ -137,7 +137,7 @@ def api_post_drawing_wizard_asset(order_id: int) -> Response | Answer:
         return jsonify({'success': True, 'data': data})
     except Exception as e:
         logger.error("drawing-wizard asset upload failed: %s", e, exc_info=True)
-        return _refuse(f'오류 발생: {str(e)}', 500)
+        return _refuse("그림을 올리지 못했습니다. 잠시 뒤 다시 해 주세요.", 500)
 
 
 def _copy_measure_photo(db: Session, order_id: int) -> Response | Answer:
@@ -178,7 +178,7 @@ def api_post_drawing_wizard_import_attachment(order_id: int) -> Response | Answe
     except Exception as e:
         _undo(db, "import-attachment")
         logger.error("drawing-wizard import-attachment failed: %s", e, exc_info=True)
-        return _refuse(f'오류 발생: {str(e)}', 500)
+        return _refuse("실측 사진을 가져오지 못했습니다. 잠시 뒤 다시 해 주세요.", 500)
 
 
 def _delete_file(storage: Any, key: str, what: str) -> None:
@@ -257,7 +257,7 @@ def api_post_drawing_wizard_sheet_png(order_id: int) -> Response | Answer:
     except Exception as e:
         _undo(db, "sheet-png")
         logger.error("drawing-wizard sheet-png failed: %s", e, exc_info=True)
-        return _refuse(f'오류 발생: {str(e)}', 500)
+        return _refuse("도면을 저장하지 못했습니다. 잠시 뒤 다시 해 주세요.", 500)
 
 
 @login_required

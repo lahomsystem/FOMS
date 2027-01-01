@@ -188,7 +188,8 @@ def test_broken_values_are_answered_with_500(app: Flask) -> None:
 
     answers, desk, _ = both(app, story)
     assert [status for _, status in answers] == [500] * 5 and not desk.sent
-    assert all(body["message"] == f"서버 오류: {body['error']}" for body, _ in answers)
+    assert all(body == {"success": False, "message": body["error"], "error": "채널톡으로 보내지 못했습니다. 잠시 뒤 다시 해 주세요."}
+               for body, _ in answers)
 
 
 # 다시 보내기
@@ -433,7 +434,8 @@ def test_crash_while_sending_or_recording(app: Flask, failure: Exception) -> Non
         return answers, desk.saved(1)
 
     (answers, saved), desk, rows = both(app, story)
-    assert [status for _, status in answers] == ([502] * 2 if isinstance(failure, RuntimeError) else [500] * 2)
+    assert [status for _, status in answers] == [502 if isinstance(failure, RuntimeError) else 500, 502]
+    assert [body.get("maybe_sent") for body, _ in answers] == [None, True]  # 나간 글을 또 보내지 않게 방부터 보라고 한다
     assert len(desk.sent) == 2 and saved == {"앞": 1} and "order_mutation_receipts" not in rows
     assert "되돌리기" in desk.log
 
@@ -445,7 +447,8 @@ def test_unknown_sender(app: Flask) -> None:
         return desk.press(0, order_id=1, text="글"), desk.press(0, by="협력사 직원", order_id=1, text="글")
 
     answers, desk, rows = both(app, story)
-    assert [status for _, status in answers] == [500, 500] and len(desk.sent) == 2 and "order_events" not in rows
+    assert [status for _, status in answers] == [502, 502] and len(desk.sent) == 2 and "order_events" not in rows
+    assert all(body["maybe_sent"] for body, _ in answers)
     assert [room["dto"]["botName"] for room in desk.sent] == ["FOMS", "FOMS협력사 직원"]
 
 

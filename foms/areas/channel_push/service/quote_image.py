@@ -21,6 +21,7 @@ from foms.areas.channel_push.service.policy import (
     ChannelGroupUnconfiguredError,
     get_routing_group_id,
 )
+from foms.areas.channel_push.service.push_failure import push_failure
 from foms.areas.channel_push.service.push_record import _audit_channel_push, _record_push_metadata
 from foms.core.channeltalk import is_configured
 from foms.core.files import get_storage
@@ -165,19 +166,23 @@ def _send_and_record(
     """그림을 보내고, 보낸 것을 주문 문서와 감사 기록에 적는다."""
     sender = user.name if user else None
     result = _send(storage, order, stored, is_resend, change_note, sender)
-    outcome = _record_push_metadata(
-        db,
-        order=order,
-        history_key=_ESTIMATE_PUSH_HISTORY_KEY,
-        push_kind='estimate',
-        group_id=group_id,
-        result=result,
-        is_resend=is_resend,
-        change_note=change_note,
-        pushed_by_name=sender,
-        actor_user_id=user.id if user else None,
-    )
-    _audit_channel_push(order, 'estimate', is_resend, actor_user_id=user.id if user else None)
+    try:
+        outcome = _record_push_metadata(
+            db,
+            order=order,
+            history_key=_ESTIMATE_PUSH_HISTORY_KEY,
+            push_kind='estimate',
+            group_id=group_id,
+            result=result,
+            is_resend=is_resend,
+            change_note=change_note,
+            pushed_by_name=sender,
+            actor_user_id=user.id if user else None,
+        )
+        _audit_channel_push(order, 'estimate', is_resend, actor_user_id=user.id if user else None)
+    except Exception as exc:  # noqa: BLE001 — 그림은 이미 방에 올라갔다. 못 보냈다고 하면 같은 그림이 두 번 나간다
+        logger.error("[채널톡 견적서푸쉬] 보낸 기록을 남기지 못했다: %s", exc, exc_info=True)
+        return push_failure(exc, delivered=True)
     return {'success': True, **outcome.version_step()}, 200
 
 

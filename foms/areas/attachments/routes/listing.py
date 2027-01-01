@@ -64,9 +64,9 @@ def api_order_attachments_list(order_id):
         # 도면팀이 보낸 AS 도면은 첨부가 아니라서 따로 싣는다.
         return jsonify({"success": True, "attachments": items,
                         "as_rounds": as_round_images(order.structured_data, user)})
-    except Exception as e:  # noqa: BLE001 — 어떤 오류든 화면이 읽는 꼴로 답한다
+    except Exception:  # noqa: BLE001 — 어떤 오류든 화면이 읽는 꼴로 답한다
         log_handled_exception()
-        return refused(str(e), 500)
+        return refused("첨부 파일을 불러오지 못했습니다. 잠시 뒤 다시 해 주세요.", 500)
 
 
 NEW_VIEWS = {"attachments.api_order_attachments_list": api_order_attachments_list}

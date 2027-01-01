@@ -73,7 +73,7 @@ def api_erp_measurement_update(order_id):
     except Exception as error:  # noqa: BLE001 — 무엇이 잘못되든 되돌리고 화면이 읽을 수 있는 답을 준다
         db.rollback()
         logger.exception("[ERP_MEASUREMENT] 업데이트 오류: %s", error)
-        return _refused(str(error), 500)
+        return _refused("실측 내용을 저장하지 못했습니다. 잠시 뒤 다시 해 주세요.", 500)
     return with_headers(jsonify({'success': True, 'mutation_receipt': outcome.read_receipt_id}), outcome.headers)
 
 

@@ -153,7 +153,7 @@ def log_call_response(
     except Exception as exc:  # noqa: BLE001 — 저장이 어디서 깨져도 되감고 500 으로 답한다
         db.rollback()
         logger.exception("[ORDERS] call-log 오류: %s", exc)
-        return {"success": False, "error": str(exc)}, 500, {}
+        return {"success": False, "error": "통화 결과를 저장하지 못했습니다. 잠시 뒤 다시 해 주세요."}, 500, {}
 
     _refresh_measurement_screens(measurement_date)
     return {"success": True, "data": _saved_data(db, order_id, outcome, captured)}, 200, outcome.headers

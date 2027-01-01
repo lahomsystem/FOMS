@@ -185,12 +185,13 @@ def _opt_int(value: Any) -> int | None:
 
 
 def _answer_link_change(
-    change: Callable[[dict[str, Any], dict[str, Any]], dict[str, Any]], *, done_message: str, failed_log: str
+    change: Callable[[dict[str, Any], dict[str, Any]], dict[str, Any]], *,
+    done_message: str, failed_message: str, failed_log: str,
 ) -> Any:
     """붙이기와 떼기의 같은 앞뒤. 권한과 요청 값을 본 뒤 ``change`` 를 부르고 결과를 답으로 바꾼다.
 
     ``change`` 는 두 쪽에 똑같이 넘길 값과 요청 본문을 받는다. 결과에 ``message`` 가 있으면
-    ``done_message`` 대신 그 글이 나간다.
+    ``done_message`` 대신 그 글이 나간다. 뜻밖의 실패면 ``failed_message`` 를 보이고 까닭은 기록에만 남긴다.
     """
     blocked = _construction_team_forbidden()
     if blocked:
@@ -220,7 +221,7 @@ def _answer_link_change(
         return jsonify({"success": False, "message": str(err)}), getattr(err, "status_code", 409)
     except Exception as exc:  # noqa: BLE001 — 뜻밖의 실패도 화면이 읽을 수 있는 답으로 바꾼다
         logger.exception(failed_log, exc)
-        return jsonify({"success": False, "message": str(exc)}), 500
+        return jsonify({"success": False, "message": failed_message}), 500
     return jsonify({"success": True, "message": done_message, **result})
 
 
@@ -234,6 +235,7 @@ def api_shipment_as_recommendations_apply():
             **common, force=bool(data.get("force")), source_screen="erp_shipment_dashboard"
         ),
         done_message="AS 일정이 출고 일정에 추가되었습니다.",
+        failed_message="AS 일정을 출고 일정에 넣지 못했습니다. 잠시 뒤 다시 해 주세요.",
         failed_log="[AS-REC] apply 실패: %s",
     )
 
@@ -248,6 +250,7 @@ def api_shipment_as_recommendations_cancel():
             **common, recommendation_transition_id=_opt_int(data.get("recommendation_transition_id"))
         ),
         done_message="AS 일정이 출고 일정에서 삭제되었습니다.",
+        failed_message="AS 일정을 출고 일정에서 빼지 못했습니다. 잠시 뒤 다시 해 주세요.",
         failed_log="[AS-REC] cancel 실패: %s",
     )
 

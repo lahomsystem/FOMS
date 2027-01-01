@@ -176,7 +176,7 @@ def test_patch_refused(both: Both) -> None:
     (answers, kept), rows, outside = both(story)
     assert [a[1] for a in answers] == [404, 404, 404, 400, 400, 500, 400, 400, 409, 200, 403]
     assert answers[3][0] == {"success": False, "error": "MISSING_FIELD"} and answers[10][0] == {"success": False, "error": "INLINE_DISABLED"}
-    assert answers[6][0] == {"success": False, "error": "unsupported field path: 없는.칸"}
+    assert answers[6][0] == {"success": False, "error": "저장하지 못했습니다. 잠시 뒤 다시 해 주세요."}
     assert answers[8][0] == {"success": False, "error": "CONFLICT", "current": {"structured_updated_at": "2030-05-05 05:05:05"}}
     assert answers[5][2] == [(OWN_LOG, "ERROR", "[ERP_ORDER] structured PATCH 오류: 'list' object has no attribute 'get'")]
     assert "notes" not in kept and [o[0] for o in outside].count("maybe_send_measure_alimtalk") == 1
@@ -244,7 +244,7 @@ def test_patch_when_work_after_the_save_fails(both: Both, name: str, status: int
     (answer, schedule), _rows, outside = both(story)
     assert answer[1] == status and schedule == {"construction": {"date": "2030-02-03"}}  # 저장은 이미 끝났다
     if status == 500:
-        assert answer[0] == {"success": False, "message": "바깥이 죽었다"}
+        assert answer[0] == {"success": False, "message": "저장하지 못했습니다. 잠시 뒤 다시 해 주세요."}
         assert answer[2][-1] == (OWN_LOG, "ERROR", "[ERP_ORDER] structured PATCH 오류: 바깥이 죽었다")
     else:
         assert (OWN_LOG, "WARNING", "[ERP_ORDER] production change finalize failed: 바깥이 죽었다") in answer[2]
@@ -315,7 +315,8 @@ def test_payment_saved_even_when_the_cache_fails(both: Both) -> None:
         return desk.pay(order, {"type": "deposit", "confirmed": True}), desk.saved(order).structured_data["payment"]
 
     (answer, payment), _rows, _outside = both(story)
-    assert answer[:2] == ({"success": False, "message": "바깥이 죽었다"}, 500) and payment["deposit_confirmed"] is True
+    assert answer[:2] == ({"success": False, "message": "입금 확인을 저장하지 못했습니다. 잠시 뒤 다시 해 주세요."}, 500)
+    assert payment["deposit_confirmed"] is True
     assert answer[2][-1] == (OWN_LOG, "ERROR", "[ERP_ORDER] payment-confirm 오류: 바깥이 죽었다")
 
 

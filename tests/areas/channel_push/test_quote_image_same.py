@@ -150,14 +150,14 @@ def test_보내지_못하면_넣은_그림을_지우고_같은_번호로_답한�
     assert any("정리 실패" in entry[2] for entry in same_logs(caplog)) is bool(delete_error)
 
 
-def test_보낸_뒤_적다가_실패하면_그림을_지우지_않고_500_이다(outside) -> None:
+def test_보낸_뒤_적다가_실패하면_그림을_지우지_않고_방부터_보라고_한다(outside) -> None:
     def broken(*_args, **_named):
         raise ValueError("적지 못함")
 
     for home in ("foms.api.channel.channel_integration", "foms.areas.channel_push.service.push_record"):
         outside.twin.swap(f"{home}:_record_push_metadata", broken)
-    status, _, events, _ = _press(outside, seed_order({}))
-    assert status == 500 and events[-1][0] == "보냄"
+    status, body, events, _ = _press(outside, seed_order({}))
+    assert status == 502 and body["maybe_sent"] is True and "적지 못함" not in str(body) and events[-1][0] == "보냄"
 
 
 @pytest.mark.parametrize("document", [None, {"channeltalk_push_estimate": None}, {"channeltalk_push_estimate": "글자"}, ["목록"]])

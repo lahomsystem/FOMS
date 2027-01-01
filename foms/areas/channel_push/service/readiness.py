@@ -100,7 +100,7 @@ def _measured(flags: dict, environment: dict, security: dict) -> dict:
     }
 
 
-def _unmeasured(flags: dict, environment: dict, security: dict, error: Exception) -> dict:
+def _unmeasured(flags: dict, environment: dict, security: dict) -> dict:
     """살피다가 오류가 났을 때의 상태 답."""
     return {
         'readiness': 'fail',
@@ -116,7 +116,7 @@ def _unmeasured(flags: dict, environment: dict, security: dict, error: Exception
         'metrics': {},
         'security': security,
         'legacy_only_success_after_cutover': 0,
-        'error': str(error),
+        'error': '상태를 확인하지 못했습니다. 잠시 뒤 다시 해 주세요.',
     }
 
 
@@ -141,4 +141,4 @@ def _evaluate_channel_readiness() -> tuple[dict, int]:
         return payload, 200 if payload['readiness'] != 'fail' else 503
     except Exception as e:  # noqa: BLE001 — 상태를 보는 주소는 무엇이 고장 나도 답을 해야 한다
         logger.error("[ChannelTalk Health] failed: %s\n%s", e, traceback.format_exc())
-        return _unmeasured(flags, environment, security, e), 503
+        return _unmeasured(flags, environment, security), 503

@@ -40,7 +40,7 @@ def api_generate_map():
         return _general_page(req, title)
     except Exception as e:  # noqa: BLE001 — 지도는 어떤 잘못이든 이 모양의 답을 받아 안내 글을 띄운다
         current_app.logger.error("generate_map error: %s", e, exc_info=True)
-        return jsonify({'success': False, 'error': str(e)}), 500
+        return jsonify({'success': False, 'error': '지도를 만들지 못했습니다. 잠시 뒤 다시 해 주세요.'}), 500
 
 
 def _general_page(req, title):

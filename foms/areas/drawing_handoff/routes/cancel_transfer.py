@@ -52,8 +52,8 @@ def api_order_cancel_transfer(order_id: int) -> ResponseReturnValue:
         db.commit()
         tell_cancel(db, order, order_id, saved)
         return jsonify({'success': True, 'message': _done_message(plan, saved.deleted)})
-    except Exception as e:  # noqa: BLE001 — 무엇이 나도 되감고 500 으로 답한다
+    except Exception:  # noqa: BLE001 — 무엇이 나도 되감고 500 으로 답한다
         log_handled_exception("cancel-transfer")
         if db is not None:
             db.rollback()
-        return _refused(str(e), 500)
+        return _refused("도면 전달을 취소하지 못했습니다. 잠시 뒤 다시 해 주세요.", 500)

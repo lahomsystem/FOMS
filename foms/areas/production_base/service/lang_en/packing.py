@@ -50,6 +50,18 @@ WORDS: dict[str, str | tuple[str, str]] = {
     "이 화면/작업 권한이 없습니다.": "You do not have access to this screen or task.", "관리자 전용 작업입니다.": "Only an admin can do this.",
     "권한이 없습니다.": "You do not have permission.", "이 작업 권한이 없는 팀입니다.": "Your team cannot do this.",
     "이 주문에 배정된 담당자만 가능합니다.": "Only the person assigned to this order can do this.",
+    "패킹 내용을 저장하지 못했습니다. 잠시 뒤 다시 해 주세요.": "The packing was not saved. Try again in a moment.",
+    # 주문을 고치는 공용 길의 거절 글(revision.py · transition_errors.py)
+    "그사이 이 주문이 바뀌었습니다. 화면을 새로 고친 뒤 다시 해 주세요.": "This order changed in the meantime. Refresh the screen and try again.",
+    "그사이 이 주문의 상태가 바뀌었습니다. 화면을 새로 고친 뒤 다시 해 주세요.":
+        "The status of this order changed in the meantime. Refresh the screen and try again.",
+    "지금 단계에서는 할 수 없습니다. 화면을 새로 고친 뒤 다시 해 주세요.": "This cannot be done at the current stage. Refresh the screen and try again.",
+    "열어 둔 화면이 오래되어 저장하지 못했습니다. 화면을 새로 고친 뒤 다시 해 주세요.":
+        "Your screen is out of date, so it was not saved. Refresh the screen and try again.",
+    "앞서 누른 것은 이미 저장되었습니다. 화면을 새로 고쳐 확인한 뒤 다시 해 주세요.":
+        "Your earlier tap was already saved. Refresh the screen, check it, then try again.",
+    "처리하지 못했습니다. 잠시 뒤 다시 해 주세요.": "It could not be done. Try again in a moment.",
+    "요청을 처리하는 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.": "Something went wrong. Try again in a moment.",
     # 작업 시트의 주문 진행 창(erp_mobile_order_timeline_sheet)
     "주문 진행": "Order progress",
 }

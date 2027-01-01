@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import logging
 from typing import Any
 
 from flask import jsonify, request, session
@@ -23,7 +22,7 @@ from foms.core.db import get_db
 from foms.core.order_doc import lock_order_row
 from foms.services.error_logging import log_handled_exception
 
-logger = logging.getLogger(__name__)
+_NOT_ASSIGNED = "도면 담당자를 지정하지 못했습니다. 잠시 뒤 다시 해 주세요."
 
 
 def _refused(message: str, status: int) -> ResponseReturnValue:
@@ -73,11 +72,11 @@ def api_orders_batch_assign_draftsman() -> ResponseReturnValue:
         db.commit()
         invalidate_dashboard_families(DASHBOARD_FAMILY_DRAWING, DASHBOARD_FAMILY_ORDERS)
         return _batch_done(done, failed, names)
-    except Exception as e:  # noqa: BLE001 — 무엇이 나도 되감고 500 으로 답한다
+    except Exception:  # noqa: BLE001 — 무엇이 나도 되감고 500 으로 답한다
         if db:
             db.rollback()
         log_handled_exception()
-        return _refused(str(e), 500)
+        return _refused(_NOT_ASSIGNED, 500)
 
 
 @login_required
@@ -85,8 +84,9 @@ def api_order_assign_draftsman(order_id: int) -> ResponseReturnValue:
     """주문 하나에 도면 담당을 지정한다. 본문이 JSON 이 아니거나 깨졌으면 500 으로 답한다."""
     try:
         data = request.get_json() or {}
-    except HTTPException as e:
-        return _refused(str(e), 500)
+    except HTTPException:
+        log_handled_exception("assign-draftsman")
+        return _refused(_NOT_ASSIGNED, 500)
     return assign_draftsman_from_payload(order_id, data, session.get('user_id'))
 
 
@@ -124,6 +124,6 @@ def assign_draftsman_from_payload(order_id: int, data: dict[str, Any], user_id: 
         db.commit()
         invalidate_dashboard_families(DASHBOARD_FAMILY_DRAWING, DASHBOARD_FAMILY_ORDERS)
         return jsonify({'success': True, 'message': f'도면 담당자가 지정되었습니다: {names}'})
-    except Exception as e:  # noqa: BLE001 — 무엇이 나도 500 으로 답한다
-        logger.warning('도면 담당 지정 실패', exc_info=True)
-        return _refused(str(e), 500)
+    except Exception:  # noqa: BLE001 — 무엇이 나도 500 으로 답한다
+        log_handled_exception("assign-draftsman")
+        return _refused(_NOT_ASSIGNED, 500)

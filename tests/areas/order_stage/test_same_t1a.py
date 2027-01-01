@@ -341,9 +341,9 @@ def test_breaks_midway(both: Both, name: str) -> None:
         return d.move(made, "AS_RECEIVED"), d.saved(made).status
 
     ((code, body), status), _, log = both(story)
-    assert (code, body["message"]) == (500, "오류 발생: 중간에 멈춤")
+    assert (code, body["message"]) == (500, "상태를 바꾸지 못했습니다. 잠시 뒤 다시 해 주세요.")
     assert status == ("MEASURE" if name == "_sync_erp_stage" else "AS_RECEIVED")
-    assert any("ERROR 주문 상태 업데이트 실패: 중간에 멈춤 False" in line for line in log)
+    assert any("ERROR 주문 상태 업데이트 실패: 중간에 멈춤 True" in line for line in log)
 
 
 def test_closing_logistics_fails(both: Both) -> None:

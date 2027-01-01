@@ -1,4 +1,4 @@
-"""알림 주소들이 함께 쓰는 답 틀. 저장하다 오류가 나면 되돌리고 까닭을 알려 준다."""
+"""알림 주소들이 함께 쓰는 답 틀. 저장하다 오류가 나면 되돌리고 무엇을 못 했는지 알려 준다."""
 
 from __future__ import annotations
 
@@ -24,32 +24,32 @@ def with_error(text: str) -> dict[str, Any]:
     return {"success": False, "data": None, "error": text}
 
 
-def save_and_answer(work: Callable[[scoped_session], Answer], failed: Callable[[str], dict[str, Any]]) -> Any:
-    """``work`` 가 준 답을 보낸다. 오류가 나면 되돌리고 500 으로 답한다."""
+def save_and_answer(work: Callable[[scoped_session], Answer], failed: dict[str, Any]) -> Any:
+    """``work`` 가 준 답을 보낸다. 오류가 나면 되돌리고 ``failed`` 를 500 으로 보낸다."""
     db = None
     try:
         db = get_db()
         body, status = work(db)
         return jsonify(body), status
-    except Exception as e:  # noqa: BLE001 — 어떤 오류든 되돌리고 화면에 까닭을 알려야 한다
+    except Exception:  # noqa: BLE001 — 어떤 오류든 되돌리고 화면에 알려야 한다
         log_handled_exception()
         if db is not None:
             db.rollback()
-        return jsonify(failed(str(e))), 500
+        return jsonify(failed), 500
 
 
-def send_and_answer(work: Callable[[scoped_session], Answer]) -> Any:
-    """알림을 보내는 주소의 답. 되돌리기까지 실패해도 500 으로 답한다."""
+def send_and_answer(work: Callable[[scoped_session], Answer], failed: str) -> Any:
+    """알림을 보내는 주소의 답. 되돌리기까지 실패해도 ``failed`` 를 500 으로 보낸다."""
     db = None
     try:
         db = get_db()
         body, status = work(db)
         return jsonify(body), status
-    except Exception as e:  # noqa: BLE001 — 어떤 오류든 되돌리고 화면에 까닭을 알려야 한다
+    except Exception:  # noqa: BLE001 — 어떤 오류든 되돌리고 화면에 알려야 한다
         log_handled_exception()
         if db is not None:
             _roll_back(db)
-        return jsonify(with_message(str(e))), 500
+        return jsonify(with_message(failed)), 500
 
 
 def _roll_back(db: scoped_session) -> None:

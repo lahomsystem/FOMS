@@ -165,10 +165,13 @@ def _someone_changed_it(db: Any, order_id: int) -> Any:
     return order
 
 
+_NOT_DONE = "주문을 한꺼번에 처리하지 못했습니다. 잠시 뒤 다시 해 주세요."
+
+
 @pytest.mark.parametrize("action", ["delete", "status_MEASURE", "copy"])
 def test_not_a_number(both: Both, action: str) -> None:
     notes, _ = both(lambda desk: desk.bulk(action, desk.order(), "가", sales_owner_id=str(SALES)))
-    assert notes == [("error", "일괄 작업 중 오류 발생: invalid literal for int() with base 10: '가'")]
+    assert notes == [("error", _NOT_DONE)]
 
 
 def test_commit_fails(both: Both) -> None:
@@ -181,7 +184,7 @@ def test_commit_fails(both: Both) -> None:
         return notes, [record.name for record in desk.caplog.records if "일괄 작업 실패" in record.getMessage()]
 
     (notes, names), _ = both(story)
-    assert [kind for kind, _ in notes] == ["warning", "error"] and "저장이 안 된다" in notes[1][1]
+    assert [kind for kind, _ in notes] == ["warning", "error"] and notes[1][1] == _NOT_DONE
     assert names == ["app"]
 
 
@@ -194,7 +197,7 @@ def test_no_db_at_all(both: Both, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr("foms.areas.order_list.service.bulk.get_db", lambda: _broken(None))
     monkeypatch.setattr("foms.web.orders.listing.get_db", lambda: _broken(None))
     notes, _ = both(lambda desk: desk.bulk("delete", desk.order()))
-    assert notes == [("error", "일괄 작업 중 오류 발생: 저장이 안 된다")]
+    assert notes == [("error", _NOT_DONE)]
 
 
 def test_emptying_fails(both: Both) -> None:

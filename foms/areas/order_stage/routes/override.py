@@ -6,7 +6,7 @@ from typing import Any
 
 from flask import current_app, jsonify, request, session
 
-from foms.areas.order_stage.service.override import Reply, bulk_stage_override_response, stage_override_response
+from foms.areas.order_stage.service.override import NOT_CHANGED, Reply, bulk_stage_override_response, stage_override_response
 from foms.core.auth import login_required
 from foms.core.db import get_db
 
@@ -39,7 +39,7 @@ def api_order_stage_override(order_id: int):
             db, order_id, user_id=session.get("user_id"), read_payload=_read_payload,
             if_match=request.headers.get("If-Match"),
         ))
-    except Exception as exc:  # noqa: BLE001 — 무엇이 나든 되감고 그 글을 500 으로 답한다
+    except Exception as exc:  # noqa: BLE001 — 무엇이 나든 되감고 기록한 뒤 500 으로 답한다
         db.rollback()
         current_app.logger.error("stage_override 실패: %s", exc, exc_info=True)
-        return jsonify({"success": False, "error": f"오류 발생: {exc}"}), 500
+        return jsonify({"success": False, "error": NOT_CHANGED}), 500

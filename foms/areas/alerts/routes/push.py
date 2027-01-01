@@ -55,12 +55,14 @@ def subscribe() -> Any:
 
 def _handle_subscribe() -> Any:
     user_id, data = current_user_id(), request.get_json(silent=True) or {}
-    return save_and_answer(lambda db: save_subscription(db, user_id, data, current_app.logger), with_error)
+    return save_and_answer(lambda db: save_subscription(db, user_id, data, current_app.logger),
+                           with_error("알림 받기를 켜지 못했습니다. 잠시 뒤 다시 해 주세요."))
 
 
 def _handle_unsubscribe() -> Any:
     user_id, data = current_user_id(), request.get_json(silent=True) or {}
-    return save_and_answer(lambda db: revoke_subscription(db, user_id, data), with_error)
+    return save_and_answer(lambda db: revoke_subscription(db, user_id, data),
+                           with_error("알림 받기를 끄지 못했습니다. 잠시 뒤 다시 해 주세요."))
 
 
 @require_web_push_enabled
@@ -70,7 +72,8 @@ def push_test() -> Any:
     """켜 둔 기기로 시험 알림을 바로 보낸다. 남의 기기로는 관리자만 보낼 수 있다."""
     user_id, data = current_user_id(), request.get_json(silent=True) or {}
     by_admin = is_admin(current_user())
-    return save_and_answer(lambda db: send_test(db, user_id, data, by_admin=by_admin), with_error)
+    return save_and_answer(lambda db: send_test(db, user_id, data, by_admin=by_admin),
+                           with_error("시험 알림을 보내지 못했습니다. 잠시 뒤 다시 해 주세요."))
 
 
 @require_web_push_enabled
@@ -79,7 +82,8 @@ def push_test() -> Any:
 def push_event() -> Any:
     """휴대폰에서 알림을 열거나 닫았다고 알려 오면 적는다."""
     user_id, data = current_user_id(), request.get_json(silent=True) or {}
-    return save_and_answer(lambda db: record_phone_event(db, user_id, data), with_error)
+    return save_and_answer(lambda db: record_phone_event(db, user_id, data),
+                           with_error("기록하지 못했습니다. 잠시 뒤 다시 해 주세요."))
 
 
 @login_required
@@ -123,9 +127,9 @@ def push_subscriptions_status() -> Any:
         return jsonify({"success": False, "data": None, "error": "forbidden"}), 403
     try:
         rows = subscription_status_rows(get_db(), request.args.get("team"))
-    except Exception as e:  # noqa: BLE001 — 어떤 오류든 화면에 까닭을 알려야 한다
+    except Exception:  # noqa: BLE001 — 어떤 오류든 기록하고 정한 글로 답한다
         current_app.logger.warning("push subscriptions-status failed", exc_info=True)
-        return jsonify({"success": False, "data": None, "error": str(e)}), 500
+        return jsonify({"success": False, "data": None, "error": "알림 구독 현황을 불러오지 못했습니다. 잠시 뒤 다시 해 주세요."}), 500
     return jsonify({"success": True, "data": {"rows": rows}, "error": None})
 
 
@@ -157,9 +161,9 @@ def mobile_state() -> Any:
                 },
             }
         )
-    except Exception as e:  # noqa: BLE001 — 어떤 오류든 화면에 까닭을 알려야 한다
+    except Exception:  # noqa: BLE001 — 어떤 오류든 기록하고 정한 글로 답한다
         log_handled_exception()
-        return jsonify({"success": False, "data": None, "error": str(e)}), 500
+        return jsonify({"success": False, "data": None, "error": "알림 상태를 불러오지 못했습니다. 잠시 뒤 다시 해 주세요."}), 500
 
 
 NEW_VIEWS = {

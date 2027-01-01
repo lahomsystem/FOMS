@@ -53,7 +53,7 @@ class Count:
 
 
 def run_bulk(chosen: Chosen) -> list[Note]:
-    """고른 일을 하고 저장한 뒤 화면에 띄울 글을 준다. 하다가 난 오류는 되돌리고 그 까닭을 글로 준다."""
+    """고른 일을 하고 저장한 뒤 화면에 띄울 글을 준다. 하다가 오류가 나면 되돌리고 하지 못했다는 글을 준다."""
     notes: list[Note] = []
     db = None
     try:
@@ -64,10 +64,10 @@ def run_bulk(chosen: Chosen) -> list[Note]:
         db.commit()
         _empty_caches(chosen.action)
         notes.extend(_result_notes(chosen, count))
-    except Exception as exc:  # noqa: BLE001 — 어떤 오류든 되돌리고 목록 화면에 까닭을 띄운다
+    except Exception as exc:  # noqa: BLE001 — 어떤 오류든 되돌리고 목록 화면에 알린다
         if db is not None:
             db.rollback()
-        notes.append((f'일괄 작업 중 오류 발생: {exc}', 'error'))
+        notes.append(('주문을 한꺼번에 처리하지 못했습니다. 잠시 뒤 다시 해 주세요.', 'error'))
         logger.error(f"일괄 작업 실패: {exc}", exc_info=True)
     return notes
 

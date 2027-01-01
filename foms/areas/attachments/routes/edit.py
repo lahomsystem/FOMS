@@ -77,10 +77,10 @@ def api_order_attachments_patch(order_id, attachment_id):
 
         apply_change(db, attachment, change, actor_id=signed_in_user_id())
         return save_and_show(db, attachment, order, user)
-    except Exception as e:  # noqa: BLE001 — 어떤 오류든 되돌리고 화면이 읽는 꼴로 답한다
+    except Exception:  # noqa: BLE001 — 어떤 오류든 되돌리고 화면이 읽는 꼴로 답한다
         undo_changes("order_routes rollback")
         log_handled_exception()
-        return refused(str(e), 500)
+        return refused("첨부 파일 정보를 저장하지 못했습니다. 잠시 뒤 다시 해 주세요.", 500)
 
 
 def _parse_reorder_as_log_id(payload: dict) -> tuple:
@@ -161,10 +161,10 @@ def api_order_attachments_reorder(order_id):
             "success": True,
             "attachments": [serialize_attachment(attachment, order=order, user=user) for attachment in ordered],
         })
-    except Exception as e:  # noqa: BLE001 — 어떤 오류든 되돌리고 화면이 읽는 꼴로 답한다
+    except Exception:  # noqa: BLE001 — 어떤 오류든 되돌리고 화면이 읽는 꼴로 답한다
         undo_changes("order_routes reorder rollback")
         log_handled_exception()
-        return refused(str(e), 500)
+        return refused("첨부 파일 순서를 저장하지 못했습니다. 잠시 뒤 다시 해 주세요.", 500)
 
 
 NEW_VIEWS = {

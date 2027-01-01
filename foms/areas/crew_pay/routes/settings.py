@@ -17,6 +17,7 @@ from foms.areas.crew_pay.service.settings import InstallerPaySettingsError, MSG_
 from foms.areas.crew_pay.service.settings_phone import worker_account_choices
 from foms.core.address import FOMSAddressConverter
 from foms.core.db import get_db
+from foms.core.own_words import own_words
 from models import Order, SecurityLog
 
 logger = logging.getLogger(__name__)
@@ -137,7 +138,7 @@ def api_freight_preview():
     try:
         freight = freight_for_km(km, rule)
     except (ValueError, TypeError) as exc:
-        return fail(400, str(exc) if isinstance(exc, ValueError) else "운임 규칙 값은 숫자로 넣어 주세요.")
+        return fail(400, own_words(exc, "운임 규칙 값은 숫자로 넣어 주세요."))
     return ok({"km": km, "freight": freight})
 
 

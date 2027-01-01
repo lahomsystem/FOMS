@@ -17,6 +17,8 @@ from foms.areas.as_visits.service.upload_anchor import (
     lock_as_upload_anchor,
     peek_as_upload_anchor,
 )
+from foms.core.own_words import own_words
+from foms.platform.db_lock_timeout import SAVE_FAILED_MESSAGE
 from foms.services.erp_sync_columns import sync_erp_flat_columns
 from foms.services.orders.revision import RevisionError, execute_order_mutation
 from models import Order
@@ -41,17 +43,22 @@ def load_active_order(db, order_id):
     return order, None
 
 
-def as_error_response(db, exc: Exception):
-    """AS cycle/REV 계약 위반을 409 로, 그 외는 500 으로 매핑하고 rollback 한다.
+def why_failed(db, exc: Exception, otherwise: str = SAVE_FAILED_MESSAGE) -> Tuple[str, int]:
+    """되돌린 뒤 (화면에 보일 글, 상태 번호)를 정한다. 규칙에 어긋난 것은 409, 그 밖은 500 이다.
 
-    :class:`ASCycleError` 는 ValueError 파생이고, structured_data 무결성 실패도 ValueError
-    로 올라온다(둘 다 낙관/무결성 계열 = 409). 그 밖의 예외만 500 이다.
+    컴퓨터가 만든 글은 화면에 내보내지 않는다. 화면에는 ``otherwise`` 를 보이고 까닭은 기록에만 남긴다.
     """
     db.rollback()
-    if isinstance(exc, (ValueError, RevisionError)):
-        return jsonify({"success": False, "message": str(exc)}), 409
-    logger.error("AS command failed", exc_info=True)
-    return jsonify({"success": False, "message": str(exc)}), 500
+    refused = isinstance(exc, (ValueError, RevisionError))
+    message = own_words(exc, otherwise)
+    if not refused or message == otherwise:
+        logger.error("AS command failed", exc_info=True)
+    return message, 409 if refused else 500
+
+
+def as_error_response(db, exc: Exception):
+    """AS 를 저장하다 실패했을 때의 답(:func:`why_failed`)."""
+    return _refusal(*why_failed(db, exc))
 
 
 def _refusal(message: str, status: int) -> Answer:
@@ -60,7 +67,7 @@ def _refusal(message: str, status: int) -> Answer:
 
 def run_command(
     db: Session, work: Callable[[], Any], *,
-    answer: Callable[[str, int], Answer] = _refusal, failed: str = "AS command failed",
+    answer: Callable[[str, int], Answer] = _refusal, otherwise: str = SAVE_FAILED_MESSAGE,
 ) -> Optional[Answer]:
     """AS 명령을 돌린다. 막히면 되돌리고, 규칙에 어긋난 것은 409 로, 그 밖의 오류는 기록한 뒤 500 으로 답한다.
 
@@ -68,20 +75,15 @@ def run_command(
         db: 요청 세션.
         work: 저장하는 일. 저장을 확정하는 일은 부른 쪽이 한다.
         answer: 까닭과 상태 코드로 오류 답을 만드는 함수.
-        failed: 500 일 때 기록에 남길 글.
+        otherwise: 까닭을 그대로 보일 수 없을 때 화면에 보일 글.
 
     Returns:
         막혔으면 오류 답, 잘 되면 None.
     """
     try:
         work()
-    except (ValueError, RevisionError) as exc:
-        db.rollback()
-        return answer(str(exc), 409)
-    except Exception as exc:  # noqa: BLE001 — 어떤 오류든 되돌리고 500 답으로 바꾼다
-        db.rollback()
-        logger.error(failed, exc_info=True)
-        return answer(str(exc), 500)
+    except Exception as exc:  # noqa: BLE001 — 어떤 오류든 되돌리고 409 · 500 답으로 바꾼다
+        return answer(*why_failed(db, exc, otherwise))
     return None
 
 

@@ -160,7 +160,7 @@ def test_events(both: Both) -> None:
         (STAFF, ORDER, "event_type=,", None), (STAFF, MISSING, "", None), (STAFF, ORDER, "limit=abc", None), (None, ORDER, "", None))
     assert [len(body["events"]) for body, _ in answers[:7]] == [4, 2, 1, 4, 3, 4, 0]
     assert [line["created_by_name"] for line in answers[0][0]["events"]] == ["이영희", None, None, "김철수"]
-    assert answers[7][1] == 500 and "abc" in answers[7][0]["message"] and answers[8][1] in (302, 401)
+    assert answers[7][1] == 500 and "abc" not in str(answers[7][0]) and answers[8][1] in (302, 401)
 
 
 def test_event_limit_stops_at_200(both: Both, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -256,7 +256,7 @@ def test_crash_is_answered_with_500(both: Both, monkeypatch: pytest.MonkeyPatch,
     for module in (old, new_events, new_reasons):
         monkeypatch.setattr(module, "get_db", broken_db)
     ((body, status),), _ = both(name, (ADMIN, None if name.endswith("stats") else ORDER, "", {}))
-    assert status == 500 and "DB 없음" in body.values()
+    assert status == 500 and body["success"] is False and "잠시 뒤 다시 해 주세요." in str(body) and "DB 없음" not in str(body)
 
 
 PLACES = ["parties.customer.name", "parties.customer.customer_name", "parties.buyer.name", "parties.orderer.name",

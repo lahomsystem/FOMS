@@ -15,6 +15,7 @@ from foms.areas.naver.service.claim_refresh import refresh_claims
 from foms.areas.naver.service.client import NaverCommerceClient
 from foms.areas.naver.service.client_base import KST
 from foms.areas.naver.service.detail import NaverMappingError, extract_external_id
+from foms.areas.naver.service.failure_reason import stopped_because
 from foms.areas.naver.service.ingest_feed import (
     CHANNEL,
     SyncResult,
@@ -212,10 +213,10 @@ def run_sweep(
                                    dry_run=dry_run)
     except Exception as exc:
         session.rollback()
-        wm.record_failure(session, error=str(exc), now=current)
+        wm.record_failure(session, error=stopped_because(exc), now=current)
         session.commit()
         payload.update(SyncResult().as_dict())
-        payload["failed"] = str(exc)
+        payload["failed"] = stopped_because(exc)
         raise
     payload.update(result.as_dict())
     if not dry_run:

@@ -10,6 +10,7 @@ import pillow_heif
 from werkzeug.datastructures import FileStorage
 
 from foms.core.jobs import run_cpu
+from foms.services.error_logging import words_for_screen
 
 logger = logging.getLogger("foms.services.files.heic_convert")
 HEIC_EXTS = frozenset({"heic", "heif"})
@@ -61,7 +62,7 @@ def _converted(file: Any, name: str) -> tuple[Any, Optional[str]]:
     try:
         data = run_cpu(heic_to_jpeg, file.read())  # 변환은 web 의 다른 요청을 멈추지 않게 옆 스레드에서
     except ValueError as exc:
-        return file, str(exc)
+        return file, words_for_screen(exc, ERR_OPEN, "heic")
     except Exception:  # noqa: BLE001 — 깨진 HEIC 는 사용자 문구로 돌려주고 기록만 남긴다
         logger.warning("[HEIC] JPEG 로 바꾸지 못함 name=%s", name, exc_info=True)
         return file, ERR_OPEN

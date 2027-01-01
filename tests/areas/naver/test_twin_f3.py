@@ -412,7 +412,7 @@ def test_네이버의_답대로_적는다(twin, name) -> None:
     assert all(answer[0] == "FulfillmentError" for answer in pressed.answers.values())
     assert pressed.said("일부 거절", part, key) == [STAMP, None, STAMP]
     assert pressed.said("모두 거절", part, key) == [None] * 3 and "까닭 2" in pressed.answers["모두 거절"][1]
-    assert "네이버 거절" in pressed.said("일부 거절")[1] and "끊어짐" in pressed.said("끊김")[0]
+    assert "네이버 거절" in pressed.said("일부 거절")[1] and "네이버와 연결이 끊겼습니다." in pressed.said("끊김")[0]
     assert all(len(text) <= 500 for text in pressed.said("긴 까닭") if text)
 
 

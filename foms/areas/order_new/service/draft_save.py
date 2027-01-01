@@ -19,9 +19,12 @@ from foms.areas.order_new.service.drafts import (
 )
 from foms.core.db import get_db
 from foms.core.files import file_view_url, get_storage
+from foms.services.error_logging import words_for_screen
 
 #: 답 본문과 상태 번호.
 Answer = tuple[dict[str, Any], int]
+
+_NOT_SAVED = "임시 저장을 하지 못했습니다. 잠시 뒤 다시 해 주세요."
 
 
 def save_draft(user_id: int, draft_key: str, body: dict[str, Any], *, if_match: str | None, late: bool) -> Answer:
@@ -30,7 +33,7 @@ def save_draft(user_id: int, draft_key: str, body: dict[str, Any], *, if_match: 
         step = int(body.get("step") or 1)
         payload = validate_draft_payload(body.get("payload") or body)
     except (TypeError, ValueError) as exc:
-        return {"success": False, "error": str(exc)}, 400
+        return {"success": False, "error": words_for_screen(exc, _NOT_SAVED, "order-draft")}, 400
     order_id = body.get("order_id")
     order_id_int = int(order_id) if order_id is not None and str(order_id).isdigit() else None
 
@@ -68,7 +71,7 @@ def _not_saved(exc: Exception) -> Answer:
         return {"success": False, "error": "DRAFT_GONE"}, 410
     if isinstance(exc, OrderDraftConflictError):
         return {"success": False, "error": "CONFLICT", "current": exc.current}, 409
-    return {"success": False, "error": str(exc)}, 400
+    return {"success": False, "error": words_for_screen(exc, _NOT_SAVED, "order-draft")}, 400
 
 
 def upload_draft_attachment(user_id: int, draft_key: str, file: Any) -> Answer:

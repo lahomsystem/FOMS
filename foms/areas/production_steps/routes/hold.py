@@ -64,10 +64,10 @@ def api_production_hold(order_id: int):
         db.commit()
         floor_alarm.flush(db)  # 커밋한 뒤에 보내야 되감긴 일이 알람으로 나가지 않는다
         return ok({"hold": hold})
-    except Exception as exc:  # noqa: BLE001 — 어떤 오류든 화면이 읽을 수 있는 답으로 바꾼다.
+    except Exception:  # noqa: BLE001 — 어떤 오류든 화면이 읽을 수 있는 답으로 바꾼다.
         log_handled_exception("보류")
         db.rollback()
-        return refused(500, str(exc))
+        return refused(500, "처리하지 못했어요. 잠시 뒤 다시 눌러 주세요.")
 
 
 #: 옛 endpoint 이름 → 새 view.

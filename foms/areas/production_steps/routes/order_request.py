@@ -59,7 +59,7 @@ def answer_order_request(
         if refusal.undo:
             db.rollback()
         return jsonify(refusal.body), refusal.status
-    except Exception as exc:  # noqa: BLE001 — 어떤 오류든 화면이 읽을 수 있는 답으로 바꾼다.
+    except Exception:  # noqa: BLE001 — 어떤 오류든 화면이 읽을 수 있는 답으로 바꾼다.
         log_handled_exception("제작 단계 요청")
         db.rollback()
-        return jsonify({"success": False, "message": str(exc)}), 500
+        return jsonify({"success": False, "message": "처리하지 못했어요. 잠시 뒤 다시 눌러 주세요."}), 500

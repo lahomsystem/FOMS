@@ -29,7 +29,7 @@ def confirm_payment(order_id: Any, read_payload: Callable[[], Any], user_id: Any
     except Exception as e:  # noqa: BLE001 — 어디서 실패하든 되감고, 화면이 읽는 500 답을 준다
         db.rollback()
         logger.exception("[ERP_ORDER] payment-confirm 오류: %s", e)
-        return {'success': False, 'message': str(e)}, 500
+        return {'success': False, 'message': '입금 확인을 저장하지 못했습니다. 잠시 뒤 다시 해 주세요.'}, 500
 
 
 def _confirm(db: Any, order_id: Any, read_payload: Callable[[], Any], user_id: Any, username: Any) -> Answer:

@@ -216,4 +216,4 @@ def api_put_drawing_wizard(order_id):
             except Exception as rb_err:
                 logger.warning("drawing-wizard PUT rollback failed: %s", rb_err, exc_info=True)
         logger.error("drawing-wizard PUT failed: %s", e, exc_info=True)
-        return jsonify({'success': False, 'message': f'오류 발생: {str(e)}'}), 500
+        return jsonify({'success': False, 'message': '도면을 저장하지 못했습니다. 잠시 뒤 다시 해 주세요.'}), 500

@@ -25,6 +25,7 @@ from foms.areas.crew_pay.service.entries import (NAME_MAX, REASON_MAX, EntryErro
 from foms.areas.crew_pay.service.entry_guards import canon_values
 from foms.areas.crew_pay.service.settings import load_settings, load_settings_locked, save_settings
 from foms.services.datetime_kst import now_utc_naive
+from foms.services.error_logging import words_for_screen
 from models import InstallerPayEntry
 
 __all__ = ["branch_entry_dict", "branch_worker", "save_measure", "save_monthly", "void_branch_entry"]
@@ -150,7 +151,8 @@ def _save_fee(db: Any, worker_key: str, month: str, amount: int, reason: str, ac
         worker["branch"]["monthly_fee"] = with_monthly_fee(worker["branch"].get("monthly_fee"), month, amount, reason)
         save_settings(db, settings, base_version=version, actor_user_id=actor_user_id)
     except ValueError as exc:
-        raise EntryError(str(exc), getattr(exc, "status", 400)) from None
+        words = words_for_screen(exc, "저장하지 못했습니다. 잠시 뒤 다시 해 주세요.", "branch-fee")
+        raise EntryError(words, getattr(exc, "status", 400)) from None
 
 
 def void_branch_entry(db: Any, entry_id: int, *, actor_user_id: int) -> InstallerPayEntry:

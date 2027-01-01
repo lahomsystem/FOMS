@@ -11,6 +11,7 @@ from types import SimpleNamespace
 
 import pytest
 from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session
 from werkzeug.security import generate_password_hash
 
 import foms.api.remake as old_api
@@ -424,9 +425,23 @@ def test_new_views_answer_the_same_when_saving_fails(client, monkeypatch) -> Non
     monkeypatch.setattr(new_api.svc, "register_remake", broken)
     old, new = _both_views(client, monkeypatch, lambda: [_register(client, oid)])
     for (_code, body, _cache), in (old, new):
-        body["error"].pop("request_id")  # 요청마다 새로 매기는 번호.
+        body.pop("request_id")  # 요청마다 새로 매기는 번호.
     assert old == new and old[0][0] == 500
     assert _status(oid) is None
+
+
+def test_a_photo_that_cannot_be_read_is_not_called_a_wrong_photo(client, monkeypatch) -> None:
+    _login(client)
+    oid, read = _order(), Session.get
+
+    def broken(session, model, *rest, **more):
+        if model is OrderAttachment:
+            raise ValueError("가짜 고장")
+        return read(session, model, *rest, **more)
+
+    monkeypatch.setattr(Session, "get", broken)
+    old, new = _both_views(client, monkeypatch, lambda: [_post(client, oid, "/photos", {"photo_ids": [1]})])
+    assert [answers[0][0] for answers in (old, new)] == [500, 500]
 
 
 # ── 화면에 싣는 자료 ──

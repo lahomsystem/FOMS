@@ -81,6 +81,6 @@ def api_channel_admin_delivery_status():
             'backlog_count': get_queue_backlog(db),
             'recent_logs': result
         })
-    except Exception as e:  # noqa: BLE001 — 무엇이 고장 나도 화면이 까닭을 보여 줄 수 있게 답한다
+    except Exception as e:  # noqa: BLE001 — 무엇이 고장 나도 기록하고 정한 글로 답한다
         logger.error("[ChannelAdmin] delivery_status 오류: %s", str(e), exc_info=True)
-        return jsonify({'success': False, 'message': str(e)}), 500
+        return jsonify({'success': False, 'message': '채널톡 발송 현황을 불러오지 못했습니다. 잠시 뒤 다시 해 주세요.'}), 500

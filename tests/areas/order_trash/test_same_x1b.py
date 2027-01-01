@@ -244,7 +244,7 @@ def test_core_there_and_back(both: one.Both) -> None:
     found, rows, *_ = both(story)
     assert exact == [("2026-03-04 05:06:07", ["2026-03-04 05:06:07"] * 2)] * 2 and len(rows["order_events"]) == 5
     assert found[0] == found[3] == found[6] == "None" and found[1][0] == found[4][0] == "RevisionConflictError"
-    assert found[10] == found[11] == ("OrderNotFoundError", f"order not found: {MISSING}")
+    assert found[10] == found[11] == ("OrderNotFoundError", "주문을 찾을 수 없습니다.")
 
 
 def test_core_closes_open_remakes(both: one.Both) -> None:

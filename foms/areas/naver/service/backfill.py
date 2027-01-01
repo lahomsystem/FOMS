@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 from foms.areas.naver.queries.job_state import saved_state
 from foms.areas.naver.service.client import NaverCommerceClient
 from foms.areas.naver.service.client_base import KST, MAX_WINDOW, iter_time_windows
+from foms.areas.naver.service.failure_reason import stopped_because
 from foms.areas.naver.service.ingest import sync_naver_orders
 from foms.areas.naver.service.ingest_feed import SyncResult
 from foms.core.settings import write_setting
@@ -206,10 +207,11 @@ def _sweep_windows(
             )
         except Exception as exc:  # noqa: BLE001 — 한 창의 실패가 앞 창의 성과를 지우지 않게
             session.rollback()
-            result.errors.append(f"{window_start.isoformat()}~{window_end.isoformat()}: {exc}")
+            reason = stopped_because(exc)
+            result.errors.append(f"{window_start.isoformat()}~{window_end.isoformat()}: {reason}")
             logger.error("[NAVER][백필] 창 실패 %s ~ %s: %s",
                          window_start.isoformat(), window_end.isoformat(), exc, exc_info=True)
-            return str(exc)
+            return reason
         _add_window(result, window_result, window_end)
         record(finished=False)
         session.commit()

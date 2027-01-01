@@ -1,8 +1,8 @@
 {
  "area": "정산",
  "files": {
-  "foms/api/cs/settlement.py": ["ab630780c44469fb", "2f7f336c6d7ed31c"],
-  "foms/api/cs/settlement_channel.py": ["e417b91639894147", "0049064a7b1022f0"],
+  "foms/api/cs/settlement.py": ["f8a9624ff127bb07", "b42d92d099d08fa2"],
+  "foms/api/cs/settlement_channel.py": ["c9efb9d52bbec324", "a5c7d29463aa2005"],
   "foms/api/cs/settlement_deductions.py": ["9b1a6171225842d2", "341ec3ade9d86b21"],
   "foms/services/order_hold/settle.py": ["ba3c2ac2292828b1", "614996123ed062e2"],
   "foms/services/settlement_aggregation.py": ["be65bbf65164de31", "7c5c65f0eea3b0c6"],

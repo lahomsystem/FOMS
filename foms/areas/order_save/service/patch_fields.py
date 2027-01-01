@@ -33,6 +33,7 @@ from foms.core.auth import log_access
 from foms.core.cache import invalidate_dashboard_families_for_order_save, order_dashboard_cache_axes
 from foms.core.db import get_db
 from foms.services.audit_message_display import describe_order_action
+from foms.services.error_logging import words_for_screen
 from foms.services.feature_flags import env_bool
 from foms.services.integrations.naver_commerce.auto_assign import (
     auto_assign_sales_owner_from_manager,
@@ -45,6 +46,8 @@ from foms.services.orders.change_reason import is_reason_required
 from foms.services.orders.item_no_drawing import keep_item_no_drawing
 
 Answer = tuple[dict[str, Any], int]
+
+_NOT_SAVED = '저장하지 못했습니다. 잠시 뒤 다시 해 주세요.'
 
 
 class PatchCaller(NamedTuple):
@@ -86,11 +89,11 @@ def patch_order_fields(order_id: int, caller: PatchCaller) -> Answer:
         return _patch(db, order_id, caller)
     except ValueError as exc:
         db.rollback()
-        return {'success': False, 'error': str(exc)}, 400
+        return {'success': False, 'error': words_for_screen(exc, _NOT_SAVED, 'structured-patch')}, 400
     except Exception as e:  # noqa: BLE001 — 어디서 실패하든 되감고, 화면이 읽는 500 답을 준다
         db.rollback()
         logger.exception("[ERP_ORDER] structured PATCH 오류: %s", e)
-        return {'success': False, 'message': str(e)}, 500
+        return {'success': False, 'message': _NOT_SAVED}, 500
 
 
 def _patch(db: Any, order_id: int, caller: PatchCaller) -> Answer:

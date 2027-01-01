@@ -145,8 +145,7 @@ def _send(client, oid: int, step: dict) -> list:
     headers = {"If-Match": step["match"], "Idempotency-Key": step["key"] and f"{step['key']}-{oid}"}
     answer = client.post(URL.format(oid), json=step["body"], headers={k: v for k, v in headers.items() if v})
     data = answer.get_json()
-    if isinstance(data.get("error"), dict):
-        data["error"].pop("request_id")  # 요청마다 새로 매기는 번호
+    data.pop("request_id", None)  # 실패하면 붙는 번호. 요청마다 새로 매긴다
     if isinstance(data.get("data"), dict) and data["data"].get("mutation_receipt"):
         data["data"]["mutation_receipt"] = "영수증"
     return [answer.status_code, data, answer.headers.get("Cache-Control")]

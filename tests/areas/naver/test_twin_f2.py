@@ -104,8 +104,8 @@ def _tails(ids: list[str]) -> list[int]:
 
 
 def _shop(refused: dict[str, str] | None = None, *, cut: tuple[str, ...] = (), now: dict[str, str] | None = None,
-          blind: bool = False, reply: Any = None) -> Callable[[str, str, dict], Any]:
-    """취소를 받는 네이버. ``refused`` 는 거절하고 ``cut`` 은 부르다 끊긴다. ``now`` 는 다시 물었을 때의 클레임 상태다."""
+          blind: bool = False, reply: Any = None, unknown: bool = False) -> Callable[[str, str, dict], Any]:
+    """취소를 받는 네이버. ``refused`` 는 거절하고(``unknown`` 이면 모르는 번호를 댄다) ``cut`` 은 끊긴다. ``now`` 는 다시 물었을 때의 상태다."""
     no = refused or {}
 
     def answer(_method: str, path: str, sent: dict) -> Any:
@@ -121,8 +121,9 @@ def _shop(refused: dict[str, str] | None = None, *, cut: tuple[str, ...] = (), n
             raise ConnectionError("연결이 끊겼습니다")
         if reply is not None:
             return reply
+        named = "모르는 번호" if unknown else pid
         return {"data": {"successProductOrderIds": [] if pid in no else [pid],
-                         "failProductOrderInfos": [{"productOrderId": pid, "message": no[pid]}] if pid in no else []}}
+                         "failProductOrderInfos": [{"productOrderId": named, "message": no[pid]}] if pid in no else []}}
     return answer
 
 
@@ -259,7 +260,10 @@ def test_보내기_바로_앞에서_보낼_줄만_한_번_더_본다(twin) -> No
     (_shop({"집-0": "거절", "집-1": "거절"}, now={"집-0": "CANCEL_DONE", "집-1": "CANCELING"}), [2], [], [0, 1]),
     (_shop({"집-0": "거절"}, blind=True), [1, 2], [0], []),
     (_shop(reply={"data": {"모르는 칸": 1}}), [0, 1, 2], [], []),
-], ids=["일부 거절", "모두 거절", "하나가 끊김", "모두 끊김", "고객이 먼저 요청", "거절된 것이 모두 고객 요청", "다시 묻지 못함", "모르는 모양"])
+    (_shop({"집-0": "거절"}, unknown=True), [1, 2], [0], []),
+    (_shop({"집-0": "거절"}, unknown=True, now={"집-0": "CANCEL_REQUEST"}), [1, 2], [], [0]),
+], ids=["일부 거절", "모두 거절", "하나가 끊김", "모두 끊김", "고객이 먼저 요청", "거절된 것이 모두 고객 요청", "다시 묻지 못함", "모르는 모양",
+        "모르는 번호를 거절", "모르는 번호를 거절했지만 고객이 먼저 요청"])
 def test_취소에_네이버가_한_답대로_적는다(twin, wire, done, marked, passed) -> None:
     answers, rows, asked = _cancel(twin, {"집": ([BODY, ADDON, _row(_failed("cancel"))], None)}, wire)
 

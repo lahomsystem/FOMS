@@ -83,7 +83,7 @@ def api_get_drawing_wizard_presets() -> Response | Answer:
         })
     except Exception as e:
         logger.error("drawing-wizard presets GET failed: %s", e, exc_info=True)
-        return jsonify({'success': False, 'message': f'오류 발생: {str(e)}'}), 500
+        return jsonify({'success': False, 'message': '프리셋을 불러오지 못했습니다. 잠시 뒤 다시 해 주세요.'}), 500
 
 
 @login_required
@@ -117,7 +117,7 @@ def api_post_drawing_wizard_presets() -> Response | Answer:
     except Exception as e:
         db.rollback()
         logger.error("drawing-wizard presets POST failed: %s", e, exc_info=True)
-        return jsonify({'success': False, 'message': f'오류 발생: {str(e)}'}), 500
+        return jsonify({'success': False, 'message': '프리셋을 저장하지 못했습니다. 잠시 뒤 다시 해 주세요.'}), 500
 
     return jsonify({
         'success': True,

@@ -32,10 +32,10 @@ def api_production_change_ack(order_id: int):
         if acknowledge_change(db, order, session.get("user_id"), body, idempotency_key_of(body), answer):
             db.commit()
         return jsonify(answer)
-    except Exception as exc:  # noqa: BLE001 — 어떤 오류든 화면이 읽을 수 있는 답으로 바꾼다.
+    except Exception:  # noqa: BLE001 — 어떤 오류든 화면이 읽을 수 있는 답으로 바꾼다.
         log_handled_exception("바뀐 것 확인")
         db.rollback()
-        return refused_with_message(500, str(exc))
+        return refused_with_message(500, "처리하지 못했어요. 잠시 뒤 다시 눌러 주세요.")
 
 
 #: 옛 endpoint 이름 → 새 view.

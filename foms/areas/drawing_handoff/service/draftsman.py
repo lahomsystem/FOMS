@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import copy
-import logging
 from typing import Any
 
 from sqlalchemy.orm import Session
@@ -19,9 +18,8 @@ from foms.areas.drawing_handoff.queries.draftsman import (
 from foms.areas.drawing_handoff.service.assignee_write import apply_drawing_assignees
 from foms.services.erp_display import _ensure_dict
 from foms.services.erp_policy import can_modify_domain
+from foms.services.error_logging import log_handled_exception
 from models import Order, User
-
-logger = logging.getLogger(__name__)
 
 
 def why_not_assign(user: User, order: Order, override: Any, override_reason: str) -> Refusal | None:
@@ -119,7 +117,7 @@ def assign_batch(
         try:
             _assign_in_batch(db, order, users, user_ids, actor, actor_id, names)
             done += 1
-        except Exception as e:  # noqa: BLE001 — 한 건이 막혀도 나머지는 이어 간다
-            logger.warning('도면 담당 일괄 지정에서 한 건이 막힘', exc_info=True)
-            failed.append(f"#{order.id}: {str(e)}")
+        except Exception:  # noqa: BLE001 — 한 건이 막혀도 나머지는 이어 간다
+            log_handled_exception("batch-assign-draftsman")
+            failed.append(f"#{order.id}: 도면 담당자를 지정하지 못했습니다.")
     return done, failed

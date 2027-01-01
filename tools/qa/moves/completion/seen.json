@@ -1,7 +1,7 @@
 {
  "area": "완료",
  "files": {
-  "foms/api/cs/dashboard.py": ["1e9a82676955eb72", "f18a2c94841eab63"],
+  "foms/api/cs/dashboard.py": ["f5ebc2a1d5d6638e", "ec079a4351b9cddc"],
   "foms/services/cs/completion_as_visits.py": ["e9d9f8110ffe94fa", "61d32a63bec20703"],
   "foms/services/cs/completion_chosung_scan.py": ["0d6a4d724f890d87", "b5157d62a8bb06cf"],
   "foms/services/cs/completion_feed.py": ["5ba349b86cba2e41", "b653a600bce3acd2"],

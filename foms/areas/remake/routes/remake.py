@@ -185,12 +185,13 @@ def _photo_ids(order_id: int, raw: Any) -> list[int]:
     ids: list[int] = []
     for value in raw if isinstance(raw, list) else []:
         try:
-            att = get_db().get(OrderAttachment, int(value))
-        except (TypeError, ValueError):
-            att = None
+            number = int(value)
+        except (TypeError, ValueError) as exc:
+            raise Refusal(400, "REMAKE_PHOTO_BAD", _PHOTO_BAD) from exc
+        att = get_db().get(OrderAttachment, number)
         if att is None or att.order_id != order_id or (att.category or "") != "construction":
             raise Refusal(400, "REMAKE_PHOTO_BAD", _PHOTO_BAD)
-        ids.append(int(value))
+        ids.append(number)
     return list(dict.fromkeys(ids))
 
 

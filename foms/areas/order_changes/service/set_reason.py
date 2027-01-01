@@ -8,6 +8,7 @@ from foms.areas.order_changes.service.field_history import Answer, find_order_an
 from foms.areas.order_changes.service.reasons import ReasonAttachError, attach_reason, reason_label
 from foms.core.auth import log_access
 from foms.services.audit_message_display import describe_order_action
+from foms.services.error_logging import words_for_screen
 from foms.services.orders.audit_order_context import order_audit_context
 from models import Order, OrderChangeReason
 
@@ -32,7 +33,8 @@ def set_change_reason(
             is_admin=(user.role == 'ADMIN'),
         )
     except ValueError as invalid:
-        return {'success': False, 'error': str(invalid)}, 400
+        words = words_for_screen(invalid, '사유를 저장하지 못했습니다. 잠시 뒤 다시 해 주세요.', 'change-reason')
+        return {'success': False, 'error': words}, 400
     except ReasonAttachError as refused:
         return {'success': False, 'error': str(refused)}, refused.status
 

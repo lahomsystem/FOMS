@@ -16,6 +16,7 @@ from foms.areas.naver.service.client_base import (
     BACKOFF_BASE_SECONDS,
     BACKOFF_CAP_SECONDS,
     BASE_URL,
+    CHECK_FIRST,
     CLAIM_CALL_SPACER,
     DEFAULT_MAX_RETRIES,
     DEFAULT_TIMEOUT_SECONDS,
@@ -44,6 +45,9 @@ from foms.areas.naver.service.client_settle import SettleCalls
 from foms.core.cache import cache_name
 
 logger = logging.getLogger("foms.services.integrations.naver_commerce.client")
+
+_CUT_OFF = f"네이버와 연결이 끊겼습니다. {CHECK_FIRST}"
+_UNREADABLE = f"네이버의 답을 읽지 못했습니다. {CHECK_FIRST}"
 
 
 @dataclasses.dataclass
@@ -196,7 +200,8 @@ class NaverCommerceClient(OrderCalls, DispatchCalls, ClaimCalls, SettleCalls):
                 )
             except Exception as exc:  # noqa: BLE001 — 끊김 · 시간 초과를 우리 오류로 바꾼다
                 if not self._retry_later(tries, reason=str(exc)):
-                    raise NaverCommerceError(f"{method} {url} 네트워크 실패: {exc}") from exc
+                    logger.warning("[NAVER] %s %s 네트워크 실패: %s", method, url, exc)
+                    raise NaverCommerceError(_CUT_OFF) from exc
                 continue
             status = int(getattr(response, "status_code", 0))
             self.last_quota_limit_header = header_text(response, QUOTA_LIMIT_HEADER)
@@ -299,9 +304,11 @@ class NaverCommerceClient(OrderCalls, DispatchCalls, ClaimCalls, SettleCalls):
         try:
             payload = response.json()
         except Exception as exc:  # noqa: BLE001 — 본문 파싱 실패는 그대로 실패다
-            raise NaverCommerceError(f"{url} 응답 JSON 파싱 실패: {exc}") from exc
+            logger.warning("[NAVER] %s 응답 JSON 파싱 실패: %s", url, exc)
+            raise NaverCommerceError(_UNREADABLE) from exc
         if not isinstance(payload, dict):
-            raise NaverCommerceError(f"{url} 응답이 dict 가 아니다: {type(payload).__name__}")
+            logger.warning("[NAVER] %s 응답이 dict 가 아니다: %s", url, type(payload).__name__)
+            raise NaverCommerceError(_UNREADABLE)
         return payload
 
     @staticmethod

@@ -84,20 +84,23 @@ def approve_quest_from_payload(
     """
     try:
         return _approve(order_id, payload, user_id, username, idempotency_header)
-    except Exception as error:  # noqa: BLE001 — 무엇이 깨지든 되돌리고 화면이 읽을 수 있는 500 으로 답한다
-        answer = undo_after_crash(error)
+    except Exception:  # noqa: BLE001 — 무엇이 깨지든 되돌리고 화면이 읽을 수 있는 500 으로 답한다
+        answer = undo_after_crash("승인하지 못했습니다. 잠시 뒤 다시 해 주세요.")
         log_handled_exception()
         return answer
 
 
-def undo_after_crash(error: Exception) -> Answer:
-    """처리하다 깨졌을 때 쓰던 것을 되돌리고 500 답을 만든다. 처음 오류는 부른 쪽이 ``except`` 안에서 기록한다."""
+def undo_after_crash(failed: str) -> Answer:
+    """처리하다 깨졌을 때 쓰던 것을 되돌리고 ``failed`` 를 보일 500 답을 만든다.
+
+    처음 오류는 부른 쪽이 ``except`` 안에서 기록한다.
+    """
     db = get_db()
     try:
         db.rollback()
     except Exception:  # noqa: BLE001 — 되돌리기까지 깨져도 처음 오류를 답해야 한다
         log_handled_exception("quest rollback")
-    return {'success': False, 'message': str(error)}, 500
+    return {'success': False, 'message': failed}, 500
 
 
 def _approve(

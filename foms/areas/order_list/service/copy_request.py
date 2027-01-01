@@ -79,10 +79,10 @@ def copy_orders_response(read_body: Callable[[], Any], user_id: Any) -> tuple[di
     except (OrderCopyError, OrderCreateError) as exc:
         db.rollback()
         return _refused(str(exc)), exc.status_code
-    except Exception as exc:  # noqa: BLE001 — 어떤 오류든 되돌리고 까닭을 화면에 알린다
+    except Exception as exc:  # noqa: BLE001 — 어떤 오류든 되돌리고 기록한 뒤 정한 글로 답한다
         db.rollback()
         logger.error("copy_orders 실패: %s", exc, exc_info=True)
-        return _refused(f"오류 발생: {exc}"), 500
+        return _refused("주문을 복사하지 못했습니다. 잠시 뒤 다시 해 주세요."), 500
 
 
 def _refused(message: str) -> dict[str, Any]:

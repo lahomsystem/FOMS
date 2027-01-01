@@ -20,6 +20,7 @@ from foms.areas.naver.schemas.settle_fields import (
     SETTLE_SYNC_SKIPPED_MESSAGE,
     SettleSyncQuotaAborted,
 )
+from foms.areas.naver.service.failure_reason import stopped_because
 from foms.areas.naver.service.settle_pages import SyncContext
 from foms.areas.naver.service.settle_parts import (
     sync_settle_case,
@@ -121,7 +122,7 @@ def _drive(ctx: SyncContext, *, start: date, end: date, scope: dict,
         return _finish(ctx, status="ABORTED_QUOTA", scope=scope, error=str(exc))
     except Exception as exc:  # noqa: BLE001 — 실패를 이력·상태로 남기고 반환한다
         logger.error("[NAVER][정산] 동기화 실패: %s", exc, exc_info=True)
-        return _finish(ctx, status="FAILED", scope=scope, error=str(exc))
+        return _finish(ctx, status="FAILED", scope=scope, error=stopped_because(exc))
     return _finish(ctx, status="OK", scope=scope, error=None)
 
 

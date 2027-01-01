@@ -5,6 +5,7 @@ import traceback
 
 from flask import g, jsonify, request
 
+from foms.areas.channel_push.service.push_failure import push_failure
 from foms.areas.channel_push.service.quote_image import push_quote_image
 from foms.core.auth import login_required, role_required
 from foms.core.db import get_db
@@ -38,12 +39,10 @@ def api_channel_push_estimate():
         body, status = push_quote_image(db, order_id, change_note, image, getattr(g, "current_user", None))
         return jsonify(body), status
 
-    except RuntimeError as e:
-        err_msg = str(e)
-        logger.error("[채널톡 견적서푸쉬] RuntimeError: %s", err_msg)
-        return jsonify({'success': False, 'message': f'채널톡 API 오류: {err_msg}', 'error': err_msg}), 502
-
-    except Exception as e:  # noqa: BLE001 — 무엇이 고장 나도 화면이 까닭을 보여 줄 수 있게 답한다
-        err_msg = str(e)
-        logger.error("[채널톡 견적서푸쉬] 예외: %s\n%s", err_msg, traceback.format_exc())
-        return jsonify({'success': False, 'message': f'서버 오류: {err_msg}', 'error': err_msg}), 500
+    except Exception as e:  # noqa: BLE001 — 무엇이 고장 나도 화면이 읽을 수 있는 답을 준다
+        if isinstance(e, RuntimeError):  # 채널톡이 열쇠를 내주지 않았거나 그림을 거절했다
+            logger.error("[채널톡 견적서푸쉬] RuntimeError: %s", e)
+        else:
+            logger.error("[채널톡 견적서푸쉬] 예외: %s\n%s", e, traceback.format_exc())
+        body, status = push_failure(e, delivered=False)
+        return jsonify(body), status

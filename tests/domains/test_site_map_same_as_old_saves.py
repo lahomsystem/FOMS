@@ -218,7 +218,7 @@ def find(client, monkeypatch, users, steps_taken, caplog):
             caplog.clear()
             made = answer(client.get(url))
             notes = [(note.levelname, re.sub("0x[0-9a-f]+", "자리", note.getMessage()), bool(note.exc_info)) for note in caplog.records
-                     if note.levelname != "INFO" and note.getMessage() != "지도 자료를 만들지 못했다"]  # 새 코드만 남기는 기록
+                     if note.levelname != "INFO"]
             taken = list(steps_taken)
             results.append((made, asked, _spots(), taken, notes))
             _put_back(before)

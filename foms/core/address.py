@@ -17,7 +17,10 @@ else:
         """
         return address_converter.FOMSAddressConverter()
 
-__all__ = ["FOMSAddressConverter", "geocode_order_address"]
+__all__ = ["ROUTE_FAILURE_NO_ROUTE", "FOMSAddressConverter", "geocode_order_address"]
+
+#: 길 찾기 답의 ``failure_kind`` 가운데 두 곳을 잇는 길이 없다는 뜻. 다시 물어도 같다.
+ROUTE_FAILURE_NO_ROUTE = address_converter.ROUTE_FAILURE_NO_ROUTE
 
 
 def geocode_order_address(order_id: int) -> None:

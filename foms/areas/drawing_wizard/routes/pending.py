@@ -100,7 +100,7 @@ def api_delete_drawing_wizard_pending(order_id: int, sheet_id: str):
         return jsonify({
             'success': False,
             'error': 'internal_error',
-            'message': f'오류 발생: {str(e)}',
+            'message': '저장한 도면을 지우지 못했습니다. 잠시 뒤 다시 해 주세요.',
         }), 500
 
 
@@ -182,7 +182,7 @@ def api_post_drawing_wizard_transfer_pending(order_id):
             except Exception as rb_err:
                 logger.warning("transfer-pending rollback failed: %s", rb_err, exc_info=True)
         logger.error("drawing-wizard transfer-pending failed: %s", e, exc_info=True)
-        return jsonify({'success': False, 'message': f'오류 발생: {str(e)}'}), 500
+        return jsonify({'success': False, 'message': '도면을 전달하지 못했습니다. 잠시 뒤 다시 해 주세요.'}), 500
 
 
 @login_required

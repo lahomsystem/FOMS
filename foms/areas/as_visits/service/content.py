@@ -10,6 +10,7 @@ from typing import Any
 from bs4 import BeautifulSoup, Comment
 
 from foms.services.as_content_safety import _sanitize_as_content_html_cached
+from foms.services.error_logging import log_handled_exception
 
 _SANITIZE_CACHE_MAX_INPUT = 8192
 
@@ -204,6 +205,5 @@ def load_order_structured_data_for_update(order: Any) -> dict[str, Any]:
     try:
         return load_structured_data_dict_or_raise(getattr(order, "structured_data", None))
     except ValueError as exc:
-        raise ValueError(
-            f"structured_data를 안전하게 불러올 수 없어 저장을 중단했습니다: {exc}"
-        ) from exc
+        log_handled_exception("broken structured_data")
+        raise ValueError("이 주문에 저장된 내용을 읽지 못해 저장을 멈췄습니다. 관리자에게 알려 주세요.") from exc

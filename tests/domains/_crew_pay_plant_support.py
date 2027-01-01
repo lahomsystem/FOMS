@@ -270,8 +270,7 @@ def web(app, who=None):
         said = client.open(base + path, method=method or ("GET" if body is None else "POST"), json=body, **kw)
         if said.is_json:
             data = said.get_json()
-            if isinstance(data.get("error"), dict):
-                data["error"].pop("request_id", None)
+            data.pop("request_id", None)
             return said.status_code, data
         if said.mimetype.endswith("sheet"):
             return said.status_code, said.headers["Content-Disposition"], said.headers["Cache-Control"], sheet_text(said.data)

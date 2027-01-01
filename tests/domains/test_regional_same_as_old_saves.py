@@ -104,8 +104,8 @@ def _answer(response, order_id: int) -> tuple:
     body = json.loads(text) if response.is_json else text
     if isinstance(body, dict) and body.get("mutation_receipt"):
         body["mutation_receipt"] = "영수증"
-    if isinstance(body, dict) and isinstance(body.get("error"), dict):
-        body["error"].pop("request_id", None)
+    if isinstance(body, dict):
+        body.pop("request_id", None)
     headers = {key: value.replace(str(order_id), "주문") for key, value in response.headers.items()
                if key.lower() not in _CHANGING and "receipt" not in key.lower() and key != "Set-Cookie"}
     return response.status_code, body, headers

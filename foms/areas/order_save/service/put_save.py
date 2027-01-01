@@ -88,7 +88,7 @@ def save_order_document(order_id: int, caller: PutCaller) -> PutAnswer:
     except Exception as e:  # noqa: BLE001 — 어디서 실패하든 되감고, 화면이 읽는 500 답을 준다
         db.rollback()
         logger.exception("[ERP_ORDER] structured PUT 오류: %s", e)
-        return {'success': False, 'message': str(e)}, 500, {}
+        return {'success': False, 'message': '주문을 저장하지 못했습니다. 잠시 뒤 다시 해 주세요.'}, 500, {}
 
 
 def _save(db: Any, order_id: int, caller: PutCaller, start_time: float) -> PutAnswer:

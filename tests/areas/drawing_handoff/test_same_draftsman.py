@@ -14,7 +14,6 @@ from foms.services.sales_commission.links import REL_CREATOR
 from models import OrderFreelancerLink, User
 from tests.areas.drawing_handoff.handoff_sides import (
     NOW,
-    ONLY_NEW_LOGS,
     HandoffSides,
     change_order,
     document_of,
@@ -236,9 +235,9 @@ def test_some_of_many_fail(both: HandoffSides, staff: Any, name: str, broken: se
     seen = both.press("batch", staff.admin.id, None, {"order_ids": oids, "user_ids": [staff.drawer.id]})
     answer = seen["answer"][0][1]
     assert (answer["success_count"], answer["failed_count"]) == (3 - len(broken), len(broken))
-    assert answer["failed_orders"] == [f"#{oids[n]}: 이 주문만 막힘" for n in sorted(broken)]
+    assert answer["failed_orders"] == [f"#{oids[n]}: 도면 담당자를 지정하지 못했습니다." for n in sorted(broken)]
     assert f"(실패: {len(broken)}건)" in answer["message"]
-    assert both.new_logs == [ONLY_NEW_LOGS[1]] * len(broken)
+    assert [step[2] for step in steps(seen, "log")] == ["handled exception endpoint=/ batch-assign-draftsman"] * len(broken)
 
 
 @pytest.mark.parametrize("way", WAYS)
@@ -253,13 +252,13 @@ def test_send_the_same_thing_twice(both: HandoffSides, staff: Any, way: str) -> 
 
 @pytest.mark.parametrize("way", WAYS)
 def test_commit_fails(both: HandoffSides, staff: Any, way: str) -> None:
-    """커밋하다 넘어지면 500 이고 남는 것이 없다. 하나씩 지정할 때는 새 코드만 까닭을 기록한다."""
+    """커밋하다 넘어지면 500 이고 남는 것이 없다. 까닭은 기록에만 남긴다."""
     both.fail_commit = True
     oid = order_with()
     before = document_of(oid)
     seen = both.press(way, staff.admin.id, oid, _body(oid, staff.drawer.id))
     assert status(seen) == 500 and row(seen, oid) == before and not steps(seen, "invalidate_dashboard_families")
-    assert both.new_logs == ([ONLY_NEW_LOGS[2]] if way == "assign" else [])
+    assert len(steps(seen, "log")) == 1
 
 
 @pytest.mark.parametrize("way", WAYS)

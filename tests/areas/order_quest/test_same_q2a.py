@@ -58,7 +58,7 @@ def test_crash_is_answered_with_500(both: Both, caplog: pytest.LogCaptureFixture
         return answer, [record.getMessage() for record in caplog.records]
 
     ((body, status), logged), _ = both(story)
-    assert status == 500 and body == {"success": False, "message": "'int' object has no attribute 'strip'"}
+    assert status == 500 and body == {"success": False, "message": "승인하지 못했습니다. 잠시 뒤 다시 해 주세요."}
     assert ["quest rollback" in line for line in logged] == ([True, False] if rollback_fails else [False])
 
 

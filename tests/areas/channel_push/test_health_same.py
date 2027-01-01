@@ -179,6 +179,7 @@ def test_기록을_읽다가_실패하면_똑같이_500_이고_직원은_볼_수
         outside.twin.swap(f"{home}:get_queue_backlog", broken)
     request = {"path": "/api/channel/admin/delivery-status"}
     answer = outside.same(STATUS, request=request, user_id=seed_user("ADMIN"))[0].result
-    assert answer.status_code == 500 and answer.get_json() == {"success": False, "message": "세지 못함"}
+    assert answer.status_code == 500 and answer.get_json() == {
+        "success": False, "message": "채널톡 발송 현황을 불러오지 못했습니다. 잠시 뒤 다시 해 주세요."}
     assert len(same_logs(caplog)) == 1
     assert outside.same(STATUS, request=request, user_id=seed_user("STAFF"))[0].result.status_code == 302

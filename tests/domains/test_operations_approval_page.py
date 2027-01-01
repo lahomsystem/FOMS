@@ -89,14 +89,14 @@ def test_finished_request_has_no_form_and_cannot_be_approved(auth_client, admin_
     assert "더 이상 승인 대기 상태가 아닙니다." in html and "current_password" not in html
     answer = auth_client.post(url(approval_id), data={"current_password": "testpass"})
     assert answer.status_code == 409
-    assert f"승인할 수 없습니다: approval is not PENDING (state={state})." in answer.get_data(as_text=True)
+    assert "승인할 수 없습니다: 이미 처리된 요청입니다." in answer.get_data(as_text=True)
     assert (stored(approval_id).state, stored(approval_id).approved_by_user_id, messages()) == (state, None, [])
 
 
 def test_expired_request_cannot_be_approved(auth_client, admin_id):
     approval_id = make_request(minutes=-1)
     answer = auth_client.post(url(approval_id), data={"current_password": "testpass"})
-    assert answer.status_code == 409 and "approval has expired." in answer.get_data(as_text=True)
+    assert answer.status_code == 409 and "승인할 수 있는 시간이 지났습니다." in answer.get_data(as_text=True)
     assert stored(approval_id).state == "PENDING" and messages() == []
 
 

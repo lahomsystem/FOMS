@@ -19,11 +19,11 @@ def api_compensate_change_event(order_id, event_id):
             return jsonify({'success': False, 'message': '되돌리기 사유를 입력해주세요.'}), 400
         answer, status = undo_event(get_db(), order_id, event_id, session.get('user_id'), reason)
         return jsonify(answer), status
-    except Exception as e:  # noqa: BLE001 — 무엇이 잘못돼도 쓰던 것을 되감고 화면이 읽을 수 있는 답을 준다
+    except Exception:  # noqa: BLE001 — 무엇이 잘못돼도 쓰던 것을 되감고 화면이 읽을 수 있는 답을 준다
         db = get_db()
         db.rollback()
         log_handled_exception()
-        return jsonify({'success': False, 'message': str(e)}), 500
+        return jsonify({'success': False, 'message': '서버에서 문제가 생겼습니다. 잠시 뒤 다시 해 주세요.'}), 500
 
 
 @login_required

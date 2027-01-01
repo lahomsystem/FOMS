@@ -82,7 +82,7 @@ _CODE = {
         _CONTENT,
         f"{_SERVICE}.content",
         "_SANITIZE_CACHE_MAX_INPUT as_content_html_to_text combined_as_content_text"
-        " load_structured_data_dict_or_raise sanitize_as_content_html",
+        " load_order_structured_data_for_update load_structured_data_dict_or_raise sanitize_as_content_html",
     ),
     **same_names(
         f"{_ORDERS}.as_content_text",

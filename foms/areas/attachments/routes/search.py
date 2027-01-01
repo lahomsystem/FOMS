@@ -26,9 +26,9 @@ def api_search_attachments():
             per_page=min(request.args.get("per_page", 50, type=int), 100),
         )
         return jsonify({"success": True, **search_attachments(get_db(), terms)})
-    except Exception as e:  # noqa: BLE001 — 어떤 오류든 화면이 읽는 꼴로 답한다
+    except Exception:  # noqa: BLE001 — 어떤 오류든 화면이 읽는 꼴로 답한다
         log_handled_exception()
-        return refused(str(e), 500)
+        return refused("파일을 검색하지 못했습니다. 잠시 뒤 다시 해 주세요.", 500)
 
 
 NEW_VIEWS = {"attachments.api_search_attachments": api_search_attachments}

@@ -78,13 +78,14 @@ def api_order_transfer_drawing(order_id: int) -> ResponseReturnValue:
         if not order:
             return _refused('주문을 찾을 수 없습니다.', 404)
         return _send(db, order, order_id, data)
-    except Exception as e:  # noqa: BLE001 — 무엇이 나도 되감고 500 으로 답한다
+    except Exception:  # noqa: BLE001 — 무엇이 나도 되감고 500 으로 답한다
+        log_handled_exception("transfer-drawing")
         if db is not None:
             try:
                 db.rollback()
             except Exception as rb_err:  # noqa: BLE001 — 되감기까지 막혀도 답은 준다
                 logger.warning("transfer-drawing: rollback failed: %s", rb_err, exc_info=True)
-        return _refused(f'오류 발생: {str(e)}', 500)
+        return _refused("도면을 전달하지 못했습니다. 잠시 뒤 다시 해 주세요.", 500)
 
 
 def _uploaded(order: Order, storage: Any, key: str, filename: str) -> ResponseReturnValue:
@@ -123,9 +124,9 @@ def api_drawing_gateway_upload(order_id: int) -> ResponseReturnValue:
         if not result.get('success'):
             return _refused('파일 업로드 실패', 500)
         return _uploaded(order, storage, result.get('key'), file.filename)
-    except Exception as e:  # noqa: BLE001 — 무엇이 나도 500 으로 답한다
-        logger.warning('도면 파일 올리기 실패', exc_info=True)
-        return _refused(str(e), 500)
+    except Exception:  # noqa: BLE001 — 무엇이 나도 500 으로 답한다
+        log_handled_exception("drawing-gateway/upload")
+        return _refused("파일을 올리지 못했습니다. 잠시 뒤 다시 해 주세요.", 500)
 
 
 @login_required
@@ -147,6 +148,6 @@ def api_drawing_gateway_complete(order_id: int) -> ResponseReturnValue:
         if not order:
             return _refused('주문을 찾을 수 없습니다.', 404)
         return _uploaded(order, storage, key, filename)
-    except Exception as e:  # noqa: BLE001 — 무엇이 나도 500 으로 답한다
+    except Exception:  # noqa: BLE001 — 무엇이 나도 500 으로 답한다
         log_handled_exception("drawing-gateway/complete")
-        return _refused(str(e), 500)
+        return _refused("파일을 올리지 못했습니다. 잠시 뒤 다시 해 주세요.", 500)

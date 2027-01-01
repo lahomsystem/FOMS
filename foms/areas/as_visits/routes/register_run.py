@@ -52,7 +52,11 @@ from models import Order
 
 
 def undo_snapshot(order_id, data, construction):
-    """시공 탭에서 한 접수면 [AS 접수 취소]에 쓸 앞 값을 떠 둔다. 반환 ``(order, before)`` 또는 ``(None, None)``."""
+    """시공 탭에서 한 접수면 [AS 접수 취소]에 쓸 앞 값을 떠 둔다. 주문을 잠근 뒤에 부른다.
+
+    Returns:
+        ``(order, before)`` 또는 ``(None, None)``.
+    """
     if not construction and data.get("source_screen") != "erp_construction_dashboard":
         return None, None
     order = get_db().get(Order, order_id)

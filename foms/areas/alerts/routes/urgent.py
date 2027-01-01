@@ -28,9 +28,9 @@ def api_urgent_targets():
             return jsonify(with_message("사용자 정보를 찾을 수 없습니다.")), 404
         targets = urgent_targets(db, session.get("user_id"), freelancer=is_list_freelancer(user))
         return jsonify({"success": True, "targets": targets})
-    except Exception as e:  # noqa: BLE001 — 어떤 오류든 기록하고 화면에 까닭을 알려야 한다
+    except Exception:  # noqa: BLE001 — 어떤 오류든 기록하고 정한 글로 답한다
         log_handled_exception()
-        return jsonify(with_message(str(e))), 500
+        return jsonify(with_message("부를 사람 목록을 불러오지 못했습니다. 잠시 뒤 다시 해 주세요.")), 500
 
 
 @login_required
@@ -51,7 +51,7 @@ def api_urgent_call():
             order_id = int(raw)
         except (TypeError, ValueError):
             return jsonify(with_message("올바르지 않은 주문입니다.")), 400
-    return send_and_answer(lambda db: _call(db, data, order_id))
+    return send_and_answer(lambda db: _call(db, data, order_id), "긴급 호출을 보내지 못했습니다. 잠시 뒤 다시 해 주세요.")
 
 
 def _call(db: Any, data: dict[str, Any], order_id: int | None) -> Answer:

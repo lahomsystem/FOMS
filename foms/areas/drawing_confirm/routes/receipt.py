@@ -86,8 +86,8 @@ def api_order_confirm_drawing_receipt(order_id: int) -> ResponseReturnValue:
         after = '다음 단계로 이동합니다.' if stage_moved else '단계는 그대로 유지됩니다.'
         return jsonify({'success': True, 'message': f'고객컨펌 완료로 기록했습니다. {after}',
                         'new_stage': saved.next_stage, 'stage_moved': stage_moved})
-    except Exception as e:
+    except Exception:
         logger.exception("handled exception endpoint=%s %s", request.path, "confirm-drawing-receipt")
         if db is not None:
             db.rollback()
-        return jsonify({'success': False, 'message': str(e)}), 500
+        return jsonify({'success': False, 'message': '고객컨펌 완료를 기록하지 못했습니다. 잠시 뒤 다시 해 주세요.'}), 500

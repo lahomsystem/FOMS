@@ -20,9 +20,9 @@ def api_change_reason_stats():
     try:
         days = max(1, min(request.args.get('days', 30, type=int) or 30, 365))
         return jsonify({'success': True, 'data': reason_stats(get_db(), days=days)})
-    except Exception as e:  # noqa: BLE001 — 무엇이 잘못돼도 화면이 읽을 수 있는 답을 준다
+    except Exception:  # noqa: BLE001 — 무엇이 잘못돼도 화면이 읽을 수 있는 답을 준다
         log_handled_exception()
-        return jsonify({'success': False, 'error': str(e)}), 500
+        return jsonify({'success': False, 'error': '서버에서 문제가 생겼습니다. 잠시 뒤 다시 해 주세요.'}), 500
 
 
 @login_required
@@ -41,6 +41,6 @@ def api_set_order_change_reason(order_id: int):
         answer, status = set_change_reason(
             get_db(), order_id, session.get('user_id'), lambda: request.get_json(silent=True) or {})
         return jsonify(answer), status
-    except Exception as e:  # noqa: BLE001 — 무엇이 잘못돼도 화면이 읽을 수 있는 답을 준다
+    except Exception:  # noqa: BLE001 — 무엇이 잘못돼도 화면이 읽을 수 있는 답을 준다
         log_handled_exception()
-        return jsonify({'success': False, 'error': str(e)}), 500
+        return jsonify({'success': False, 'error': '서버에서 문제가 생겼습니다. 잠시 뒤 다시 해 주세요.'}), 500

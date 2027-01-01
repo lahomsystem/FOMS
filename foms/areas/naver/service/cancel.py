@@ -210,6 +210,7 @@ def _send(client: Any, todo: list[ExternalOrderLink], *, link_id: int, reason: s
     """상품주문을 하나씩 취소하고 ``(취소된 번호, {실패한 번호: 까닭})`` 을 준다. 하나가 실패해도 나머지를 보낸다."""
     done: list[str] = []
     failures: dict[str, str] = {}
+    sent = {str(row.external_id) for row in todo}
     for row in todo:
         pid = str(row.external_id)
         try:
@@ -218,7 +219,8 @@ def _send(client: Any, todo: list[ExternalOrderLink], *, link_id: int, reason: s
             logger.warning("[NAVER] 취소 실패 link=%s po=%s: %s", link_id, pid, exc)
             failures[pid] = str(exc)[:500]
             continue
-        succeeded, failed = split_result(response, [pid])
+        # 우리 주문에 없는 번호의 거절로 멈추면 앞에서 취소된 상품의 기록까지 사라진다.
+        succeeded, failed = split_result(response, [pid], known=sent)
         failures.update(failed)
         done.extend(succeeded)
     return done, failures

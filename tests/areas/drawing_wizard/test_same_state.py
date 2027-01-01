@@ -383,7 +383,7 @@ def test_commit_fails(ask: Any, monkeypatch: pytest.MonkeyPatch, rollback_fails:
 
         monkeypatch.setattr(module, name_in(module, "_audit_auto_assign"), last)
     status, seen = ask("PUT", oid, person, json=_body(base=STAMP))
-    assert (status, json.loads(seen["given"][1])["message"]) == (500, "오류 발생: 커밋이 멎음")
+    assert (status, json.loads(seen["given"][1])["message"]) == (500, "도면을 저장하지 못했습니다. 잠시 뒤 다시 해 주세요.")
     assert _doc(seen, oid) == _with(STORED) and not seen["freed"]
     assert [row[0] for row in seen["logs"]] == ["WARNING", "ERROR"][not rollback_fails:]
 

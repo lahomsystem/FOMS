@@ -108,7 +108,8 @@ def test_crash_is_answered_with_500(both: Both, caplog: pytest.LogCaptureFixture
 
     (answers, logged), _ = both(story)
     assert [status for _, status in answers] == [500, 500, 500]
-    assert [body["message"] for body, _ in answers] == ["'int' object is not iterable", *["'list' object has no attribute 'get'"] * 2]
+    assert [body["message"] for body, _ in answers] == [
+        "승인 상태를 불러오지 못했습니다. 잠시 뒤 다시 해 주세요.", *["처리하지 못했습니다. 잠시 뒤 다시 해 주세요."] * 2]
     undone = [True, False] if rollback_fails else [False]
     assert ["quest rollback" in line for line in logged] == [False, *undone, *undone]
 
@@ -123,7 +124,7 @@ def test_body_that_is_too_big(both: Both) -> None:
 
     answers, _ = both(story)
     assert [status for _, status in answers] == [500, 500, 404, 404]
-    assert answers[0][0]["message"].startswith("413")
+    assert answers[0][0]["message"] == "처리하지 못했습니다. 잠시 뒤 다시 해 주세요."
 
 
 def test_create(both: Both) -> None:

@@ -95,7 +95,7 @@ def packing_save(order_id: int) -> Answer:
     except Exception as exc:  # noqa: BLE001 — 뜻밖의 오류도 되돌린 뒤 화면이 읽을 수 있는 답으로 바꾼다.
         db.rollback()
         logger.exception("[SHIPMENT_PACKING] save error: %s", exc)
-        return _refuse(str(exc), 500)
+        return _refuse("패킹 내용을 저장하지 못했습니다. 잠시 뒤 다시 해 주세요.", 500)
     if outcome.replayed:
         data = resent_payload(_doc(db.query(Order).filter(Order.id == order_id).first()), user)
     answer = jsonify({"success": True, "data": {**for_day(order, data, _day()),

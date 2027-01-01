@@ -62,7 +62,7 @@ def api_order_request_revision_check(order_id: int) -> ResponseReturnValue:
         if db is not None:
             db.rollback()
         logger.exception("Request Revision Check Error: %s", e)
-        return _refused(str(e), 500)
+        return _refused("요청 반영 체크를 저장하지 못했습니다. 잠시 뒤 다시 해 주세요.", 500)
 
 
 @login_required
@@ -86,4 +86,4 @@ def api_ack_drawing_order_change(order_id: int) -> ResponseReturnValue:
     except Exception as e:
         db.rollback()
         logger.exception("ack drawing order-change failed: %s", e)
-        return _refused(str(e), 500)
+        return _refused("확인 표시를 저장하지 못했습니다. 잠시 뒤 다시 해 주세요.", 500)

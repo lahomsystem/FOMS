@@ -103,10 +103,10 @@ def api_cs_complete(order_id):
             return jsonify(payload), status
 
         return _commit_completion(db, order, override, punched, from_stage)
-    except Exception as e:  # noqa: BLE001 — 무엇이 나든 되감고 그 글을 500 으로 답한다
+    except Exception:  # noqa: BLE001 — 무엇이 나든 기록하고 되감은 뒤 500 으로 답한다
         log_handled_exception("CS 완료 · 지방 주문 완료를 처리하다가 실패했다")
         db.rollback()
-        return jsonify({"success": False, "message": str(e)}), 500
+        return jsonify({"success": False, "message": "완료로 처리하지 못했습니다. 잠시 뒤 다시 해 주세요."}), 500
 
 
 @login_required

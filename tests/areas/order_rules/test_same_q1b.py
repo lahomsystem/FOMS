@@ -400,7 +400,7 @@ def test_details_are_passed_on(pg_engine: Any) -> None:
 def test_wrong_version_and_no_order(pg_engine: Any) -> None:
     answer, records = both(pg_engine, at("RECEIVED"), lambda desk: [desk.go(expected_version=9), desk.go(order_id=1)])
     assert answer[0][0] == "RevisionConflictError"
-    assert answer[1] == ("OrderNotFoundError", "order 1 not found.", 404, "ORDER_NOT_FOUND")
+    assert answer[1] == ("OrderNotFoundError", "주문을 찾을 수 없습니다.", 404, "ORDER_NOT_FOUND")
     assert records[1:] == [[], [], []]
 
 

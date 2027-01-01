@@ -31,9 +31,9 @@ def admin_api_users():
                 ],
             }
         )
-    except Exception as exc:  # noqa: BLE001 — 어떤 오류든 화면에 까닭을 알려야 한다
+    except Exception:  # noqa: BLE001 — 어떤 오류든 기록하고 정한 글로 답한다
         log_handled_exception()
-        return jsonify({"success": False, "message": str(exc)}), 500
+        return jsonify({"success": False, "message": "사용자 목록을 불러오지 못했습니다. 잠시 뒤 다시 해 주세요."}), 500
 
 
 NEW_VIEWS = {

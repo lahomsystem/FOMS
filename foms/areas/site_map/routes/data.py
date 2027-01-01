@@ -9,9 +9,12 @@ from foms.areas.site_map.routes.ship_map import shipment_map_data_response
 from foms.areas.site_map.schemas.map_filters import read_map_request
 from foms.areas.site_map.service.general_map import load_general_payload
 from foms.areas.site_map.service.measure_map import load_measurement_snapshot
-from foms.core.address import FOMSAddressConverter
+from foms.core.address import ROUTE_FAILURE_NO_ROUTE, FOMSAddressConverter
 from foms.core.auth import login_required
 from foms.core.db import get_db
+from foms.services.error_logging import log_handled_exception
+
+_ROUTE_FAILED = "경로를 계산하지 못했습니다. 잠시 뒤 다시 해 주세요."
 
 
 @login_required
@@ -42,11 +45,11 @@ def api_map_data():
         if req.dashboard == 'measurement' and req.date:
             return _measurement_map_data(req, enqueue)
         return _general_map_data(req, enqueue)
-    except Exception as e:  # noqa: BLE001 — 지도는 어떤 잘못이든 이 모양의 답을 받아 안내 글을 띄운다
-        current_app.logger.exception("지도 자료를 만들지 못했다")
+    except Exception:  # noqa: BLE001 — 지도는 어떤 잘못이든 이 모양의 답을 받아 안내 글을 띄운다
+        log_handled_exception("map-data")
         return jsonify({
             'success': False,
-            'error': str(e)
+            'error': '지도에 보여 줄 주문을 불러오지 못했습니다. 잠시 뒤 다시 해 주세요.'
         }), 500
 
 
@@ -91,10 +94,12 @@ def api_calculate_route():
         route_result = converter.calculate_route(start_lat, start_lng, end_lat, end_lng)
         if route_result['status'] == 'success':
             return jsonify({'success': True, 'data': route_result})
-        return jsonify({'success': False, 'error': route_result['message']}), 400
-    except Exception as e:  # noqa: BLE001 — 바깥 길 찾기가 어떻게 실패하든 까닭을 글로 돌려준다
-        current_app.logger.exception("길 찾기를 하지 못했다")
-        return jsonify({'success': False, 'error': f'경로 계산 중 오류: {str(e)}'}), 500
+        current_app.logger.warning("[calculate_route] %s", route_result['message'])
+        no_route = route_result.get('failure_kind') == ROUTE_FAILURE_NO_ROUTE
+        return jsonify({'success': False, 'error': '경로를 찾을 수 없습니다.' if no_route else _ROUTE_FAILED}), 400
+    except Exception:  # noqa: BLE001 — 바깥 길 찾기가 어떻게 실패하든 기록하고 정한 글로 답한다
+        log_handled_exception("calculate-route")
+        return jsonify({'success': False, 'error': _ROUTE_FAILED}), 500
 
 
 #: endpoint 이름 → 새 view.

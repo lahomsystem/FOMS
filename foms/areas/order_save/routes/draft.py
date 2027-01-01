@@ -100,7 +100,7 @@ def api_erp_get_draft():
         return jsonify(body), status
     except Exception as e:  # noqa: BLE001 — 복원 안내가 실패해도 화면은 JSON 답을 받는다
         logger.warning("[ERP_ORDER] draft get error: %s", e, exc_info=True)
-        return jsonify({'success': False, 'message': str(e)}), 500
+        return jsonify({'success': False, 'message': '임시 저장한 주문을 확인하지 못했습니다. 잠시 뒤 다시 해 주세요.'}), 500
 
 
 @login_required
@@ -145,4 +145,4 @@ def api_erp_discard_draft():
         except Exception as rb_err:  # noqa: BLE001 — 되돌리기가 실패해도 처음 실패를 답한다
             logger.warning("draft discard: rollback failed: %s", rb_err, exc_info=True)
         logger.warning("[ERP_ORDER] draft discard error: %s", e, exc_info=True)
-        return jsonify({'success': False, 'message': str(e)}), 500
+        return jsonify({'success': False, 'message': '임시 저장한 주문을 버리지 못했습니다. 잠시 뒤 다시 해 주세요.'}), 500

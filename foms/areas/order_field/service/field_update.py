@@ -45,6 +45,7 @@ from foms.services.as_content_safety import (
     load_order_structured_data_for_update as _load_order_structured_data_for_update,
 )
 from foms.services.erp_permissions import can_edit_erp
+from foms.services.error_logging import words_for_screen
 from foms.services.order_hold.gate import HoldStop, pass_hold_on_write
 from foms.services.order_hold.settle import stay_on_hold
 from foms.services.orders.as_log import append_system_log
@@ -52,6 +53,8 @@ from models import Order
 
 # 옛 코드가 앱 로거로 남기던 기록이다. 운영 기록에 같은 이름으로 남게 그 이름을 쓴다.
 logger = logging.getLogger("app")
+
+_NOT_SAVED = "저장하지 못했습니다. 잠시 뒤 다시 해 주세요."
 
 #: 영업 · CS 가 고치는 날짜 칸. 나머지 칸은 직원이면 고친다.
 _DATE_FIELDS = ("measurement_date", "scheduled_date")
@@ -107,11 +110,11 @@ def _write_or_undo(edit: FieldEdit, order_id: Any) -> Answer:
     except ValueError as exc:
         edit.db.rollback()
         logger.warning(f"주문 #{order_id} 필드 업데이트 중단: {str(exc)}")
-        return {"success": False, "message": str(exc)}, 409
+        return {"success": False, "message": words_for_screen(exc, _NOT_SAVED, "order-field")}, 409
     except Exception as exc:  # noqa: BLE001 — 무엇이 깨지든 되감고 화면이 읽을 수 있는 500 으로 답한다
         edit.db.rollback()
-        logger.error(f"주문 #{order_id} 필드 업데이트 실패: {str(exc)}")
-        return {"success": False, "message": f"오류 발생: {str(exc)}"}, 500
+        logger.error(f"주문 #{order_id} 필드 업데이트 실패: {str(exc)}", exc_info=True)
+        return {"success": False, "message": _NOT_SAVED}, 500
 
 
 def _answer_before_write(edit: FieldEdit) -> Answer | None:

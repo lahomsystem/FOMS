@@ -57,7 +57,7 @@ VIEWS = {
 }
 
 #: 새 코드만 남기는 기록. 옛 코드는 같은 자리에서 까닭을 남기지 않고 넘어갔다.
-ONLY_NEW_LOGS = ("마지막 전달 실행자 번호를 못 읽음", "도면 담당 일괄 지정에서 한 건이 막힘", "도면 담당 지정 실패")
+ONLY_NEW_LOGS = ("마지막 전달 실행자 번호를 못 읽음",)
 
 #: 저장한 뒤 바깥으로 나가는 일의 이름.
 SENDS = ("enqueue_push_for_notification", "emit_erp_notification_to_users", "invalidate_badge_cache_for_user_ids", "badge",

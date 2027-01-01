@@ -305,9 +305,9 @@ def test_wrong_values_roll_back_and_are_logged(both: Both, caplog: pytest.LogCap
         "시공 구분은 하우드 시공 또는 협력사 시공만 가능합니다.", "비지방 주문에는 지방주문 구분을 저장할 수 없습니다.",
         "지방주문 구분(하우드/협력사)을 선택해주세요.", "지방주문 구분(하우드/협력사)을 선택해주세요."]
     assert answers[8][0] == {"success": False, "message": "방문일 형식이 올바르지 않습니다. (YYYY-MM-DD)"}
-    assert answers[9][0] == {"success": False, "message": "오류 발생: 터짐"}
+    assert answers[9][0] == {"success": False, "message": "저장하지 못했습니다. 잠시 뒤 다시 해 주세요."}
     assert ("app", "WARNING", f"주문 #{FIRST_ORDER} 필드 업데이트 중단: 가능 요일 값이 올바르지 않습니다.", False) in lines
-    assert ("app", "ERROR", f"주문 #{FIRST_ORDER} 필드 업데이트 실패: 터짐", False) in lines
+    assert ("app", "ERROR", f"주문 #{FIRST_ORDER} 필드 업데이트 실패: 터짐", True) in lines
     assert sum(line[1] == "WARNING" and "필드 업데이트 중단" in line[2] for line in lines) == 6
     assert "남지 않는다" not in str(rows) and len(rows["order_field_changes"]) == 2 and out.count("— 요청 끝 —") == 10
 

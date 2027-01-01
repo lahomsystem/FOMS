@@ -319,7 +319,7 @@ def test_single_breaks_midway(app: Any, send: Any, trace: list[str], monkeypatch
     monkeypatch.setattr(app.logger, "error", noted)
     got, body, kept = send([_order], body=_ask("DRAWING"))
     assert trace[trace.index("고장 기록") - 1] == "ROLLBACK"
-    assert got == 500 and body["error"] == "오류 발생: 고장"
+    assert got == 500 and body["error"] == "단계를 바꾸지 못했습니다. 잠시 뒤 다시 해 주세요."
     assert "stage_override 실패: 고장" in kept and "'MEASURE'" in kept
     got, _, kept = send([_order], single=False, body=_ask("DRAWING"))
     assert got == 0 and "RuntimeError" in kept

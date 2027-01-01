@@ -131,7 +131,7 @@ def api_erp_shipment_settings_save():
     except Exception as exc:  # noqa: BLE001 — 되돌린 뒤 500 으로 알린다
         db.rollback()
         logger.exception("[SHIPMENT_REFERENCE] save error: %s", exc)
-        return jsonify({"success": False, "data": None, "error": str(exc)}), 500
+        return jsonify({"success": False, "data": None, "error": "출고 설정을 저장하지 못했습니다. 잠시 뒤 다시 해 주세요."}), 500
 
     if not result.replayed:
         _invalidate_reference_caches()

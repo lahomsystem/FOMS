@@ -22,9 +22,9 @@ def api_upload_session():
         return jsonify({"success": True, **open_session(get_db(), signed_in_user, data)})
     except UploadRefused as refusal:
         return jsonify(refusal.body), refusal.status
-    except Exception as e:  # noqa: BLE001 — 어떤 오류든 화면이 읽는 꼴로 답한다
+    except Exception:  # noqa: BLE001 — 어떤 오류든 화면이 읽는 꼴로 답한다
         log_handled_exception()
-        return refused(str(e), 500)
+        return refused("파일을 올리지 못했습니다. 잠시 뒤 다시 해 주세요.", 500)
 
 
 @login_required
@@ -35,9 +35,9 @@ def api_upload_session_batch():
         return jsonify({"success": True, "sessions": open_sessions(get_db(), signed_in_user, data)})
     except UploadRefused as refusal:
         return jsonify(refusal.body), refusal.status
-    except Exception as e:  # noqa: BLE001 — 어떤 오류든 화면이 읽는 꼴로 답한다
+    except Exception:  # noqa: BLE001 — 어떤 오류든 화면이 읽는 꼴로 답한다
         log_handled_exception()
-        return refused(str(e), 500)
+        return refused("파일을 올리지 못했습니다. 잠시 뒤 다시 해 주세요.", 500)
 
 
 @login_required

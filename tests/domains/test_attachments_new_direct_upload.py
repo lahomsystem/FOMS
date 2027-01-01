@@ -162,7 +162,8 @@ def test_many_places_leave_out_wrong_files(ask, world):
 @pytest.mark.parametrize("url", [ONE, MANY])
 def test_place_errors_are_logged(ask, world, url):
     answer = ask(url, _wanted(url, _folder(world, "drawing")), broken=("FROM orders", _BROKEN))
-    assert answer.status == 500 and "DB 가 멈춤" in answer.body["message"] and len(answer.errors) == 1
+    assert answer.status == 500 and len(answer.errors) == 1
+    assert answer.body["message"] == "파일을 올리지 못했습니다. 잠시 뒤 다시 해 주세요."
 
 
 # 다 올린 뒤

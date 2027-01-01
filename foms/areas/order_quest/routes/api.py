@@ -11,15 +11,17 @@ from foms.areas.order_quest.service.stage_quest import change_quest_status, crea
 from foms.core.auth import login_required, role_required
 from foms.services.error_logging import log_handled_exception
 
+_FAILED = "처리하지 못했습니다. 잠시 뒤 다시 해 주세요."
+
 
 @login_required
 def api_order_quest_get(order_id: int) -> Any:
     """현재 단계의 Quest 조회"""
     try:
         body, status = read_stage_quest(order_id, session.get('username'))
-    except Exception as error:  # noqa: BLE001 — 무엇이 깨지든 화면이 읽을 수 있는 500 으로 답한다
+    except Exception:  # noqa: BLE001 — 무엇이 깨지든 화면이 읽을 수 있는 500 으로 답한다
         log_handled_exception()
-        body, status = {'success': False, 'message': str(error)}, 500
+        body, status = {'success': False, 'message': '승인 상태를 불러오지 못했습니다. 잠시 뒤 다시 해 주세요.'}, 500
     return jsonify(body), status
 
 
@@ -30,8 +32,8 @@ def api_order_quest_create(order_id: int) -> Any:
     try:
         body, status = create_stage_quest(
             order_id, _read_payload, session.get('user_id'), session.get('username'))
-    except Exception as error:  # noqa: BLE001 — 무엇이 깨지든 되돌리고 화면이 읽을 수 있는 500 으로 답한다
-        body, status = undo_after_crash(error)
+    except Exception:  # noqa: BLE001 — 무엇이 깨지든 되돌리고 화면이 읽을 수 있는 500 으로 답한다
+        body, status = undo_after_crash(_FAILED)
         log_handled_exception()
     return jsonify(body), status
 
@@ -56,8 +58,8 @@ def api_order_quest_update_status(order_id: int) -> Any:
     """Quest 상태 수동 업데이트 (OPEN, IN_PROGRESS, COMPLETED)"""
     try:
         body, status = change_quest_status(order_id, _read_payload, session.get('user_id'))
-    except Exception as error:  # noqa: BLE001 — 무엇이 깨지든 되돌리고 화면이 읽을 수 있는 500 으로 답한다
-        body, status = undo_after_crash(error)
+    except Exception:  # noqa: BLE001 — 무엇이 깨지든 되돌리고 화면이 읽을 수 있는 500 으로 답한다
+        body, status = undo_after_crash(_FAILED)
         log_handled_exception()
     return jsonify(body), status
 

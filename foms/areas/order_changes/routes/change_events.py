@@ -15,9 +15,9 @@ def api_order_change_events(order_id):
         answer, status = list_order_changes(
             get_db(), order_id, session.get('user_id'), lambda: request.args.get('limit', 100))
         return jsonify(answer), status
-    except Exception as e:  # noqa: BLE001 — 무엇이 잘못돼도 화면이 읽을 수 있는 답을 준다
+    except Exception:  # noqa: BLE001 — 무엇이 잘못돼도 화면이 읽을 수 있는 답을 준다
         log_handled_exception()
-        return jsonify({'success': False, 'message': str(e)}), 500
+        return jsonify({'success': False, 'message': '변경 이력을 불러오지 못했습니다. 잠시 뒤 다시 해 주세요.'}), 500
 
 
 @login_required
@@ -27,6 +27,6 @@ def api_my_change_events():
         answer, status = list_my_changes(
             get_db(), session.get('user_id'), lambda: request.args.get('limit', 200))
         return jsonify(answer), status
-    except Exception as e:  # noqa: BLE001 — 무엇이 잘못돼도 화면이 읽을 수 있는 답을 준다
+    except Exception:  # noqa: BLE001 — 무엇이 잘못돼도 화면이 읽을 수 있는 답을 준다
         log_handled_exception()
-        return jsonify({'success': False, 'message': str(e)}), 500
+        return jsonify({'success': False, 'message': '서버에서 문제가 생겼습니다. 잠시 뒤 다시 해 주세요.'}), 500

@@ -54,10 +54,10 @@ def api_order_attachments_delete(order_id, attachment_id):
         db.commit()
         invalidate_attachment_caches()
         return jsonify({"success": True})
-    except Exception as e:  # noqa: BLE001 — 어떤 오류든 되돌리고 화면이 읽는 꼴로 답한다
+    except Exception:  # noqa: BLE001 — 어떤 오류든 되돌리고 화면이 읽는 꼴로 답한다
         undo_changes("order_routes rollback")
         log_handled_exception()
-        return refused(str(e), 500)
+        return refused("첨부 파일을 삭제하지 못했습니다. 잠시 뒤 다시 해 주세요.", 500)
 
 
 @login_required
@@ -78,10 +78,10 @@ def api_order_attachments_restore(order_id, attachment_id):
         if file_gone:
             return refused(file_gone, 409)
         return save_and_show(db, attachment, order, user)
-    except Exception as e:  # noqa: BLE001 — 어떤 오류든 되돌리고 화면이 읽는 꼴로 답한다
+    except Exception:  # noqa: BLE001 — 어떤 오류든 되돌리고 화면이 읽는 꼴로 답한다
         undo_changes("order_routes rollback")
         log_handled_exception()
-        return refused(str(e), 500)
+        return refused("첨부 파일을 복구하지 못했습니다. 잠시 뒤 다시 해 주세요.", 500)
 
 
 NEW_VIEWS = {

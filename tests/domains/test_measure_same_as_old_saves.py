@@ -116,8 +116,8 @@ def _answer(response, order_id: int) -> tuple:
     for part in (body, body.get("data") if isinstance(body, dict) else None):
         if isinstance(part, dict) and part.get("mutation_receipt"):
             part["mutation_receipt"] = "영수증"
-    if isinstance(body, dict) and isinstance(body.get("error"), dict):
-        body["error"].pop("request_id", None)
+    if isinstance(body, dict):
+        body.pop("request_id", None)
     headers = {key: "영수증" if "receipt" in key.lower() else value.replace(str(order_id), SAME)
                for key, value in response.headers.items() if key.lower() not in _CHANGING}
     return response.status_code, body, headers

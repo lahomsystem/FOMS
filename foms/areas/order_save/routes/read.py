@@ -53,7 +53,7 @@ def api_get_order_structured(order_id):
         })
     except Exception as e:  # noqa: BLE001 — 어디서 실패하든 화면이 읽는 500 답을 준다
         logger.exception("[ERP_ORDER] structured GET 오류: %s", e)
-        return jsonify({'success': False, 'message': str(e)}), 500
+        return jsonify({'success': False, 'message': '주문 내용을 불러오지 못했습니다. 잠시 뒤 다시 해 주세요.'}), 500
 
 
 @login_required
@@ -80,4 +80,4 @@ def api_get_order_detail_payload(order_id: int):
         return jsonify(payload)
     except Exception as e:  # noqa: BLE001 — 어디서 실패하든 화면이 읽는 500 답을 준다
         logger.exception("[ERP_ORDER] detail-payload GET 오류: %s", e)
-        return jsonify({'success': False, 'message': str(e)}), 500
+        return jsonify({'success': False, 'message': '주문 내용을 불러오지 못했습니다. 잠시 뒤 다시 해 주세요.'}), 500

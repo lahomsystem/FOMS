@@ -55,7 +55,6 @@ from foms.services.orders.as_cycle_service import (
 )
 from foms.services.orders.as_log import append_system_log
 from foms.services.orders.audit_order_context import order_audit_context
-from foms.services.orders.revision import RevisionError
 from foms.services.shipment_as_recommendation_cache import (
     invalidate_shipment_as_recommendation_cache,
 )
@@ -129,13 +128,9 @@ def _run_as_cycle_command(db, order: Order, user: Any, normalized: str | None, b
     except AsCompleteDenied as exc:
         db.rollback()
         return {"success": False, "message": str(exc)}, 403
-    except (ValueError, RevisionError) as exc:  # AS 건 규칙에 어긋난 거절(409)은 고장으로 적지 않는다
+    except Exception as exc:  # noqa: BLE001 — AS 건 규칙에 어긋난 거절은 409, 그 밖의 고장은 기록하고 500 으로 답한다
         response, status = _as_error_response(db, exc)
         return response.get_json(), status
-    except Exception as exc:  # noqa: BLE001 — 그 밖은 고장이라 기록하고 500 으로 답한다
-        db.rollback()
-        logging.getLogger("foms.api.cs.as_orders").error("AS command failed", exc_info=True)  # 옛 기록과 같은 이름으로 남긴다
-        return {"success": False, "message": str(exc)}, 500
     return None
 
 

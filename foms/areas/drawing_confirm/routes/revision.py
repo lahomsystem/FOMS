@@ -80,7 +80,7 @@ def api_order_request_revision(order_id: int) -> ResponseReturnValue:
     except Exception as e:
         db.rollback()
         logger.exception("Request Revision Error: %s", e)
-        return jsonify({'success': False, 'message': str(e)}), 500
+        return jsonify({'success': False, 'message': '도면 수정 요청을 보내지 못했습니다. 잠시 뒤 다시 해 주세요.'}), 500
 
 
 @login_required
@@ -138,4 +138,4 @@ def api_order_cancel_revision_request(order_id: int) -> ResponseReturnValue:
         if db is not None:
             db.rollback()
         logger.exception("Cancel Revision Request Error: %s", e)
-        return jsonify({'success': False, 'message': str(e)}), 500
+        return jsonify({'success': False, 'message': '도면 수정 요청을 취소하지 못했습니다. 잠시 뒤 다시 해 주세요.'}), 500

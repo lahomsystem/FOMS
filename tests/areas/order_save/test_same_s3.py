@@ -233,7 +233,7 @@ def test_offer_with_broken_time_and_failure(both: Both) -> None:
 
     answers, _ = both(story)
     assert answers[0][0]["draft"]["updated_at_ms"] is None
-    assert answers[1] == ({"success": False, "message": "터짐"}, 500)
+    assert answers[1] == ({"success": False, "message": "임시 저장한 주문을 확인하지 못했습니다. 잠시 뒤 다시 해 주세요."}, 500)
 
 
 def test_discard_by_number_by_token_and_nothing(both: Both) -> None:
@@ -259,7 +259,7 @@ def test_discard_failure(both: Both) -> None:
         return desk.discard({"order_id": desk.seed()})
 
     answer, _ = both(story)
-    assert answer == ({"success": False, "message": "터짐"}, 500)
+    assert answer == ({"success": False, "message": "임시 저장한 주문을 버리지 못했습니다. 잠시 뒤 다시 해 주세요."}, 500)
 
 
 @pytest.mark.parametrize("first_is_new", [False, True])

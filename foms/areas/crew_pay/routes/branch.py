@@ -29,6 +29,7 @@ from foms.areas.crew_pay.service.entries import EntryError
 from foms.areas.crew_pay.service.month_view import month_view
 from foms.areas.crew_pay.service.settings import load_settings
 from foms.core.db import get_db
+from foms.core.own_words import own_words
 from models import Order
 
 logger = logging.getLogger(__name__)
@@ -144,7 +145,7 @@ def api_fee_preview():
     except InvalidOperation:
         return fail(400, "거리(km)를 숫자로 넣어 주세요.")
     except ValueError as exc:
-        return fail(400, str(exc))
+        return fail(400, own_words(exc, "칸에 숫자를 적어 주세요."))
     return ok({"rows": [{"km": float(m / 1000), "amount": measure_fee(m, rule)["amount"]} for m in meters]})
 
 

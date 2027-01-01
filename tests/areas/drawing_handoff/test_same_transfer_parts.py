@@ -8,7 +8,6 @@ import json
 import random
 from collections.abc import Callable
 from dataclasses import asdict
-from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -132,7 +131,7 @@ def test_file_uploaded_by_browser(transfer: Any, crew: Any, found: str) -> None:
 @pytest.mark.parametrize("name", ["api_drawing_gateway_upload", "api_drawing_gateway_complete"])
 @pytest.mark.parametrize("who", ["viewer", None, "sales"])
 def test_storage_breaks_or_no_right(transfer: Any, crew: Any, name: str, who: str | None) -> None:
-    """옛 올리기 주소는 넘어진 까닭을 적지 않았다. 새 주소가 적는 한 줄만 따로 받아 두고 나머지를 견준다."""
+    """저장소가 막히면 500 으로 답하고 까닭은 기록에만 남긴다."""
     oid = drawn_order("CONFIRMED", crew.drawer)
 
     def crash() -> None:
@@ -140,12 +139,10 @@ def test_storage_breaks_or_no_right(transfer: Any, crew: Any, name: str, who: st
 
     for target in FILES:
         transfer.patch.setattr(target, crash)
-    told: list[str] = []
-    transfer.patch.setattr(new_routes, "logger", SimpleNamespace(warning=lambda text, **_more: told.append(text)))
     body = {"key": f"orders/{oid}/drawing_gateway/revisions/a.png", "filename": "a.png"}
     seen = _view(transfer, name, who and getattr(crew, who), oid,
           lambda: {"json": body} if name.endswith("complete") else {"data": {"file": (io.BytesIO(b"a"), "a.png")}})
-    assert told == (["도면 파일 올리기 실패"] if name.endswith("upload") and seen["answer"][0] == 500 else [])
+    assert "저장소에 닿지 못함" not in str(seen["answer"])
 
 
 def _random_case(pick: random.Random) -> tuple[list[Any], dict[str, Any]]:
