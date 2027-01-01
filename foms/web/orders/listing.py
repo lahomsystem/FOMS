@@ -28,6 +28,7 @@ from foms.services.orders.structured_data_readers import (
     first_product_name_from_structured_data as _first_product_name_from_structured_data,
 )
 from foms.services.order_display_utils import format_options_for_display, _ensure_dict
+from foms.services.error_logging import log_handled_exception
 from foms.services.erp_display import manager_display_name
 # 지오코드 enqueue 는 이제 생성자(order_create)가 tx-내 GEOCODE outbox 로 예약한다. 이
 # 바인딩은 namespace surface 계약(foms_namespace_surface_tests: order_pages 가 canonical
@@ -511,10 +512,16 @@ def add_order():
             flash('주문이 성공적으로 추가되었습니다.', 'success')
             return redirect(url_for('order_pages.index'))
 
-        except Exception as e:
+        except OrderCreateError as e:  # 담당자 지정 거절처럼 직원이 읽고 고칠 수 있는 까닭은 그대로 보여 준다
             if db is not None:
                 db.rollback()
             flash(f'오류가 발생했습니다: {str(e)}', 'error')
+            return redirect(url_for('order_pages.add_order'))
+        except Exception:  # noqa: BLE001 — 무엇이 나든 되감고 직원 말로 알린다. 컴퓨터 글은 기록에만 남긴다
+            log_handled_exception("주문 등록 화면에서 저장하다가 실패했다")
+            if db is not None:
+                db.rollback()
+            flash('주문을 등록하지 못했습니다. 잠시 뒤 다시 해 주세요.', 'error')
             return redirect(url_for('order_pages.add_order'))
 
     today = get_today_kst().strftime('%Y-%m-%d')

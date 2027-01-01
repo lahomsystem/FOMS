@@ -25,6 +25,7 @@ from foms.web.auth import get_user_by_id, log_access, login_required, role_requi
 from db import get_db
 from foms.services.erp_display import _ensure_dict, apply_erp_display_fields
 from foms.services.erp_order_flags import is_erp_order_record
+from foms.services.error_logging import log_handled_exception
 from foms.services.order_display_utils import format_options_for_display
 from foms.services.orders.change_reason import reason_label, record_action_reason
 from foms.services.orders.draft_guard import (
@@ -221,9 +222,10 @@ def delete_order(order_id):
             },
         )
         flash("주문이 휴지통으로 이동되었습니다.", "success")
-    except Exception as exc:
+    except Exception:  # noqa: BLE001 — 무엇이 나든 되감고 직원 말로 알린다. 컴퓨터 글은 기록에만 남긴다
+        log_handled_exception("주문을 휴지통으로 보내다가 실패했다")
         db.rollback()
-        flash(f"주문 삭제 중 오류가 발생했습니다: {str(exc)}", "error")
+        flash("주문을 삭제하지 못했습니다. 잠시 뒤 다시 해 주세요.", "error")
 
     redirect_args = get_preserved_filter_args(request.args)
     return redirect(url_for("order_pages.index", **redirect_args))
@@ -321,6 +323,11 @@ def restore_orders():
     db = get_db()
     try:
         order_ids = [int(order_id) for order_id in selected_ids]
+    except ValueError:  # 번호가 아닌 값을 보낸 요청은 거절이라 고장으로 적지 않는다
+        db.rollback()
+        flash("주문을 복원하지 못했습니다. 잠시 뒤 다시 해 주세요.", "error")
+        return redirect(url_for("order_trash.trash"))
+    try:
         # canonical delete 술어(deleted_at)로 실제 휴지통 항목만 선별한다.
         orders = (
             db.query(Order)
@@ -352,9 +359,10 @@ def restore_orders():
         # 복원도 주문이 모든 탭에 다시 나타나는 전이 → 삭제와 동일하게 즉시 무효화.
         _invalidate_dashboard_caches_after_delete("order_restore")
         _flash_restore_result(len(restored_ids), rejected_draft_ids)
-    except Exception as exc:
+    except Exception:  # noqa: BLE001 — 무엇이 나든 되감고 직원 말로 알린다. 컴퓨터 글은 기록에만 남긴다
+        log_handled_exception("휴지통의 주문을 되살리다가 실패했다")
         db.rollback()
-        flash(f"주문 복원 중 오류가 발생했습니다: {str(exc)}", "error")
+        flash("주문을 복원하지 못했습니다. 잠시 뒤 다시 해 주세요.", "error")
     return redirect(url_for("order_trash.trash"))
 
 
