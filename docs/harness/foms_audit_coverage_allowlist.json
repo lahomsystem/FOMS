@@ -19,6 +19,10 @@
       "reason": "견적 계산 프리뷰 — 저장은 save_estimate 소관."
     },
     {
+      "key": "foms/api/screen_errors.py::report",
+      "reason": "화면에서 난 오류를 브라우저가 저절로 알리는 것이라 사람이 한 일이 아니다. 세 번 쌓여 구역이 옛 코드로 돌아가면 그때 보안 기록에 남는다."
+    },
+    {
       "key": "foms/api/foms_rum.py::ingest_rum_event",
       "reason": "브라우저 성능 텔레메트리 수집 — 사람의 업무 행위가 아니다."
     },

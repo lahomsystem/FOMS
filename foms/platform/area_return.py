@@ -14,8 +14,9 @@ import sys
 from collections.abc import Callable, Iterator
 from threading import Lock, local
 from typing import Any
+from urllib.parse import urlsplit
 
-from flask import Response, after_this_request, g, has_request_context, request
+from flask import Response, after_this_request, current_app, g, has_request_context, request
 from sqlalchemy import Connection, insert, select, text, update
 from sqlalchemy.orm import Session
 from werkzeug.exceptions import HTTPException
@@ -83,6 +84,13 @@ def listen() -> None:
 def note(error: Exception) -> None:
     """새 코드에서 난 오류인지 가려서 센다. 요청 안이면 적어만 두고 :func:`count_noted` 가 센다."""
     _quietly(_note, error)
+
+
+def note_on_screen(area: str, kind: str) -> None:
+    """이 구역의 화면 스크립트가 오류를 냈다고 브라우저가 알려 온 것을 적는다. :func:`count_noted` 가 센다."""
+    rule = _rule_of_screen()
+    why = f"화면에서 {kind}, {_shape(rule)}" if rule else f"화면에서 {kind}"
+    g.setdefault(_NOTED, {})[request._get_current_object(), area] = why
 
 
 def count_noted(_error: BaseException | None = None) -> None:
@@ -182,7 +190,23 @@ def _address() -> str:
     """주소의 모양. 주문 번호나 이름은 남기지 않는다."""
     if not has_request_context() or request.url_rule is None:
         return "저절로 도는 일"
-    return _BLANK_IN_ADDRESS.sub(lambda blank: "<번호>" if blank[1] == "int" else "<값>", request.url_rule.rule)
+    return _shape(request.url_rule.rule)
+
+
+def _shape(rule: str) -> str:
+    return _BLANK_IN_ADDRESS.sub(lambda blank: "<번호>" if blank[1] == "int" else "<값>", rule)
+
+
+def _rule_of_screen() -> str | None:
+    """요청을 보낸 화면의 주소를 우리 주소표에서 찾는다. 브라우저가 적어 준 주소는 그대로 남기지 않는다."""
+    try:
+        screen = urlsplit(request.referrer or "")
+        if screen.netloc != request.host:
+            return None
+        rule, _values = current_app.url_map.bind(request.host).match(screen.path, method="GET", return_rule=True)
+    except (ValueError, HTTPException):
+        return None  # 주소가 깨졌거나 우리 주소표에 없다
+    return rule.rule
 
 
 def _count(area: str, why: str) -> None:

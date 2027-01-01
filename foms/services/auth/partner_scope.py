@@ -98,16 +98,19 @@ PARTNER_ALLOWED_ENDPOINTS: frozenset[str] = frozenset({
     "partner_statements_portal.print_form",
     "partner_statements_api.ack",
     "partner_statements_api.ask",
+    # 화면 오류 알리기: 모든 화면이 보낸다. 파일 이름과 오류 종류만 받고, 돌려주는 자료는 없다.
+    "screen_errors.report",
 })
 
 # 쓰기 정책 엔진(``evaluate_policy``)이 협력사 계정에 허용하는 policy_id. 문지기를 지난 쓰기 요청도
 # 이 엔진을 한 번 더 지난다(운영에서만 켜짐 — ``AUTH_POLICY_ENABLED``). 로그아웃·관리자
 # 복귀(ACCOUNT_SELF), 로그인 전 단계(ACCOUNT_ANON), 협력사 화면 쓰기(PARTNER_PORTAL),
-# 웹 푸시 자기 것(CREATE_OWN_PUSH_SUBSCRIPTION · OWN_PUSH_SELF).
+# 웹 푸시 자기 것(CREATE_OWN_PUSH_SUBSCRIPTION · OWN_PUSH_SELF), 화면 오류 알리기(REPORT_SCREEN_ERROR).
 PARTNER_ALLOWED_POLICIES: frozenset[str] = frozenset({
     "ACCOUNT_SELF", "ACCOUNT_ANON", "PARTNER_PORTAL",
     # 웹 푸시 자기 구독 · 자기 시험 알림 · 자기 알림 열람 기록(위 허용 endpoint 4개).
     "CREATE_OWN_PUSH_SUBSCRIPTION", "OWN_PUSH_SELF",
+    "REPORT_SCREEN_ERROR",
 })
 
 

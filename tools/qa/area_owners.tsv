@@ -158,6 +158,7 @@ foms/api/quest.py	주문	order_quest
 foms/api/regional_share.py	실측	regional	
 foms/api/remake.py	생산	remake	
 foms/api/sales_commission.py	수당 · 시공비	commission	
+foms/api/screen_errors.py	공용 틀 · 로그인	뼈대	화면에서 난 오류를 구역 스위치에 알린다
 foms/api/share.py	파일 · 공유 링크	share	
 foms/api/share_sms_fallback.py	파일 · 공유 링크	share	여럿이 쓰는 문자 보내기 워커
 foms/api/shipment/__init__.py	출고	옛 자리	옛 꾸러미 머리글

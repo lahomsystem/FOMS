@@ -235,6 +235,10 @@ POLICY_REGISTRY: dict[str, Policy] = {
     "OWN_PUSH_SELF": _p("OWN_PUSH_SELF", teams="*", viewer=True,
                         description="자기 push test/event 기록 — self telemetry(§2.1 '자기 subscription/notification' 취지). Order business 아님."),
 
+    # --- 화면 오류 알리기(VIEWER 도 되고, 업무 자료는 바꾸지 않는다) ---
+    "REPORT_SCREEN_ERROR": _p("REPORT_SCREEN_ERROR", teams="*", viewer=True,
+                              description="새 코드의 화면 스크립트가 낸 오류 알리기 — 로그인 사용자 모두(VIEWER · 협력사 포함). 파일 이름과 오류 종류만 받고 업무 자료는 바꾸지 않는다."),
+
     # --- VIEWER 에게도 여는 여섯(자기 것인지는 주소 함수가 다시 본다) ---
     "MARK_OWN_NOTIFICATION_READ": _p("MARK_OWN_NOTIFICATION_READ", teams="*", viewer=True,
                                      description="자기 notification read — ancillary."),

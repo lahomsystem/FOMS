@@ -17,7 +17,7 @@ from importlib import import_module
 from importlib.util import find_spec
 from typing import Any, Callable, Mapping, Sequence
 
-from flask import Blueprint, Flask, abort
+from flask import Blueprint, Flask, abort, current_app
 
 from foms import areas
 from foms.core.company import current_company
@@ -25,7 +25,7 @@ from foms.platform import area_switch
 from foms.platform.area_rehearsal import rehearse
 from foms.services.error_logging import log_handled_exception
 
-__all__ = ["addresses", "area_names", "failures", "install_new_areas", "title_of"]
+__all__ = ["addresses", "area_names", "area_of_script", "counts_screen_errors", "failures", "install_new_areas", "title_of"]
 
 _FAILURES = "foms_area_failures"
 
@@ -37,6 +37,7 @@ def install_new_areas(app: Flask) -> None:
     구역이 ``raise SystemExit`` 하면 막지 못하고 앱이 꺼진다. 서버를 멈추라는 신호도 같은 오류로 오기 때문에 잡지 않는다.
     """
     app.jinja_env.globals["area_is_new"] = area_switch.uses_new  # 옛 템플릿도 부르므로 달린 구역이 없어도 있어야 한다
+    app.jinja_env.globals["counts_screen_errors"] = counts_screen_errors
     app.jinja_env.globals["current_company"] = current_company  # 템플릿과 매크로가 회사 값을 글자 대신 여기서 읽는다
     failed: dict[str, str] = app.extensions.setdefault(_FAILURES, {})
     for name in area_names():
@@ -56,6 +57,17 @@ def area_names() -> tuple[str, ...]:
 def title_of(name: str) -> str:
     """화면에 보일 구역 이름. 앱을 띄우지 않은 워커에서도 찾을 수 있다."""
     return import_module(f"{areas.__name__}.{name}").TITLE
+
+
+def area_of_script(name: str) -> str | None:
+    """``static/dist/<이름>.js`` 로 나간 화면 스크립트의 구역. 이름은 폴더 이름으로 시작한다(``vite.config.mjs`` 가 지킨다)."""
+    owners = [area for area in area_names() if f"{name}-".startswith(f"{area.replace('_', '-')}-")]
+    return max(owners, key=len, default=None)
+
+
+def counts_screen_errors() -> bool:
+    """지금 요청한 사람의 화면에서 난 오류를 셀 구역이 있는가. 견주느라 켠 구역은 세지 않으므로 들지 않는다."""
+    return any(area_switch.is_watched(area) and area_switch.uses_new(area) for area in area_switch.in_use(current_app))
 
 
 def addresses(name: str) -> tuple[Sequence[Blueprint], Mapping[str, Callable[..., Any]]]:

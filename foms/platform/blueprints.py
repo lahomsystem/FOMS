@@ -114,6 +114,7 @@ def register_blueprints(app: Flask) -> BlueprintBindings:
     from foms.api.foms_rum import foms_rum_bp
     from foms.api.foms_search import foms_search_bp
     from foms.api.fragment import foms_fragment_bp
+    from foms.api.screen_errors import screen_errors_bp
     from foms.api.ops_drift import ops_drift_bp
     from foms.api.ops_worker_heartbeat import ops_worker_heartbeat_bp
 
@@ -481,7 +482,6 @@ def register_blueprints(app: Flask) -> BlueprintBindings:
 
     # --- Lane: 도면팀 받은 요청 서랍(GET /erp/api/drawing-workbench/request-drawer, 스위치 FOMS_DRAWING_REQUEST_DRAWER)
     from foms.api.drawing.request_drawer import drawing_request_drawer_bp
-
     app.register_blueprint(drawing_request_drawer_bp)
 
     # --- Lane: 도면 작업실 보드 검색 — 끝난 주문 찾기(GET /erp/api/drawing-workbench/as-search, 읽기 전용 · 뒤에만 덧붙임)
@@ -489,6 +489,7 @@ def register_blueprints(app: Flask) -> BlueprintBindings:
     app.register_blueprint(drawing_as_search_bp)
     from foms.api.production import production_inspect_photos_bp  # 최종 검수 사진 JSON API(설계서 2026-12-23, 쓰기 CSRF · PRODUCTION_PART_MARK)
     app.register_blueprint(production_inspect_photos_bp)
+    app.register_blueprint(screen_errors_bp)  # 새 코드의 화면 스크립트가 낸 오류 받기(POST /api/foms/screen-error, 쓰기 CSRF · REPORT_SCREEN_ERROR)
 
     install_new_areas(app)  # 새로 쓴 구역. 옛 주소를 모두 등록한 뒤에 단다
 

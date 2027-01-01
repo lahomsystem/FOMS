@@ -218,6 +218,7 @@
     "foms/platform/blueprints.py::foms.api.quest",
     "foms/platform/blueprints.py::foms.api.remake",
     "foms/platform/blueprints.py::foms.api.sales_commission",
+    "foms/platform/blueprints.py::foms.api.screen_errors",
     "foms/platform/blueprints.py::foms.api.share",
     "foms/platform/blueprints.py::foms.api.shipment",
     "foms/platform/blueprints.py::foms.api.shipment.dayoff",
