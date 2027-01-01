@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { need } from '../support/screen';
 import { cardOf, close, modalHidden, run, saved, statusText } from './board-parts-scene';
 import { type Answer, type Scene, type Step, click, fire, key, ok, play, refuse, together, wait } from './home-screen';
-import { CONFIRM, DEL, UP, choose, errorIn, finishInspect, inspected, listed, openUp, photo, requests, scene, seePhoto, seed, shownPhotos, textIn, uploaded } from './inspect-scene';
+import { CONFIRM, DEL, UP, choose, closeUp, errorIn, finishInspect, inspected, listed, openUp, photo, requests, scene, seePhoto, seed, shownPhotos, textIn, uploaded } from './inspect-scene';
 
 const line = (spot = '1/1'): HTMLElement => need(cardOf(spot), '[data-pp-insp]');
 const confirmError = (): string => textIn(`${CONFIRM} [data-pp-modal-err]`);
@@ -88,6 +88,20 @@ describe('[검수 완료] 창', () => {
     const seen = await inspected([listed()], [finishInspect, choose(CONFIRM, '1.jpg'), close, finishInspect]);
     expect(seen.log).toContainEqual(['revoke', 'blob:1']);
     expect(document.querySelectorAll(`${CONFIRM} .pp-insw__ph`)).toHaveLength(0);
+  });
+
+  it.each<[string, Step]>([['[닫기]', close], ['창 바깥', click(CONFIRM)], ['Esc', key('Escape')]])('사진을 고른 채 %s 로 닫으려 하면 묻고, 안 닫겠다고 하면 사진이 남는다', async (_name, leave) => {
+    const seen = await inspected([listed()], [finishInspect, choose(CONFIRM, '1.jpg'), leave], { sayNo: true });
+    expect(seen.log).toContainEqual(['confirm', '저장하지 않은 사진이 있어요. 저장하지 않고 닫을까요?']);
+    expect(document.querySelectorAll(`${CONFIRM} .pp-insw__ph`)).toHaveLength(1);
+    expect(modalHidden()).toBe(false);
+  });
+
+  it.each<[string, Step]>([['[닫기]', closeUp], ['창 바깥', click(UP)], ['Esc', key('Escape')]])('올리기 창에서도 %s 로 닫으려 하면 먼저 묻는다', async (_name, leave) => {
+    const seen = await inspected([listed()], [openUp('1/1'), choose(UP, '1.jpg'), leave], { sayNo: true });
+    expect(seen.log).toContainEqual(['confirm', '저장하지 않은 사진이 있어요. 저장하지 않고 닫을까요?']);
+    expect(need(document, UP).hidden).toBe(false);
+    expect(document.querySelectorAll(`${UP} .pp-insw__ph`)).toHaveLength(1);
   });
 
   it('올릴 수 없는 주문이면 사진 칸을 열지 않는다', async () => {

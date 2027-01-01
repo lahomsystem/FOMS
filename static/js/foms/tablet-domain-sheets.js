@@ -377,30 +377,18 @@
   // 삭제 주문(묘비)에도 허용되는 전용 엔드포인트. 에러 키 = error(생산 API 패턴).
   function changeAck(orderId, inboxRow) {
     if (!orderId) return;
-    fetch("/api/orders/" + encodeURIComponent(orderId) + "/production/change-ack", {
-      method: "POST",
-      credentials: "same-origin",
-      headers: { "Content-Type": "application/json" },
-      body: "{}",
-    })
-      .then(function (res) {
-        return res.json().catch(function () {
-          return { success: false, error: "서버 응답 형식 오류" };
-        });
-      })
-      .then(function (data) {
-        if (data && data.success) {
+    send("/api/orders/" + encodeURIComponent(orderId) + "/production/change-ack", {})
+      .then(function (result) {
+        var data = result.data;
+        if (data.success) {
           // [바뀐 것] 탭 줄만 그 줄을 지우고 숫자를 줄인다(보던 자리 유지, 사장님 결정 2026-11-26).
           // 그 밖 화면(작업 시트 · 날짜 탭 줄)은 지금처럼 다시 읽는다.
           if (!removeInboxRow(inboxRow)) window.location.reload();
         } else {
-          window.alert(PT((data && (data.error || data.message)) || "처리하지 못했어요"));
+          window.alert(PT(data.error || data.message || "처리하지 못했어요"));
         }
       })
-      .catch(function (err) {
-        console.error("[foms-domain-sheets] 변경 확인 실패:", err);
-        window.alert(PT("연결이 끊겼어요. 다시 연결되면 한 번 더 눌러 주세요."));
-      });
+      .catch(sendFailed);
   }
 
   // 출고 서랍 저장 — 시공시간 · 현장 메모만 기존 출고 update 엔드포인트로 보낸다.

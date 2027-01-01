@@ -3,6 +3,7 @@
 import { ask } from '../../shell/hub';
 import { attr, readText } from '../lib/dom';
 import { root } from '../lib/home';
+import { words } from '../lib/links';
 import { inspectUpload } from './inspect-upload';
 import type { Draft, Photo, SavedPhoto } from './inspect-upload-draft';
 import { readPhotos, storePhotos } from './inspect-photos-card';
@@ -46,6 +47,12 @@ export function dropDraft(): void {
 
 /** 아직 저장하지 않은 사진이 있는지. 화면을 떠나기 전에 묻는 쪽이 부른다. */
 export const hasUnsaved = (): boolean => root.isConnected && !!draft && inspectUpload().dirty(draft);
+
+/** 저장하지 않은 사진이 있으면 닫기 전에 묻는다. 닫아도 되면 true. */
+export function mayClose(): boolean {
+  const text = '저장하지 않은 사진이 있어요. 저장하지 않고 닫을까요?';
+  return !draft || draft.busy || !inspectUpload().dirty(draft) || window.confirm(words()?.text?.(text) ?? text);
+}
 
 /** 받은 목록에 그사이 고른 사진을 더하고 뺀 사진을 뺀다. */
 function merge(mine: Draft, photos: SavedPhoto[]): void {

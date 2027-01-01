@@ -78,8 +78,8 @@ def test_바뀐_것_탭_줄만_지우고_다른_길은_다시_읽기가_남는�
     assert body.count("window.location.reload()") == 1
     # 눌린 단추가 [바뀐 것] 탭 줄 안일 때만 그 줄을 넘긴다(작업 시트 · 날짜 탭 줄은 null)
     assert 'changeAck(ackBtn.getAttribute("data-order-id"), ackBtn.closest("[data-foms-home-inbox]"));' in js
-    # 실패 · 연결 끊김 글은 그대로
-    assert '"처리하지 못했어요"' in body and "연결이 끊겼어요. 다시 연결되면 한 번 더 눌러 주세요." in body
+    # 실패 글은 그대로, 연결 끊김 · 20초 무응답 글은 생산 쓰기가 같이 쓰는 sendFailed 가 띄운다
+    assert '"처리하지 못했어요"' in body and ".catch(sendFailed)" in body and "연결이 끊겼어요. 다시 연결되면 한 번 더 눌러 주세요." in js
     # 빈 글은 서버 템플릿 글 그대로(새 글 금지)
     tpl = (ROOT / "templates/production/partials/home_changes.html").read_text(encoding="utf-8")
     assert "새로 바뀐 것이 없어요." in tpl and '"새로 바뀐 것이 없어요."' in js

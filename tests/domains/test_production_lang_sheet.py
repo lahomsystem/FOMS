@@ -134,8 +134,8 @@ def test_tablet_warning_and_rework_lines_are_english_only_for_english_account():
     assert _node(cases, None)["text"] == cases  # 표 없음(한글 계정 · 출고 화면) = 그대로
     root = Path(__file__).resolve().parents[2] / "static/js"
     sheets = (root / "foms/tablet-domain-sheets.js").read_text(encoding="utf-8")
-    # 생산 경고 창 여덟은 표를 거치고, 출고 서랍 저장 둘(출고 화면 전용 — '권한이 없습니다.' · '오류: …')은 그대로
-    assert sheets.count("window.alert(") == 10 and sheets.count("window.alert(PT(") == 8
+    # 생산 경고 창 일곱은 표를 거치고, 출고 서랍 저장 둘(출고 화면 전용 — '권한이 없습니다.' · '오류: …')은 그대로
+    assert sheets.count("window.alert(") == 9 and sheets.count("window.alert(PT(") == 7
     assert 'window.alert(data.message || "권한이 없습니다.");' in sheets
     assert "L.on && L.on() && L.text ? L.text(s) : s" in sheets  # 영어 표가 켜졌을 때만
     rework = (root / "production/foms-production-sheet-rework.js").read_text(encoding="utf-8")

@@ -9,7 +9,7 @@ import { inspectUpload } from './inspect-upload';
 import type { Draft } from './inspect-upload-draft';
 import { isMade, paint, readPhotos, storePhotos } from './inspect-photos-card';
 import { asked, closeDelete, deleteBox, openPhotos, removePhoto } from './inspect-photos-delete';
-import { beginDraft, confirmBox, draft, drawDraft, dropDraft, hasUnsaved, openViewer, photoViewer, upBox } from './inspect-photos-draft';
+import { beginDraft, confirmBox, draft, drawDraft, dropDraft, hasUnsaved, mayClose, openViewer, photoViewer, upBox } from './inspect-photos-draft';
 import { closeUpload, lock, openUpload, saveUpload } from './inspect-photos-window';
 import { setStatus } from './parts-answer';
 
@@ -62,6 +62,22 @@ function onRun(event: MouseEvent): void {
   if (!draft.busy && !pending.busy && !pending.locked) void sendThenRun(run, draft, pending);
 }
 
+/** 사진을 고른 채 확인 창의 바깥이나 [닫기]를 누르면 먼저 묻는다. */
+function onLeave(event: MouseEvent): void {
+  const target = event.target as Element;
+  if (target === confirmBox || target.closest('[data-pp-modal-close]')) askFirst(event);
+}
+
+function askFirst(event: Event): void {
+  if (!draft?.fin || mayClose()) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+}
+
+function closeIfMay(): void {
+  if (mayClose()) closeUpload();
+}
+
 function takeOut(now: Draft, index: number): void {
   const [out] = now.items.splice(index, 1);
   if (out?.fresh) URL.revokeObjectURL(out.url);
@@ -96,7 +112,7 @@ function onClick(event: MouseEvent): void {
   const target = event.target as Element;
   const hit = target.closest<HTMLElement>(HITS);
   if (hit && (pressOnCard(hit) || pressInDraft(hit))) return;
-  if (upBox?.contains(target)) pressInWindow(upBox, target, closeUpload, '[data-pp-insp-save]', saveUpload);
+  if (upBox?.contains(target)) pressInWindow(upBox, target, closeIfMay, '[data-pp-insp-save]', saveUpload);
   else if (deleteBox?.contains(target)) pressInWindow(deleteBox, target, closeDelete, '[data-pp-insp-delok]', removePhoto);
 }
 
@@ -139,13 +155,16 @@ function keepInside(event: KeyboardEvent, box: Element): void {
 
 function onKey(event: KeyboardEvent): void {
   const box = topWindow();
-  if (!box) return;
+  if (!box) {
+    if (event.key === 'Escape' && !photoViewer()?.box()) askFirst(event);
+    return;
+  }
   if (event.key === 'Tab') keepInside(event, box);
   if (event.key !== 'Escape') return;
   event.preventDefault();
   event.stopImmediatePropagation();
   if (asked) closeDelete();
-  else closeUpload();
+  else closeIfMay();
 }
 
 /** 확인 창이 제작 완료를 묻는 창으로 바뀌거나 닫히면 사진 칸을 비운다. */
@@ -154,6 +173,7 @@ function watchConfirm(): void {
   if (!confirmBox || !dialog) return;
   const { complete, close } = dialog;
   confirmBox.addEventListener('click', onRun, true);
+  confirmBox.addEventListener('click', onLeave, true);
   dialog.complete = (...values) => {
     dropDraft();
     complete(...values);

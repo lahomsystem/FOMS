@@ -122,6 +122,11 @@
     show(upBox, true);
     draft.opener = opener;
   }
+  // 고른 사진을 저장하지 않고 닫으려 하면 먼저 묻는다(창 바깥을 잘못 건드려도 사라지지 않게). 닫아도 되면 true
+  function leaves() {
+    var L = window.FomsProdLang, text = '저장하지 않은 사진이 있어요. 저장하지 않고 닫을까요?';
+    return !draft || draft.busy || !dirty(draft) || window.confirm(L && L.text ? L.text(text) : text);
+  }
   function closeUp() {
     if (!draft || draft.fin || draft.busy) { return; }
     var card = draft.card;
@@ -214,7 +219,7 @@
       draw();
       return;
     }
-    if (upBox && upBox.contains(t)) { if (t === upBox || t.closest('[data-pp-insp-close]')) { closeUp(); } else if (t.closest('[data-pp-insp-save]')) { save(); } return; }
+    if (upBox && upBox.contains(t)) { if (t === upBox || t.closest('[data-pp-insp-close]')) { if (leaves()) { closeUp(); } } else if (t.closest('[data-pp-insp-save]')) { save(); } return; }
     if (delBox && delBox.contains(t)) { if (t === delBox || t.closest('[data-pp-insp-close]')) { closeDel(); } else if (t.closest('[data-pp-insp-delok]')) { remove(); } }
   });
   root.addEventListener('change', function (e) {
@@ -226,6 +231,10 @@
   });
   if (confirmBox && M) {
     confirmBox.addEventListener('click', finish, true);
+    confirmBox.addEventListener('click', function (e) {
+      var away = e.target === confirmBox || (e.target.closest && e.target.closest('[data-pp-modal-close]'));
+      if (away && draft && draft.fin && !leaves()) { e.preventDefault(); e.stopImmediatePropagation(); }
+    }, true);
     var ask = M.complete, shut = M.close; // 창이 "제작 완료할까요?"로 바뀌거나 닫히면 사진 칸을 비운다
     M.complete = function () { drop(); return ask.apply(this, arguments); };
     M.close = function () { drop(); return shut.apply(this, arguments); };
@@ -239,8 +248,11 @@
   };
   bound.inspectKey = function (e) { // Esc = 지우기 창 → 크게 보기(그 파일이 받는다) → 올리기 창. Tab 은 열린 창 안에서만
     var box = gone ? delBox : window.FomsInspectViewer && window.FomsInspectViewer.box() ? null : draft && !draft.fin ? upBox : null;
-    if (!box) { return; }
-    if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); if (gone) { closeDel(); } else { closeUp(); } return; }
+    if (!box) {
+      if (e.key === 'Escape' && draft && draft.fin && !(window.FomsInspectViewer && window.FomsInspectViewer.box()) && !leaves()) { e.preventDefault(); e.stopImmediatePropagation(); }
+      return;
+    }
+    if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); if (gone) { closeDel(); } else if (leaves()) { closeUp(); } return; }
     if (e.key !== 'Tab') { return; }
     var list = [].slice.call(box.querySelectorAll('button:not([disabled]), input:not([disabled])')), at = document.activeElement;
     var edge = e.shiftKey ? list[0] : list[list.length - 1];
