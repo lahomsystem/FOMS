@@ -58,7 +58,7 @@ from foms.services.orders.order_transition_service import (
     TransitionError,
     transition_order,
 )
-from foms.services.orders.revision import RevisionError
+from foms.services.orders.revision import RevisionError, lock_order_row
 from foms.api.orders.status_common import (
     _idempotency_key,
     _request_hash,
@@ -321,7 +321,8 @@ def update_order_status_response(
         if needs_reason(new_status):
             return jsonify(reason_needed_body()), 409
 
-        order = db.query(Order).filter(Order.id == order_id).first()
+        # 다른 사람이 저장하는 중이면 끝나기를 기다린다. 먼저 읽으면 그 사람이 적은 것을 옛 문서로 덮어쓴다.
+        order = lock_order_row(db, order_id)
         if not order:
             return jsonify({"success": False, "message": "주문을 찾을 수 없습니다."}), 404
         # 승격 전 초안의 status 를 쓰면 표식만 남은 숨은 주문이 된다(draft_guard). 관리자
@@ -618,6 +619,17 @@ def _tell_held(payload: dict[str, Any], blocked_hold: list[dict[str, Any]]) -> N
         payload["code"] = HOLD_CONFIRM
 
 
+def _lock_orders(db: Any, order_ids: list[int]) -> list[Order]:
+    """주문들을 잠그고 읽는다. 다른 사람이 저장하는 중이면 끝나기를 기다린다.
+
+    번호 차례로 잠가야 여러 주문을 한꺼번에 바꾸는 요청 둘이 겹쳐도 서로 막지 않는다.
+    """
+    return (
+        db.query(Order).filter(Order.id.in_(order_ids)).order_by(Order.id)
+        .populate_existing().with_for_update().all()  # perf-ok: request bulk order id batch
+    )
+
+
 def bulk_update_order_status_response(
     *,
     get_today_kst_func: Callable[[], Any] = get_today_kst,
@@ -693,7 +705,7 @@ def bulk_update_order_status_response(
             )
 
         include_as = data.get("include_as") is True
-        orders = db.query(Order).filter(Order.id.in_(valid_ids)).all()  # perf-ok: request bulk order id batch
+        orders = _lock_orders(db, valid_ids)
         # 생산 → 시공 판정이 볼 표시 줄 — 시공으로 옮기는 일괄만 한 번(order_id IN, 주문 수와 무관 · N+1 없음, §4-3)
         to_construction = normalize_main_stage(new_status) == "CONSTRUCTION"
         bulk_marks = marks_by_order(db, [o.id for o in orders]) if to_construction else {}

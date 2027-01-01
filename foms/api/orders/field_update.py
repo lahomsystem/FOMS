@@ -68,7 +68,7 @@ from foms.services.orders.as_log import append_system_log
 from foms.services.orders.construction_type import normalize_regional_construction_type
 from foms.services.orders.manager_names import normalize_manager_party, normalize_name_list
 from foms.services.orders.order_field_change_writer import record_field_changes
-from foms.services.orders.revision import bump_mutation_version
+from foms.services.orders.revision import bump_mutation_version, lock_order_row
 from foms.services.orders.structured_diff import diff_structured
 from foms.services.partners.notify import notify_partner_as_visit
 from foms.services.notifications.date_change import date_change_fields
@@ -780,7 +780,8 @@ def update_order_field_from_payload(
     field = data["field"] if "field" in data else data.get("field_name")
     value = data["value"] if "value" in data else data.get("new_value")
 
-    order = db.query(Order).filter_by(id=order_id).first()
+    # 다른 사람이 저장하는 중이면 끝나기를 기다린다. 먼저 읽으면 그 사람이 적은 것을 옛 문서로 덮어쓴다.
+    order = lock_order_row(db, order_id)
     if not order:
         return jsonify({"success": False, "message": "유효하지 않은 주문입니다."}), 404
 

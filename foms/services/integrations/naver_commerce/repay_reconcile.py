@@ -28,6 +28,7 @@ from __future__ import annotations
 import logging
 from typing import Any, Optional
 
+from foms.services.orders.revision import lock_order_row
 from models import Order
 
 logger = logging.getLogger(__name__)
@@ -357,7 +358,8 @@ def run_reconcile(session, *, link_id: int, order_id: int, relation: str, fork: 
     if relation not in ATTACHABLE_RELATIONS:
         raise ReconcileError(f"붙일 수 없는 관계입니다 ({relation}).")
 
-    order = session.get(Order, int(order_id))
+    # 다른 사람이 저장하는 중이면 끝나기를 기다린다. 먼저 읽으면 그 사람이 적은 것을 옛 문서로 덮어쓴다.
+    order = lock_order_row(session, int(order_id))
     if order is None or order.deleted_at is not None:
         raise ReconcileError(f"정리할 주문을 찾을 수 없습니다 (order {order_id}).")
 

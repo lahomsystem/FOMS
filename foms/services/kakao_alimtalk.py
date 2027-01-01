@@ -752,6 +752,8 @@ def _record_history(
     (이벤트 중복 생성 방지). 커밋은 호출자가 소유한다.
     """
     now = now_utc_naive()
+    # 솔라피의 답을 기다리는 동안 다른 사람이 저장했을 수 있다. 잠그고 다시 읽어 그 위에 적는다.
+    session.refresh(order, with_for_update=True)
     sd = copy.deepcopy(order.structured_data or {})
     sd["alimtalk_measurement"] = {
         "sent_at": now.isoformat() if error is None else None,
