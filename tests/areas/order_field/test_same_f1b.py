@@ -103,7 +103,7 @@ class Desk(base.Desk):
         code = (new_api if self.is_new else old).update_order_field_response
         headers = {"Idempotency-Key": key} if key else {}
         with self.app.test_request_context("/api/update_order_field", method="POST", json=body, headers=headers), \
-                one_job(), base._Watch(self.log):
+                one_job(), base._Watch(self.log, base.plain):
             if actor is not None:
                 session["user_id"], session["username"] = actor.id, actor.username
             response = base._answer(code(clean_dict_like_name=clean_dict_like_name))

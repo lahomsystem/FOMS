@@ -23,6 +23,7 @@ from foms.services.common import dashboard_cache as old_cache
 from foms.services.orders import trash_mirror as old_mirror
 from foms.services.orders.revision import RevisionError
 from models import Base, Order, User
+from tests.support.graft_char import fresh_tick
 
 FIRST_ORDER, FIRST_USER, MISSING = 1_160_001, 1_060_001, 1_169_999
 _UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
@@ -108,6 +109,7 @@ class _Watch:
         ]
 
     def __enter__(self) -> None:
+        fresh_tick()
         for name, hook in self.hooks:
             event.listen(engine, name, hook)
 

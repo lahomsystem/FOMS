@@ -24,6 +24,7 @@ from models import (
     ProductionMaterialNone,
     SecurityLog,
 )
+from tests.support.graft_char import fresh_tick
 from tests.support.policy_fixtures import policy_on  # noqa: F401 — fixture
 from tests.support.production_materials_seed import (
     LIST, SWITCH, _idents, _login, _material, _order, _person, _run_save, _saved, _twin, code, events, materials, put,
@@ -434,6 +435,7 @@ def test_new_save_keeps_when_a_line_was_first_written(app, switch_on):
     ident = _idents(order_id)[0]
 
     def saved(qty: int, model: str) -> tuple:
+        fresh_tick()
         answer = _run_save(new_write, worker, order_id, ident, [{"material_id": mdf, "qty": qty, "model_no": model}], False)
         assert answer[0] == "저장"
         row = uses(order_id)[0]

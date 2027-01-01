@@ -17,6 +17,7 @@ from foms.core.area import one_job
 from foms.services.common import dashboard_cache
 from models import Base, Order, User
 from tests.support.confirm_seed import SeedActor, seed_user
+from tests.support.graft_char import fresh_tick
 
 FIRST_ORDER = 840_001
 _UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
@@ -83,16 +84,17 @@ class Desk:
 
 
 class _Watch:
-    """안에서 나간 SQL 과 커밋 · 되돌리기를 차례대로 적는다."""
+    """안에서 나간 SQL 과 커밋 · 되돌리기를 차례대로 적는다. ``words`` 는 SQL 에 넣은 값을 글자로 바꾼다."""
 
-    def __init__(self, log: list[str]) -> None:
+    def __init__(self, log: list[str], words: Callable[[Any], str] = plain) -> None:
         self.hooks = [
-            ("after_cursor_execute", lambda _c, _cur, statement, values, _ctx, _many: log.append(f"{statement} {plain(values)}")),
+            ("after_cursor_execute", lambda _c, _cur, statement, values, _ctx, _many: log.append(f"{statement} {words(values)}")),
             ("commit", lambda _c: log.append("커밋")),
             ("rollback", lambda _c: log.append("되돌리기")),
         ]
 
     def __enter__(self) -> None:
+        fresh_tick()
         for name, hook in self.hooks:
             event.listen(engine, name, hook)
 

@@ -23,6 +23,7 @@ from foms.services.jobs import queue
 from models import Base, Order, User
 from tests.areas.order_quest.conftest import _empty_tables
 from tests.areas.order_quest.conftest import plain as without_dates
+from tests.support.graft_char import fresh_tick
 from tests.support.graft_switches import switches  # noqa: F401
 from tests.support.session_login import login_user
 
@@ -82,6 +83,7 @@ class Life:
             assert uses_new("order_save") is is_new
         db_session.remove()
         sent = {"data": body} if form else {"json": body} if body is not None else {}
+        fresh_tick()  # 앞선 저장과 시각이 같으면 고친 때가 저장문에서 빠진다
         response = self.client.open(path, method=method, headers={k.replace("_", "-"): v for k, v in headers.items()}, **sent)
         self.codes.append(response.status_code)
         said = response.get_json() if response.is_json else response.headers.get("Location", "<화면>")

@@ -61,6 +61,7 @@ from models import (
     SecurityLog,
     User,
 )
+from tests.support.graft_char import fresh_tick
 from tests.support.production_factory_seed import put_mark
 from tests.support.production_part_claim_seed import Person, Seed
 from tests.support.production_steps_seed import with_inspected_steps
@@ -447,6 +448,7 @@ def _play(client, stage: str, requests: list[tuple], content: dict | None = None
         if "idempotency_key" in sent:
             sent = {**sent, "idempotency_key": f"{sent['idempotency_key']}-{oid}"}
         url = f"/api/orders/{oid}/{path}".replace("{defect}", str(newest[0] if newest else 0))
+        fresh_tick()  # 앞서 누른 일과 시각이 같으면 어느 것이 나중인지 가릴 수 없다
         answer = client.post(url, json=sent, headers={"Idempotency-Key": f"{k}-{oid}" for k in key})
         db_session.expire_all()
         saved = db_session.get(Order, oid)

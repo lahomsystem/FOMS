@@ -40,6 +40,7 @@ from db import Base, db_session, engine
 from foms.services.production import floor_alarm
 from models import Order, User
 from tests.support.drawing_new_names import found_names
+from tests.support.graft_char import fresh_tick
 
 MODULES = (old_fix, old_read, old_factory, old_marks, old_requests, old_transfer, old_hotfix, new_fix_routes, new_fix, new_read,
            new_factory_routes, new_factory, new_marks, new_requests, new_transfer, new_hotfix)
@@ -173,6 +174,7 @@ class BothSides:
         for target, name, listener in listeners:
             event.listen(target, name, listener)
         logging.getLogger().addHandler(keeper)
+        fresh_tick()  # 밑그림과 시각이 같으면 고친 때가 저장문에서 빠진다
         try:
             answer = call()
         except Exception as stop:  # noqa: BLE001 — 멈추는 것까지 같아야 한다

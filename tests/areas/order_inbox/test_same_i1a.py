@@ -34,6 +34,7 @@ from foms.services.erp_actions import views as old_views
 from foms.services.erp_actions.registry import dedupe_key
 from foms.services.orders import order_mutation_policy
 from models import Base, Order, OrderFreelancerLink, User
+from tests.support.graft_char import fresh_tick
 from tests.support.graft_switches import switches  # noqa: F401
 
 FIRST_ORDER, FIRST_USER = 1_110_001, 1_010_001
@@ -105,6 +106,7 @@ class _Watch:
         ]
 
     def __enter__(self) -> None:
+        fresh_tick()
         for name, hook in self.hooks:
             event.listen(engine, name, hook)
 

@@ -9,6 +9,7 @@ from typing import Any, Optional
 from db import db_session
 from foms.core.clock import get_today_kst
 from models import Order, OrderEvent, PartnerOrg, User
+from tests.support.graft_char import fresh_tick
 from tests.support.session_login import login_user
 from tests.support.users import create_user
 
@@ -78,6 +79,7 @@ class Scene:
         login_user(self.client, user)
         base = "/api/partner/orders" if user.role == "PARTNER" else "/api/orders"
         if method != "get":
+            fresh_tick()  # 앞서 누른 일과 시각이 같으면 어느 것이 나중인지 가릴 수 없다
             body.setdefault("version", self.order.mutation_version)
         return getattr(self.client, method)(f"{base}/{self.id}/hold{path}", json=body or None)
 

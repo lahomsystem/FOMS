@@ -10,7 +10,7 @@ from typing import Any
 
 import pytest
 from flask import Flask, Response, jsonify, make_response, session
-from sqlalchemy import event, text
+from sqlalchemy import text
 
 from db import db_session, engine
 from foms.api import notifications as badge_api
@@ -36,6 +36,7 @@ from foms.services.notifications import (
 )
 from foms.services.orders import as_cycle_service
 from models import Base, Order, User
+from tests.areas.order_quest.conftest import _Watch
 from tests.areas.order_quest.conftest import plain as without_time
 from tests.support.new_names import find, name_in
 
@@ -111,7 +112,7 @@ class Desk:
         code = (new_api if self.is_new else old).update_order_field_response
         headers = {"Idempotency-Key": key} if key else {}
         with self.app.test_request_context("/api/update_order_field", method="POST", json=body, headers=headers), \
-                one_job(), _Watch(self.log):
+                one_job(), _Watch(self.log, plain):
             session["user_id"], session["username"] = actor.id, actor.username
             response = _answer(code(clean_dict_like_name=clean_dict_like_name))
         self.out.append("— 요청 끝 —")
@@ -121,7 +122,7 @@ class Desk:
 
     def call(self, name: str, *args: Any, user_id: int | None = None) -> Any:
         """안쪽 함수를 바로 부른다. 옛것은 세션에서 읽던 사용자 번호를 새것은 인자로 받는다."""
-        with self.app.test_request_context("/api/update_order_field", method="POST"), one_job(), _Watch(self.log):
+        with self.app.test_request_context("/api/update_order_field", method="POST"), one_job(), _Watch(self.log, plain):
             if user_id is not None:
                 session["user_id"] = user_id
             extra = (user_id,) if self.is_new and name == "_bridge_as_completed_date" else ()
@@ -145,25 +146,6 @@ def _answer(answer: Any) -> Any:
     if isinstance(answer, tuple) and isinstance(answer[0], dict):
         return make_response(jsonify(answer[0]), answer[1])
     return make_response(answer)
-
-
-class _Watch:
-    """안에서 나간 SQL 과 커밋 · 되돌리기를 차례대로 적는다."""
-
-    def __init__(self, log: list[str]) -> None:
-        self.hooks = [
-            ("after_cursor_execute", lambda _c, _cur, statement, values, _ctx, _many: log.append(f"{statement} {plain(values)}")),
-            ("commit", lambda _c: log.append("커밋")),
-            ("rollback", lambda _c: log.append("되돌리기")),
-        ]
-
-    def __enter__(self) -> None:
-        for name, hook in self.hooks:
-            event.listen(engine, name, hook)
-
-    def __exit__(self, *_error: object) -> None:
-        for name, hook in self.hooks:
-            event.remove(engine, name, hook)
 
 
 def _empty_tables(names: set[str]) -> None:

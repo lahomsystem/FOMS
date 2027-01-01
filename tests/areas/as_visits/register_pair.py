@@ -91,7 +91,8 @@ def _steady(value: Any) -> Any:
             return value
     if isinstance(when, datetime.datetime):
         gap = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None) - when.replace(tzinfo=None)
-        return "지금" if abs(gap) < datetime.timedelta(days=1) else value
+        # 하루 뒤에 끝난다고 방금 적은 기록은 딱 하루 차이다. 시계 눈금이 그대로면 꼭 하루라서 같은 값까지 넣는다.
+        return "지금" if abs(gap) <= datetime.timedelta(days=1) else value
     return value
 
 

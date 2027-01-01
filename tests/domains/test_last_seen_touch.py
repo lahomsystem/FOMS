@@ -1,11 +1,11 @@
 """LAST-SEEN-01: `User.last_login` must follow real activity, not just login."""
 
-import time
 from datetime import datetime, timedelta, timezone
 
 import pytest
 
 from foms.services.user_activity import touch_last_seen, touch_interval_seconds, write_last_seen
+from tests.support.graft_char import fresh_tick
 
 
 def _stale():
@@ -77,7 +77,7 @@ def test_touch_writes_again_after_window(app_ctx, monkeypatch):
 
     assert _touch_and_write(user) is True
     first = _stored_last_login(user.id)
-    time.sleep(0.01)
+    fresh_tick()
     assert _touch_and_write(user) is True
     assert _stored_last_login(user.id) > first
 
