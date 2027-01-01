@@ -35,6 +35,9 @@ from foms.services.orders.drawing_fix import Block, blocked, entry_blocked
 
 NOT_ALL_CHECKED_MESSAGE = "전 항목 체크 후 출발 보고"
 NOT_DONE_MESSAGE = "{label} 제작 완료 뒤에 상차 완료할 수 있어요."
+ROW_NOT_HERE = "PACKING_ROW_NOT_HERE"
+#: 생산 화면의 영어 표에 있는 두 문장이다.
+ROW_NOT_HERE_MESSAGE = "저장하지 못했어요. 화면을 다시 열어 주세요."
 
 
 @dataclass(frozen=True)
@@ -53,6 +56,11 @@ class PackingRefusal(Exception):
     def __init__(self, status: int, code: str, message: str, extra: Optional[dict[str, Any]] = None) -> None:
         super().__init__(message)
         self.status, self.code, self.message, self.extra = status, code, message, extra or {}
+
+
+def row_not_here() -> PackingRefusal:
+    """이 주문의 목록에 없는 줄. 다른 주문의 줄이거나, 화면을 연 뒤 도면이나 제품이 바뀌어 사라진 줄이다."""
+    return PackingRefusal(409, ROW_NOT_HERE, ROW_NOT_HERE_MESSAGE)
 
 
 def packing_glance(sd: Any) -> Optional[dict[str, Any]]:
@@ -162,15 +170,17 @@ def _packing_to_write(sd: dict[str, Any]) -> dict[str, Any]:
 def _write_lines(
     sd: dict[str, Any], packing: dict[str, Any], lines: dict[str, dict[str, Any]], updates: list[Any], writer: Writer
 ) -> bool:
-    """보낸 줄마다 체크와 누락 신고를 적는다. 하나라도 적었으면 True. 지금 목록에 없는 줄은 건너뛴다."""
+    """보낸 줄마다 체크와 누락 신고를 적는다. 하나라도 적었으면 True. 지금 목록에 없는 줄이 있으면 모두 거절한다."""
     rows = {str(row.get("key")): row for row in packing["items"] if isinstance(row, dict)}
     # 출발 보고를 한 뒤에는 도면을 고치는 중이어도 막지 않는다
     revising = {} if packing.get("departed_at") else _revising_lines(sd)
     changed = False
     for update in updates:
-        line = lines.get(update.get("key")) if isinstance(update, dict) else None
-        if line is None:
+        if not isinstance(update, dict):
             continue
+        line = lines.get(update.get("key"))
+        if line is None:
+            raise row_not_here()
         key = line["key"]
         _require(line["factory"], writer.factories)
         if "checked" in update and key in revising:

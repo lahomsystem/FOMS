@@ -20,6 +20,7 @@ tests/domains/test_packing_factory_api.py
 tests/domains/test_packing_factory_screens.py
 tests/domains/test_packing_follows_item_load.py
 tests/domains/test_packing_load_gate.py
+tests/domains/test_packing_other_order.py
 tests/domains/test_packing_server_owned.py
 tests/domains/test_photo_reupload_order_1223.py
 tests/domains/test_production_drawing_request_api.py

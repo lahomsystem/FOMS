@@ -9,7 +9,7 @@ import { armDepart } from './list/depart';
 import { sheetEl } from './list/parts';
 import { state } from './list/requests';
 import { renderRows } from './list/rows';
-import { openSheet, postPacking, submitDepart } from './list/sheet';
+import { leaveList, openSheet, postPacking, submitDepart } from './list/sheet';
 
 type SharedWindow = Window & {
   /** 참이면 이미 누군가 묶었다. 또 묶으면 단추가 두 번 눌린다. */
@@ -45,6 +45,11 @@ const CLICKS: ClickTable = [
 ];
 
 function onClick(event: Event): void {
+  // 여는 일은 공장마다 나눈 창의 스크립트가 한다.
+  if (closest(event, '[data-foms-pf-trigger]')) {
+    leaveList();
+    return;
+  }
   actOnFirst(event, CLICKS);
 }
 
@@ -53,12 +58,12 @@ function onChange(event: Event): void {
   if (!check) return;
   const row = check.closest<HTMLElement>('.foms-packing-row');
   if (!row) return;
-  const orderId = state.orderId;
+  const { turn } = state;
   row.classList.toggle('foms-packing-row--checked', check.checked);
   void postPacking({ updates: [{ key: row.dataset.key, checked: check.checked }] }).then((ok) => {
     const el = sheetEl();
     // 저장하지 못하면 서버가 마지막으로 알려 준 줄로 되돌린다. 그새 다른 주문을 열었으면 그대로 둔다.
-    if (!ok && el && orderId === state.orderId) keepFocus(el, () => renderRows(el, state.items));
+    if (!ok && el && turn === state.turn) keepFocus(el, () => renderRows(el, state.items));
   });
 }
 
@@ -75,7 +80,10 @@ async function addItem(form: HTMLElement, labelInput: HTMLInputElement, label: s
   const el = sheetEl();
   holdFocus(el, submitBtn);
   if (submitBtn) submitBtn.disabled = true;
+  const { turn } = state;
   const ok = await postPacking({ add: { label, qty } });
+  // 그사이 다른 주문을 열었으면 이 칸은 새 주문의 것이다.
+  if (turn !== state.turn) return;
   form.dataset.submitting = '';
   if (el) keepFocus(el, () => { if (submitBtn) submitBtn.disabled = false; });
   if (!ok) return;
@@ -96,6 +104,12 @@ function onSubmit(event: Event): void {
   else labelInput?.focus();
 }
 
+/** 누르고 있는 Enter 는 처음 한 번만 듣는다. 저장이 거절되면 초점이 누른 단추로 돌아와, 그대로 두면 저장을 거듭 보낸다. */
+function onKeydown(event: KeyboardEvent): void {
+  if (event.key !== 'Enter' || !event.repeat) return;
+  if ((event.target as Element | null)?.closest?.('[data-foms-packing-sheet]')) event.preventDefault();
+}
+
 const shared = window as SharedWindow;
 if (!shared.__FOMS_PACKING_BOUND) {
   // noqa: FOMS1 — 옛 스크립트와 새 스크립트가 함께 실려도 한쪽만 묶이게 하는 표시
@@ -103,4 +117,5 @@ if (!shared.__FOMS_PACKING_BOUND) {
   document.addEventListener('click', onClick); // perf-ok: 위 표시로 탭마다 한 번만 묶는다
   document.addEventListener('change', onChange); // perf-ok: 위 표시로 탭마다 한 번만 묶는다
   document.addEventListener('submit', onSubmit); // perf-ok: 위 표시로 탭마다 한 번만 묶는다
+  document.addEventListener('keydown', onKeydown); // perf-ok: 위 표시로 탭마다 한 번만 묶는다
 }

@@ -19,6 +19,7 @@
       "from": [
         "static/js/shipment/foms-packing.js:state",
         "static/js/shipment/foms-packing.js:apiUrl",
+        "static/js/shipment/foms-packing.js:isShowing",
         "static/js/shipment/foms-packing.js:request"
       ]
     },
@@ -56,18 +57,22 @@
     "frontend/packing/list/sheet.ts": {
       "from": [
         "static/js/shipment/foms-packing.js:setCanCheck",
+        "static/js/shipment/foms-packing.js:drawCounts",
         "static/js/shipment/foms-packing.js:applyData",
         "static/js/shipment/foms-packing.js:loadPacking",
         "static/js/shipment/foms-packing.js:postPacking",
         "static/js/shipment/foms-packing.js:submitDepart",
+        "static/js/shipment/foms-packing.js:resetAddForm",
+        "static/js/shipment/foms-packing.js:leaveList",
         "static/js/shipment/foms-packing.js:openSheet"
       ]
     },
     "frontend/packing/main.ts": {
       "from": [
-        "static/js/shipment/foms-packing.js:@404 as onClick",
-        "static/js/shipment/foms-packing.js:@442 as onChange",
-        "static/js/shipment/foms-packing.js:@456 as onSubmit"
+        "static/js/shipment/foms-packing.js:@448 as onClick",
+        "static/js/shipment/foms-packing.js:@487 as onChange",
+        "static/js/shipment/foms-packing.js:@501 as onSubmit",
+        "static/js/shipment/foms-packing.js:@535 as onKeydown"
       ]
     },
     "frontend/packing/factory/requests.ts": {
@@ -115,9 +120,9 @@
     },
     "frontend/packing/factory/main.ts": {
       "from": [
-        "static/js/shipment/foms-packing-factory.js:@231 as onClick",
-        "static/js/shipment/foms-packing-factory.js:@259 as onChange",
-        "static/js/shipment/foms-packing-factory.js:@268 as onSubmit"
+        "static/js/shipment/foms-packing-factory.js:@235 as onClick",
+        "static/js/shipment/foms-packing-factory.js:@263 as onChange",
+        "static/js/shipment/foms-packing-factory.js:@272 as onSubmit"
       ]
     }
   }

@@ -2,18 +2,17 @@ import { expect, it } from 'vitest';
 import type { Answer } from './packing-screen';
 import { need, textOf } from '../support/screen';
 import { ADD, DONE, ITEMS, LEAVE } from './list-data';
-import { click, fill, ok, refuse, remove, same, sentOf, submit, together, wait } from './packing-screen';
+import { click, fill, ok, refuse, remove, same, savedBodies, sentOf, submit, together, wait } from './packing-screen';
 
 const START = ok({ items: ITEMS });
 const FULL = ok({ items: DONE });
 const LEFT = { items: DONE, departed_at: '2026-05-03T18:20:00+09:00', departed_by_name: '시험직원' };
 const check = (key: string) => click(`[data-key="${key}"] input`);
 const issue = (key: string, part: string) => click(`[data-key="${key}"] [data-foms-packing-issue-${part}]`);
-const bodies = (sent: unknown[]) => (sent as unknown[][]).slice(1).map(([, , body]) => body);
 
 it('항목을 체크하고 풀면 옛것과 같은 요청을 보내고 받은 값으로 다시 그린다', async () => {
   const seen = await same({ answers: [START, ok({ items: ITEMS, total: 4, checked_count: 3 }), START], steps: [click('#list1'), check('b'), check('a')] });
-  expect(bodies(sentOf(seen))).toEqual([{ updates: [{ key: 'b', checked: true }] }, { updates: [{ key: 'a', checked: false }] }]);
+  expect(savedBodies(seen)).toEqual([{ updates: [{ key: 'b', checked: true }] }, { updates: [{ key: 'a', checked: false }] }]);
 });
 
 it.each<[string, Answer, string]>([
@@ -46,7 +45,7 @@ it('누락 까닭을 펴고 고르고 거두는 일이 옛것과 같다', async 
     steps: [click('#list1'), issue('a', 'toggle'), issue('a', 'toggle'), issue('a', 'toggle'), issue('a', 'chip="missing"'),
       issue('b', 'chip="damaged"'), issue('a', 'chip="short"')],
   });
-  expect(bodies(sentOf(seen))).toEqual([
+  expect(savedBodies(seen)).toEqual([
     { updates: [{ key: 'a', issue: 'missing' }] }, { updates: [{ key: 'b', issue: null }] }, { updates: [{ key: 'a', issue: 'short' }] },
   ]);
 });
@@ -56,7 +55,7 @@ it('항목을 추가하면 옛것처럼 한 번만 보내고 칸을 비운다', 
     answers: [START, START, START],
     steps: [click('#list1'), fill(ADD, { label: '  상판  ', qty: '3' }), together(submit(ADD), submit(ADD)), fill(ADD, { label: '유리', qty: '-2' }), submit(ADD)],
   });
-  expect(bodies(sentOf(seen))).toEqual([{ add: { label: '상판', qty: 3 } }, { add: { label: '유리', qty: 1 } }]);
+  expect(savedBodies(seen)).toEqual([{ add: { label: '상판', qty: 3 } }, { add: { label: '유리', qty: 1 } }]);
   expect(need<HTMLInputElement>(document, `${ADD} [name="label"]`).value).toBe('');
 });
 
@@ -65,7 +64,7 @@ it('추가할 이름이 비었으면 옛것처럼 보내지 않고, 저장하지
     answers: [START, refuse()],
     steps: [click('#list1'), fill(ADD, { label: '   ' }), submit(ADD), fill(ADD, { label: '상판', qty: '' }), submit(ADD)],
   });
-  expect(bodies(sentOf(seen))).toEqual([{ add: { label: '상판', qty: 1 } }]);
+  expect(savedBodies(seen)).toEqual([{ add: { label: '상판', qty: 1 } }]);
   expect(need<HTMLInputElement>(document, `${ADD} [name="label"]`).value).toBe('상판');
 });
 
@@ -82,7 +81,7 @@ it('출발 보고는 옛것처럼 두 번 눌러야 나가고 보고한 때와 �
   const seen = await same({ answers: [FULL, ok(LEFT)], steps: [click('#list1'), click(LEAVE), click(LEAVE), click(LEAVE)] });
   expect(seen.shots[1]?.[0].html).toContain('한 번 더 탭해 확정');
   expect(seen.shots[2]?.[0].html).toContain('보고 중...');
-  expect(bodies(sentOf(seen))).toEqual([{ departed: true }]);
+  expect(savedBodies(seen)).toEqual([{ departed: true }]);
   expect(textOf(document, LEAVE)).toBe('출발 보고 완료');
   expect(textOf(document, '[data-foms-packing-departed]')).toContain('시험직원');
 });

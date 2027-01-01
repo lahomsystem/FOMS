@@ -22,6 +22,7 @@ from foms.areas.packing.service.packing_factory import (
     apply_factory_write,
     new_row,
     require_first_factory,
+    row_not_here,
     write_row,
 )
 from foms.areas.packing.service.packing_request import PackingRequest
@@ -154,9 +155,12 @@ def _write_list(
     items = packing["items"]
     by_key = {row.get("key"): row for row in items if isinstance(row, dict)}
     for update in wanted.updates or []:
-        row = by_key.get(update.get("key")) if isinstance(update, dict) else None
-        if row is not None:
-            write_row(row, update, writer)
+        if not isinstance(update, dict):
+            continue
+        row = by_key.get(update.get("key"))
+        if row is None:
+            raise row_not_here()
+        write_row(row, update, writer)
     if wanted.label:
         items.append(new_row(_new_key(items), wanted.label, wanted.qty))
     packing["updated_at"] = writer.now_iso
