@@ -10,6 +10,47 @@
   if (window.__FOMS_PACKING_BOUND) return;
   window.__FOMS_PACKING_BOUND = true;
 
+  // 쓰던 자리 지키기 — 줄을 새로 그리거나 누른 단추를 끄면 초점이 창 밖으로 빠져, 부트스트랩이 Esc 를 듣지 못하고 창이 닫히지 않는다.
+  // 공장마다 나눈 창(foms-packing-factory.js)도 함께 쓴다. held = 꺼지거나 사라져 잠시 창에 맡겨 둔 자리.
+  var held = null;
+
+  // 새로 그린 창에서 같은 일을 하는 자리. 누락 까닭은 다시 그리면 접히므로 펴는 단추로 간다.
+  function sameSpot(sheet, node) {
+    if (node.isConnected) return node;
+    var row = node.closest('.foms-packing-row');
+    if (row) {
+      var keyOf = function (li) { return li.dataset.key || li.dataset.pfKey; };
+      var again = Array.from(sheet.querySelectorAll('.foms-packing-row')).find(function (li) { return keyOf(li) === keyOf(row); });
+      return q(again, node.matches('.foms-packing-row__check') ? '.foms-packing-row__check' : '.foms-packing-row__issue-btn');
+    }
+    var load = node.getAttribute('data-pf-load');
+    if (load) return q(sheet, '[data-pf-load="' + load + '"]');
+    var name = node.getAttribute('name');
+    return q(sheet, '[data-pf-add] ' + (name ? '[name="' + name + '"]' : '[type="submit"]'));
+  }
+
+  // 창 안에 초점이 있을 때만 지킨다. 창을 닫았거나 다른 곳으로 옮겼으면 초점을 빼앗지 않는다.
+  function keepFocus(sheet, draw) {
+    var active = document.activeElement;
+    var inside = sheet.contains(active);
+    var node = active === sheet ? held : active;
+    draw();
+    if (!inside) return;
+    var spot = node && sameSpot(sheet, node);
+    var usable = spot && !spot.matches(':disabled') && !spot.closest('.d-none');
+    held = usable ? null : node;  // 쓸 수 없으면 창에 두고, 다시 쓸 수 있게 되면 돌아간다
+    (usable ? spot : sheet).focus({ preventScroll: true });
+  }
+
+  // 누른 단추를 끄기 바로 전에 부른다. 꺼진 단추에서는 초점이 빠진다.
+  function holdFocus(sheet, button) {
+    if (!sheet || !button || document.activeElement !== button) return;
+    held = button;
+    sheet.focus({ preventScroll: true });
+  }
+
+  window.FomsPackingFocus = { keep: keepFocus, hold: holdFocus, forget: function () { held = null; } };
+
   // canCheck: 창을 열 때마다 false("아직 모름")로 시작 — GET/POST 의 can_check(체크할 수 있는 공장들)가 빈 목록이 아니어야 켠다
   // (2026-11-25 보기만: 출고 · CS · 영업 · 매니저 등). 칸이 없는 응답은 지금처럼 쓰기. GET 이 실패하면 쓰기 칸 없이 오류 글만.
   var state = { orderId: null, trigger: null, items: [], date: '', canCheck: false };
@@ -169,15 +210,18 @@
   }
 
   async function submitDepart(btn) {
+    var el = sheetEl();
     resetDepartArm(btn);
+    holdFocus(el, btn);
     btn.disabled = true;
     setDepartLabel(btn, '보고 중...');
     var ok = await postPacking({ departed: true });
     // 성공 시 applyData→renderDepart 가 완료 상태로 전환. 실패 시 재시도 가능하게 복구.
-    if (!ok) {
+    if (ok || !el) return;
+    keepFocus(el, function () {
       btn.disabled = false;
       setDepartLabel(btn, DEPART_LABEL);
-    }
+    });
   }
 
   function rowMeta(item) {
@@ -277,10 +321,12 @@
     var checked = typeof data.checked_count === 'number'
       ? data.checked_count
       : state.items.filter(function (it) { return it.checked; }).length;
-    renderRows(el, state.items);
-    renderSummary(el, checked, total);
-    updateBadge(state.trigger, checked, total);
-    renderDepart(el, checked, total, data.departed_at, data.departed_by_name);
+    keepFocus(el, function () {
+      renderRows(el, state.items);
+      renderSummary(el, checked, total);
+      updateBadge(state.trigger, checked, total);
+      renderDepart(el, checked, total, data.departed_at, data.departed_by_name);
+    });
   }
 
   async function request(orderId, options) {
@@ -338,6 +384,7 @@
     if (!orderId) return;
     state.orderId = orderId; state.date = trigger.dataset.date || '';
     state.trigger = trigger;
+    held = null;
     var el = sheetEl();
     if (el) {
       var sub = q(el, '[data-foms-packing-subtitle]');
@@ -401,7 +448,8 @@
     row.classList.toggle('foms-packing-row--checked', check.checked);
     postPacking({ updates: [{ key: row.dataset.key, checked: check.checked }] }).then(function (ok) {
       // 저장하지 못하면 서버가 마지막으로 알려 준 줄로 되돌린다. 그새 다른 주문을 열었으면 그대로 둔다.
-      if (!ok && orderId === state.orderId) renderRows(sheetEl(), state.items);
+      var el = sheetEl();
+      if (!ok && el && orderId === state.orderId) keepFocus(el, function () { renderRows(el, state.items); });
     });
   });
 
@@ -422,10 +470,12 @@
     if (!qty || qty < 1) qty = 1;
     var submitBtn = form.querySelector('[type="submit"]');
     form.dataset.submitting = '1';
+    var el = sheetEl();
+    holdFocus(el, submitBtn);
     if (submitBtn) submitBtn.disabled = true;
     postPacking({ add: { label: label, qty: qty } }).then(function (ok) {
       form.dataset.submitting = '';
-      if (submitBtn) submitBtn.disabled = false;
+      if (el) keepFocus(el, function () { if (submitBtn) submitBtn.disabled = false; });
       if (ok && labelInput) {
         labelInput.value = '';
         if (qtyInput) qtyInput.value = '1';
