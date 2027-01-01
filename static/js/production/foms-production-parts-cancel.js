@@ -20,12 +20,14 @@
 
   // ── 취소 창 한 줄(사장님 2026-11-27 "창에도 미리 알리기" · "여기도 미리 알리기") — 그 취소로 제작 시작도 같이 취소될 때만, 첫 도면 줄과 같은 자리 ──
   // 창에 있는 취소 누름마다 묻고 참인 누름이 있으면 줄을 넣는다. 답이 올 때까지 실행을 잠그고(ASK_MS 뒤엔 줄 없이 연다) 늦은 답은 버린다.
+  // 잠긴 동안 누르면 send() 가 st.go 에 적어 두고, 답이 온 뒤 여기서 이어 부른다.
   // 고르기 창은 어느 단추인지 말한다("[오재단 시작 취소]를 누르면 …" — 단추 글은 늘 '취소'로 끝나 토씨는 '를').
   var CANCEL_LINE = '이 주문에서 시작한 도면이 이것뿐이라 제작 시작도 같이 취소돼요.';
   var UNDO_LINE = '이 주문에서 작업한 도면이 이것뿐이라 제작 시작도 같이 취소돼요.';
   var ASKS = ['release', 'remove', 'undo'];
   var ASK_URL = '/api/production/part-marks/cancel-preview';
   var ASK_MS = 3000;
+  var CHANGED = '안내가 바뀌었어요. 읽어 보고 다시 눌러 주세요.';
   var STALE = 'CANCEL_NOTICE_STALE'; // 창에 보인 것과 실제가 달라 서버가 멈춘 거절(409)
   function ask(body) {
     var qs = Object.keys(body).map(function (k) { return k + '=' + encodeURIComponent(body[k] == null ? '' : body[k]); }).join('&');
@@ -54,8 +56,17 @@
       M.runBtn().removeAttribute('aria-disabled');
       st.seen = {};
       hits.forEach(function (c) { st.seen[keyOf(c[0], c[3])] = true; }); // 줄에 불린 단추만 '보였다'
-      if (hits.length || again) { M.setText('[data-pp-modal-body]', lineOf(st, hits)); }
+      var line = lineOf(st, hits), go = st.go, same = line === st.line;
+      if (hits.length || again) { M.setText('[data-pp-modal-body]', line); }
+      st.line = line;
+      st.waiting = false;
+      st.go = null;
+      if (!go) { return; }
+      pending.busy = false; // 기다리는 동안 누른 것 — 창 내용이 그대로면 이어서 저장하고, 바뀌었으면 읽고 다시 누르게 한다
+      M.busy(false, pending.run);
+      if (same) { go(); } else { M.error(CHANGED); }
     }
+    st.waiting = true;
     pending.locked = true;
     M.runBtn().setAttribute('aria-disabled', 'true');
     window.setTimeout(function () { settle([]); }, ASK_MS);
@@ -65,7 +76,7 @@
   function cancelLine(pending, p, bodyFor) {
     var asks = (p.choices || [[pending.action, '', '', p.target]]).filter(function (c) { return ASKS.indexOf(c[0]) >= 0; });
     if (!asks.length) { return; }
-    pending.cancel = { asks: asks, bodyFor: bodyFor, single: !p.choices, seen: {} };
+    pending.cancel = { asks: asks, bodyFor: bodyFor, single: !p.choices, seen: {}, line: '', waiting: false, go: null };
     round(pending, false);
   }
 

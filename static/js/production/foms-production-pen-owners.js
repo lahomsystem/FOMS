@@ -21,6 +21,8 @@
     old: '이전', oldAt: '바뀌기 전 도면', oldHint: '도면이 바뀌었어요 · 앞 기록은 [이전] 단추로 보세요' };
   var KEYS = ['data-note-id', 'data-note-v', 'data-note-by', 'data-note-at', 'data-note-url'];
 
+  var FILE = '/api/files/view/';
+
   function toArr(list) { return [].slice.call(list || []); }
   function attr(el, name) { return (el && el.getAttribute(name)) || ''; }
   function safeJsonParse(value, fallback) {
@@ -50,9 +52,13 @@
     var mine = owner(list, me());
     return mine ? me() : list.length ? String(list[0].owner_id) : 'orig';
   }
+  // 펜을 합친 그림은 원본 크기라 무겁다 — 같은 그림의 가벼운 주소(긴 변 1,920)로
+  function light(card, url) {
+    return url.indexOf(FILE) ? url : '/erp/production/parts/thumb/' + attr(card, 'data-order-id') + '?note=' + encodeURIComponent(url.slice(FILE.length));
+  }
   function src(card, show) {
     var pick = show === 'orig' ? null : owner(seen(card), show) || oldOf(oldSeen(card), show);
-    return pick ? pick.view_url : attr(card, 'data-view-url');
+    return pick ? light(card, pick.view_url) : attr(card, 'data-big-url') || attr(card, 'data-view-url');
   }
   function button(show, text, on) {
     var b = document.createElement('button');

@@ -390,7 +390,7 @@ class _FakeStorage:
         return self.puts.get(key) or self.files.get(key)
 
     def put_private_bytes(self, key, data, content_type):
-        assert content_type == "image/jpeg"
+        assert content_type == ("image/webp" if key.endswith(".webp") else "image/jpeg")
         self.puts[key] = data
         return True
 
@@ -479,7 +479,7 @@ def test_cards_point_images_at_thumb_route_lazily(client, cohort):
     _login(client, me)
     block = _parts_block(_first_pane(_get(client, HOME + "?tab=parts")))
     imgs = re.findall(r'<img class="pp-thumb" src="([^"]+)" loading="lazy"', block.split("data-pp-awaybox", 1)[0])  # 숨은 묶음(크게 보기에서 넘길 내 장)은 따로
-    assert len(imgs) == 4 and f"/erp/production/parts/thumb/{ids['a']}?key=oa/d1.png" in [i.replace("%2F", "/") for i in imgs]  # d0 = 내 공정
+    assert f"/erp/production/parts/thumb/{ids['a']}?key=oa/d1.png&amp;size=big" in block.replace("%2F", "/") and not re.search(r'data-big-url="[^"]*oc', block) and len(imgs) == 4 and f"/erp/production/parts/thumb/{ids['a']}?key=oa/d1.png" in [i.replace("%2F", "/") for i in imgs]  # d0 = 내 공정
     assert 'class="pp-img pp-file" href="/api/files/view/oc/d0.pdf"' in block and "<b>PDF</b>" in block
 
 

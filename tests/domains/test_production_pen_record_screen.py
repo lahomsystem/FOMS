@@ -18,6 +18,7 @@ import html as html_lib
 import json
 import re
 from pathlib import Path
+from urllib.parse import quote
 
 import pytest
 from flask import url_for
@@ -37,12 +38,12 @@ CHECK = ROOT / "tests/support/production_pen_node_checks.js"
 CSS = ROOT / "static/css/contexts/production/pen-record.css"
 PIN = "20261217b"  # pen-touch.js — 12-17 b: 두 손가락은 넓게 닿아도 받음(손끝 실측 19~61px) — 12-10 c: 획 요약 로그 12-10~12-24 주소 없이도(LOG) — 12-10 b: 펜 진단 로그(pen-touch.js drain · pen.js 2초마다 보냄) — 12-10 a: 펜 곡선 · 꼬리(pen.js sync) · 닿음 문 · 쓰는 상태 JS(pen-touch.js · pen.js) — 11-29 v: 펜 닿음 문 · 손날 문(test_production_pen_input_1129) · 12-01 a: 펜 지우개 단추
 LIVE_PIN = "20261210a"  # 12-10 a: 중점 곡선 · 꼬리 지우기(pen-live.js)
-PEN_PIN = "20261231a"  # pen.js 12-22 a: 굵기 점 갱신을 pen-erase.js 로 옮김(도면팀 펜과 같이 씀) — pen.js 12-20 w: 형광펜 색 · 굵기, 화이트 붓 · 네모 — pen.js 12-19 d: 기록 id 를 카드에 되살림 · NOTE_CHANGED 글 — pen.js 12-17 a: 기록 원본을 파일 칸으로 · 8MB(사장님 "무한대로 저장") — pen.js 12-16 a: 굵기 밀대(input) · 옆 점 = 실제 굵기 — 그 앞은 PIN 과 같은 값
+PEN_PIN = "20270101c"  # pen.js 12-22 a: 굵기 점 갱신을 pen-erase.js 로 옮김(도면팀 펜과 같이 씀) — pen.js 12-20 w: 형광펜 색 · 굵기, 화이트 붓 · 네모 — pen.js 12-19 d: 기록 id 를 카드에 되살림 · NOTE_CHANGED 글 — pen.js 12-17 a: 기록 원본을 파일 칸으로 · 8MB(사장님 "무한대로 저장") — pen.js 12-16 a: 굵기 밀대(input) · 옆 점 = 실제 굵기 — 그 앞은 PIN 과 같은 값
 ERASE_PIN = "20261222a"  # pen-erase.js 12-22 a: width()(굵기 점 갱신)를 더함 — 도면팀 펜도 부른다
 WHITE_PIN = "20261223a"  # pen-white.js 12-23 a: 고른 굵기를 사람마다 기기에 남김
-INK_PIN = "20261220w"  # 12-20 w: 형광펜 세 색 · 굵기 밀대, 화이트 붓 · 네모(pen-white.js) — 12-17 a: 기록 개수 300 → 2만 — 12-16 12-16 b: 받는 굵기 0.2 ~ 9 · 0.05 칸(돋보기 칸) — 12-16 a: 굵기 1 ~ 9 를 0.5 씩(밀대) — 12-10 n: 12-10 n: 태블릿 앱 다리용 안쪽 함수 꺼내기(native()) — 12-10 a: 중점 곡선 · 꼬리 지우기 · 바뀜 번호 · 그리기 JS 둘(pen-live.js · pen-ink.js — 2026-11-29 쓸 때 지연 줄이기 · 12-01 a: 펜 지우개 단추로 닿은 획 = 지우개)
-VIEW_PIN = "20261231a"  # 12-23 d: 앞뒤 도면 미리 받기 · 12-23 a: 그 날 도면 넘겨 보기 · 기본 옆 같이 작업 · 12-20 w: 화이트 JS(pen-white.js)를 erase 다음 · ink 앞에 받는다 · 12-19 d: 이름 단추는 pen-owners.js 에 맡김 · 12-16 n: 칸에서 쓴 화살표 · 글을 칸에서도 보이게(pen-mag-fwd.js)를 mag 다음 · pen 앞에 받는다 · 12-16 m: 돋보기 쓰기 칸 JS(pen-mag.js)를 touch 다음 · pen 앞에 받는다 · 보기 JS(켬 · 꺼짐 같은 핀 — 12-10 n: 태블릿 앱이면 다리 JS(pen-native.js)를 화면을 열 때 받는다 · w: 쓰기 JS 넷을 차례로 받는다)
-ZOOM_PIN = "20261223a"  # 12-23 a: 그 날 도면 넘겨 보기 · 기본 옆 같이 작업 · 12-18 c: 핀치 중 잘라내기 없앰 · 확대 JS(켬 · 꺼짐 같은 핀 — v: 손날 문)
+INK_PIN = "20270101c"  # 12-20 w: 형광펜 세 색 · 굵기 밀대, 화이트 붓 · 네모(pen-white.js) — 12-17 a: 기록 개수 300 → 2만 — 12-16 12-16 b: 받는 굵기 0.2 ~ 9 · 0.05 칸(돋보기 칸) — 12-16 a: 굵기 1 ~ 9 를 0.5 씩(밀대) — 12-10 n: 12-10 n: 태블릿 앱 다리용 안쪽 함수 꺼내기(native()) — 12-10 a: 중점 곡선 · 꼬리 지우기 · 바뀜 번호 · 그리기 JS 둘(pen-live.js · pen-ink.js — 2026-11-29 쓸 때 지연 줄이기 · 12-01 a: 펜 지우개 단추로 닿은 획 = 지우개)
+VIEW_PIN = "20270101c"  # 12-23 d: 앞뒤 도면 미리 받기 · 12-23 a: 그 날 도면 넘겨 보기 · 기본 옆 같이 작업 · 12-20 w: 화이트 JS(pen-white.js)를 erase 다음 · ink 앞에 받는다 · 12-19 d: 이름 단추는 pen-owners.js 에 맡김 · 12-16 n: 칸에서 쓴 화살표 · 글을 칸에서도 보이게(pen-mag-fwd.js)를 mag 다음 · pen 앞에 받는다 · 12-16 m: 돋보기 쓰기 칸 JS(pen-mag.js)를 touch 다음 · pen 앞에 받는다 · 보기 JS(켬 · 꺼짐 같은 핀 — 12-10 n: 태블릿 앱이면 다리 JS(pen-native.js)를 화면을 열 때 받는다 · w: 쓰기 JS 넷을 차례로 받는다)
+ZOOM_PIN = "20270101c"  # 12-23 a: 그 날 도면 넘겨 보기 · 기본 옆 같이 작업 · 12-18 c: 핀치 중 잘라내기 없앰 · 확대 JS(켬 · 꺼짐 같은 핀 — v: 손날 문)
 CSS_PIN = "20261231a"  # 12-21 a: 세로 태블릿(폭 1219 이하) 쓰는 줄 두 줄 꺾기 · 12-20 w: 형광 세 색 · 숨긴 색 단추 · 12-20 a: 펜 녹화 띠 · 12-19 e: 수정 요청 창 제목 줄 높이(시안 5번 32px) · 12-19 d: 수정 요청 창의 내 펜 기록 줄 · 12-16 b: 돋보기 쓰기 칸 · 12-16 a: 굵기 단추 셋 → 밀대 · 12-10 a: 12-10 a: .pp-vimg 누름 빛 없앰 · pen-record.css 만 — 11-29 x: 펜으로 찍는 동안 누른 꼴(.is-pen-down) · v: 쓰는 화면 touch-action · 진단 띠 · 11-29 a: 보는 줄 이름 칸 안 줄임 · '‹ 닫기' 19px(UI 평가 G11 · D15)
 NOTE = {"version": 3, "by": "김재단", "at": "11/27 16:40", "view_url": "/api/files/view/orders/9/production/note3.png"}
 # 바탕 커밋(881aca26c) home_parts_overlays.html 의 도면 보기 — 스위치 꺼짐이면 한 글자도 같아야 한다(머리 줄 · 아래 줄).
@@ -182,7 +183,7 @@ def test_켬_기록_있는_카드는_속성_넷과_딱지_바뀌기_전은_data_
     notes = json.loads(html_lib.unescape(re.search(r'data-notes="([^"]*)"', head).group(1)))
     assert [(n["id"], n["by"], n["view_url"]) for n in notes] == [(7, "김재단", NOTE["view_url"])] and 'data-note-id="7"' in head
     assert html.count("data-pp-note-req") == 1 and ">도면팀에 수정 요청</button>" in html and "data-pp-rq-pen hidden" in html
-    assert "foms-production-pen-owners.js?v=20261231a" in html and "data-notes" not in two
+    assert "foms-production-pen-owners.js?v=20270101c" in html and "data-notes" not in two
     for text in ("‹ 닫기", ">원본</button>", ">내 기록 쓰기</button>", ">취소</button>", ">펜</button>", ">형광펜</button>",
                  ">텍스트</button>", ">화살표</button>", ">지우개</button>", ">저장</button>", "쓴 것을 버릴까요?", "저장하지 않은 기록이 사라져요.",
                  ">계속 쓰기</button>", ">버리기</button>"):
@@ -241,8 +242,8 @@ def test_원문_계약() -> None:
         assert "style=\"" not in src and "onerror" not in src, name
     assert "e.pointerType === 'touch'" in ink and "e.preventDefault(); // 호환 mouse" in ink  # 손가락은 확대 · 이동(14번 답 "펜으로만")
     assert "MAX_OBJS = 20000" in ink and "MAX_NUMS = 2000" in ink and "MAX_TEXT = 40" in ink and "BASE_W = 1478" in ink
-    assert "window.fomsMutationFetch" in pen and "var data = body.data || {}; // 앞 층 거절은 data: null" in pen  # parts.js post() · handle() 과 같은 길
-    assert "REFUSE[data.code || body.code] || REFUSE.SAVE_FAILED" in pen and "opts.headers['X-CSRFToken'] = window.fomsCsrfToken()" in pen
+    assert "window.fomsMutationFetch" in pen  # parts.js post() · handle() 과 같은 길
+    assert "why(body, REFUSE.SAVE_FAILED)" in pen and "opts.headers['X-CSRFToken'] = window.fomsCsrfToken()" in pen
     assert "'/api/production/drawing-notes'" in pen and "form.append('ink', blob, 'ink.png')" in pen
     assert "!held" in zoom and "t.refuse(e)" in zoom and "ink.style.transform = img.style.transform" in zoom
     assert "if (!card || !viewer || penEditing()) { return; }" in viewer  # 쓰는 동안 다시 안 그림(§6-3 끝)
@@ -265,6 +266,11 @@ def _page(client, monkeypatch, tmp_path: Path, **pen) -> Path:
     return page
 
 
+def _light(url: str) -> str:
+    """크게 보기가 부르는 가벼운 기록 그림 주소 — 저장된 주소를 그 주문의 작은 그림 길로 바꾼 것."""
+    return "/erp/production/parts/thumb/1?note=" + quote(url.removeprefix("/api/files/view/"), safe="")
+
+
 def _payload(write: dict) -> dict:
     v = next(e["v"] for e in write["form"] if e["k"] == "payload")
     return json.loads(v["blob"] if isinstance(v, dict) else v)  # 12-17 파일 칸(Blob) — 옛 길은 글
@@ -285,7 +291,7 @@ def test_펜_마우스는_쓰고_손가락은_안_쓴다_되돌리기_저장_잠
     assert (opened["has_pen"], opened["write"]) == (True, {"hidden": False, "text": "내 기록 쓰기"})
     assert opened["loaded"] == editing["loaded"] == [f"/static/js/production/foms-production-pen-live.js?v={LIVE_PIN}", f"/static/js/production/foms-production-pen-erase.js?v={ERASE_PIN}",
                                  f"/static/js/production/foms-production-pen-white.js?v={WHITE_PIN}", f"/static/js/production/foms-production-pen-ink.js?v={INK_PIN}",
-                                 f"/static/js/production/foms-production-pen-touch.js?v={PIN}", f"/static/js/production/foms-production-pen-mag.js?v={INK_PIN}",
+                                 f"/static/js/production/foms-production-pen-touch.js?v={PIN}", "/static/js/production/foms-production-pen-mag.js?v=20261220w",
                                  "/static/js/production/foms-production-pen-mag-fwd.js?v=20261220w",
                                  f"/static/js/production/foms-production-pen.js?v={PEN_PIN}"]
     assert (editing["editing"], editing["edit_cls"], editing["view_hidden"], editing["edit_hidden"], editing["vbot_hidden"]) == (True, True, True, False, True)
@@ -308,7 +314,7 @@ def test_펜_마우스는_쓰고_손가락은_안_쓴다_되돌리기_저장_잠
     assert (saved["editing"], saved["vbot_hidden"], saved["view_hidden"], saved["ink"]) == (False, False, False, False)
     assert saved["toast"] == "저장했어요. 주문 첨부 '생산'에도 들어갔어요."
     assert saved["card"]["v"] == "1" and saved["card"]["tag"] and saved["card"]["aria"].endswith("· 생산 기록")
-    assert saved["src"] == "/api/files/view/orders/1/production/n1.png" and saved["show"] == "me" and saved["meta"] == "김재단 11/28 10:00"
+    assert saved["src"] == _light("/api/files/view/orders/1/production/n1.png") and saved["show"] == "me" and saved["meta"] == "김재단 11/28 10:00"
     assert saved["names"] == ["원본", "김재단"] and saved["req"] is False  # 저장하면 내 이름 단추가 생기고 [도면팀에 수정 요청]이 보인다
     assert saved["write"]["text"] == "내 기록 고치기" and [s["dot"] for s in saved["sheets"]] == [True, True, False]
 
@@ -344,11 +350,11 @@ def test_다_지우고_저장은_DELETE_먼저_보기와_바꾸기(client, cohor
                writes=[{"ok": True, "kind": "ok", "status": 200, "data": {"success": True, "data": {"note": None}, "error": None}, "message": ""}])
     opened, orig, note, editing = out[0], out[1], out[2], out[3]
     # 먼저 보기 켠 사람 = 생산 기록이 먼저(2번 답) · 누구나 눌러 바꿈(6번 답) — 그림 주소만 바뀐다
-    assert (opened["src"], opened["show"], opened["meta"]) == (NOTE["view_url"], "me", "김재단 11/27 16:40")
+    assert (opened["src"], opened["show"], opened["meta"]) == (_light(NOTE["view_url"]), "me", "김재단 11/27 16:40")
     assert opened["sheets"] == [{"text": "도면 1", "pressed": "true", "label": "도면 1 · 생산 기록", "dot": True},
                                 {"text": "도면 2", "pressed": "false", "label": "도면 2", "dot": False},
                                 {"text": "도면 3", "pressed": "false", "label": "도면 3", "dot": False}]
-    assert (orig["src"], orig["show"]) == (opened["view_url"], "orig") and note["src"] == NOTE["view_url"]
+    assert (orig["src"], orig["show"]) == (opened["view_url"], "orig") and note["src"] == _light(NOTE["view_url"])
     assert editing["src"] == opened["view_url"] and len(editing["objs"]) == 2  # 쓰기는 원본 위 · 받은 기록을 얹는다
     cleared = out[6]
     assert cleared["objs"] == [] and cleared["save"]["disabled"] is False  # 다 지움도 바뀐 것
@@ -368,7 +374,7 @@ def test_받아_오기가_다시_그려도_쓰기_화면_유지_Esc_는_묻는_�
                       {"do": "escape"}, {"do": "btn", "v": "keep"}, {"do": "synced"}, {"do": "btn", "v": "cancel"}, {"do": "btn", "v": "drop"}],
                get_note={"objects": [], "base_w": 1478, "base_h": 1056, "version": 3, "by": "김재단", "at": "11/27 16:40"})
     opened, drawn = out[0], out[2]
-    assert opened["src"] == NOTE["view_url"] and drawn["src"] == opened["view_url"]  # 보기 = 합친 그림, 쓰기 = 원본 위
+    assert opened["src"] == _light(NOTE["view_url"]) and drawn["src"] == opened["view_url"]  # 보기 = 합친 그림, 쓰기 = 원본 위
     for synced in (out[3], out[4], out[7]):  # 30초 받아 오기 뒤 카드 고침 사건 — 다시 그리지 않는다
         assert (synced["editing"], synced["edit_hidden"], synced["vbot_hidden"], synced["view_hidden"]) == (True, False, True, True)
         assert synced["objs"] == drawn["objs"] and synced["src"] == opened["view_url"] and synced["ink"] and synced["hidden"] is False
@@ -378,7 +384,7 @@ def test_받아_오기가_다시_그려도_쓰기_화면_유지_Esc_는_묻는_�
     assert out[8]["ask_hidden"] is False
     dropped = out[9]
     assert (dropped["editing"], dropped["view_hidden"], dropped["vbot_hidden"], dropped["ink"], dropped["writes"]) == (False, False, False, False, [])
-    assert dropped["src"] == NOTE["view_url"] and dropped["card"]["v"] == "3"  # 버리면 보던 쪽(생산 기록) 그대로 · 카드 그대로
+    assert dropped["src"] == _light(NOTE["view_url"]) and dropped["card"]["v"] == "3"  # 버리면 보던 쪽(생산 기록) 그대로 · 카드 그대로
 
 
 def test_409_NOTE_CHANGED_때_쓴_것_유지_저장_중_잠김(client, cohort, monkeypatch, tmp_path) -> None:
@@ -435,7 +441,7 @@ def test_내_기록을_고르면_도면팀에_수정_요청_창에_내_펜_기�
     opened, orig, mine, asked = out
     assert (opened["names"], opened["show"], opened["req"], opened["meta"]) == (["원본", "김재단"], "me", False, "김재단 11/27 16:40")
     assert (orig["show"], orig["req"], orig["src"], orig["meta"]) == ("orig", True, opened["view_url"], None)  # 원본을 고르면 숨김
-    assert (mine["show"], mine["req"], mine["src"]) == ("me", False, NOTE["view_url"])
+    assert (mine["show"], mine["req"], mine["src"]) == ("me", False, _light(NOTE["view_url"]))
     assert asked["rq"] == {"open": True, "hidden": False, "cap": "펜 기록 붙음 · 도면 1 · 김재단 11/27 16:40"}  # 그림은 글 한 줄로 바뀌고 큰 칸이 보인다
     assert asked["big"] == {"hidden": False, "src": NOTE["view_url"]}  # 위쪽 단추로 열면 펜 기록이 합쳐진 그림을 크게
     assert asked["pen_note"] == {"pen_note": {"note_id": 7}}  # 보낼 때 몸에 붙는 것(drawing-request.js body())
@@ -452,9 +458,9 @@ def test_남의_펜_기록도_이름_단추로_골라_보고_수정_요청_단�
     out = _run(page, [{"do": "open", "no": 1}, {"do": "show", "v": str(OTHER["owner_id"])}, {"do": "show", "v": "me"}], rq=True)
     opened, other, mine = out
     assert opened["names"] == ["원본", "박반장", "김재단"]
-    assert (other["show"], other["src"], other["meta"], other["req"]) == (str(OTHER["owner_id"]), OTHER["view_url"], "박반장 11/27 17:05", True)
+    assert (other["show"], other["src"], other["meta"], other["req"]) == (str(OTHER["owner_id"]), _light(OTHER["view_url"]), "박반장 11/27 17:05", True)
     assert other["write"]["text"] == "내 기록 고치기"  # 남의 기록을 보면서도 내 기록 쓰기는 내 것
-    assert (mine["show"], mine["src"], mine["req"]) == ("me", NOTE["view_url"], False)
+    assert (mine["show"], mine["src"], mine["req"]) == ("me", _light(NOTE["view_url"]), False)
 
 
 def test_펜_권한이_없는_생산팀도_남의_펜_기록을_이름으로_골라_본다(client, cohort, monkeypatch, tmp_path) -> None:
@@ -463,7 +469,7 @@ def test_펜_권한이_없는_생산팀도_남의_펜_기록을_이름으로_골
     out = _run(page, [{"do": "open", "no": 1}, {"do": "show", "v": str(OTHER["owner_id"])}], rq=True)
     opened, other = out
     assert opened["names"] == ["원본", "박반장", "김재단"]
-    assert (other["src"], other["meta"], other["req"]) == (OTHER["view_url"], "박반장 11/27 17:05", True)
+    assert (other["src"], other["meta"], other["req"]) == (_light(OTHER["view_url"]), "박반장 11/27 17:05", True)
 
 
 def test_아래_줄_도면_수정_요청은_펜_기록_없이_그대로(client, cohort, monkeypatch, tmp_path) -> None:
@@ -484,7 +490,7 @@ def test_수정_요청_창에_고른_도면_큰_그림_칸이_있고_고른_도�
     modal = tpl[tpl.index('id="foms-part-request-modal"'):]
     assert modal.index("data-pp-rq-picks") < modal.index("data-pp-rq-big") < modal.index("data-pp-rq-note")  # 고르기 단추 아래 · 사유 위
     assert '<div class="pp-rq__big" data-pp-rq-big hidden><img alt="" data-pp-rq-big-img></div>' in modal and "data-pp-rq-pen-img" not in tpl
-    assert scripts.index("foms-production-pen-owners.js") < scripts.index("foms-production-rq-image.js") and "foms-production-rq-image.js') }}?v=20261223a" in scripts
+    assert scripts.index("foms-production-pen-owners.js") < scripts.index("foms-production-rq-image.js") and "foms-production-rq-image.js') }}?v=20270101c" in scripts
     assert ".pp-rq__big img { display: block; width: 100%; max-height: 40vh; object-fit: contain;" in css and "style=" not in modal.split("data-pp-rq-big")[1][:120]
     # 도면을 바꿔 누르면 그림도 바뀐다: 펜 기록 그림(FomsPenOwners.penUrl) → 없으면 카드 원본 주소(data-view-url), 못 읽으면 숨김
     assert "owners.penUrl(st, opt)" in js and "attr(cardOf(st, opt), 'data-view-url')" in js and "img.addEventListener('error', hide)" in js

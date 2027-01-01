@@ -41,7 +41,7 @@
                {% if at is none %}data-pp-card{% else %}data-pp-away data-pp-at="{{ at }}"{% endif %} data-order-id="{{ c.order_id }}" data-key="{{ c.key }}" data-no="{{ c.no }}" data-of="{{ c.of }}"
                data-state="{{ c.state }}" data-picked-me="{{ '1' if c.picked_by_me else '0' }}" data-done-me="{{ '1' if c.done_by_me else '0' }}"
                data-picked-name="{{ c.picked_by_name or '' }}" data-done-name="{{ c.done_by_name or '' }}"
-               data-in-need="{{ '1' if c.in_need else '0' }}" data-in-done="{{ '1' if c.in_done else '0' }}" data-view-url="{{ c.view_url }}"
+               data-in-need="{{ '1' if c.in_need else '0' }}" data-in-done="{{ '1' if c.in_done else '0' }}" data-view-url="{{ c.view_url }}"{% if c.is_image %} data-big-url="{{ url_for('erp_production_page.erp_production_part_thumb', order_id=c.order_id, key=c.key, size='big') }}"{% endif %}
                data-picked-id="{{ c.picked_by_user_id if c.picked_by_user_id is not none else '' }}" data-picked-day="{{ c.picked_day or '' }}" data-picked-at="{{ c.picked_at or '' }}"
                data-handed-from="{{ c.handed_from_name or '' }}" data-handed-at="{{ c.handed_at or '' }}" data-pp-hands="{{ c.hand_parts | join(' ') }}"{% if c.first_card %} data-pp-first="1"{% endif %}
                {%- if c.crew %} data-pp-crew="{{ c.crew | tojson | forceescape }}"{% endif %}

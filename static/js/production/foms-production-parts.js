@@ -1,13 +1,9 @@
 /* 생산 파트 도면 카드 — 카드 고치기 + 쓰는 쪽. 설계서 §15.6 '확인 창'(D53 · D54) · §15.4 API, P15-5 · P15-7, 2026-11-23 §4-4 · §4-5 · §8-1.
  * 카드 · 칸 숫자 고치기(applyMark)는 window.FomsPartsCards 하나로 내보내 30초 받아 오기(foms-production-parts-sync.js)와 같이 쓴다.
- * 쓰기(작업 시작 · 같이 작업 · 기본 · 모두 기본 · 완료 · 되돌리기 · 시작 취소 · 남의 시작 취소 · 담당 바꾸기 · 제작 완료 — 2026-11-25
- * multi-holder §7-1: 몸에 본 내 몫 seen_me · 고른 사람 target_user_id)는 확인 창(#foms-part-confirm-modal)이 있는 사람(D55)
- * 에게만 묶이고, 요청은 창의 실행 단추(관리자 고르기 셋 포함)에서만 나간다. 성공이면 그 카드와 칸 숫자만 그 자리에서 고친다(다시 읽기
- * 없음). 경합 · 거절(409 · 403)은 창 안에 서버 글 + 서버 모습(.is-lost, [닫기] 하나). 검수 마지막 장이면 같은 창이 "제작 완료할까요?"(그 장 창에 [제작 완료도 같이]가 보였으면 안 묻는다 — -finish.js).
- * 창 글 · 창 그리기 · 창 목록 줄(listItem)은 foms-production-parts-modal.js(FomsPartsModal), 새 카드 칸(손 체크 · 막힘 · 내 작업 한 층 · 꼬리)은
- * foms-production-parts-claim.js(FomsPartsClaim), 여러 명 칸(작업 필요 · 완료 · [같이 작업] · 이름 줄 · 넘김 말풍선)은
- * foms-production-parts-crew.js(FomsPartsCrew), 반장 · 관리자의 "누구에게 줄까요?" 창 · 미정 카드 시작 창 사람 고르기(받는 사람 to_user_id — 11-28)는
- * foms-production-parts-give.js(FomsPartsGive), 보기 쪽은 foms-production-parts-viewer.js(FomsPartsBoard). */
+ * 쓰기는 확인 창(#foms-part-confirm-modal)이 있는 사람(D55)에게만 묶이고, 요청은 창의 실행 단추(관리자 고르기 셋 포함)에서만 나간다. 성공이면 그 카드와
+ * 칸 숫자만 그 자리에서 고친다. 거절(409 · 403)은 창 안에 서버 글 + 서버 모습. 검수 마지막 장이면 같은 창이 "제작 완료할까요?"(이미 고른 장은 안 묻는다 — finish).
+ * 나눠 맡은 파일(foms-production-parts-*.js): 창 글 · 창 목록 줄 = modal, 카드 칸(손 체크 · 막힘 · 내 작업) = claim, 여러 명 칸 · 말풍선 = crew,
+ * "누구에게 줄까요?" · 시작 창 사람 고르기 = give, 보기 = viewer(FomsPartsBoard). */
 (function () {
   'use strict';
 
@@ -20,7 +16,7 @@
   bound.write = root;
 
   var cfg = board.cfg || {};
-  var OFFLINE = '연결이 끊겼어요. 다시 연결되면 한 번 더 눌러 주세요.';
+  var OFFLINE = '연결이 끊겼어요. 다시 연결되면 한 번 더 눌러 주세요.', SLOW = '응답이 없어요. 와이파이를 확인하고 다시 눌러 주세요.';
   var BASIC = cfg.basic || {}; // 재단 '기본' · 조립 '조립 없음' 글 한 벌(서버 part_constants.basic_view — 그 처리가 없는 파트는 없음)
   var IS_CUT = !!cfg.basic; // 이름은 옛 것 — 뜻은 "기본이 되는 파트"(재단 · 조립, 2026-11-28)
   var MINE = cfg.mode === 'part';
@@ -66,13 +62,9 @@
   }
   function closeModal() {
     if (!pending || pending.busy) { return; }
-    pending = null;
-    M.close();
+    pending = null; M.close();
   }
-  function setBusy(busy) {
-    pending.busy = busy;
-    M.busy(busy, pending.run);
-  }
+  function setBusy(busy) { pending.busy = busy; M.busy(busy, pending.run); }
 
   // ── 카드 · 칸 숫자 고치기(그 자리에서) ──
   // unseen = [남은 N장 모두 기본] 숫자(막힌 안 본 장은 뺀다 — 창 목록 bulkCards 와 같은 기준), look = '안 본 도면 N장' 글(같은 기준, 11-26)
@@ -89,9 +81,7 @@
     ['need', 'done', 'unseen', 'left'].forEach(function (k) {
       var delta = after[k] - before[k];
       if (!delta) { return; }
-      toArr(pane.querySelectorAll('[data-pp-count="' + k + '"]')).forEach(function (n) {
-        n.textContent = String(Math.max(0, Number(n.textContent || 0) + delta));
-      });
+      toArr(pane.querySelectorAll('[data-pp-count="' + k + '"]')).forEach(function (n) { n.textContent = String(Math.max(0, Number(n.textContent || 0) + delta)); });
     });
     var unseen = pane.querySelector('[data-pp-act="bulk"] [data-pp-count="unseen"]');
     var left = unseen ? Number(unseen.textContent || 0) : 0;
@@ -122,8 +112,7 @@
   function applyMark(card, mark) {
     if (!card || !mark) { return; }
     var pane = board.paneOf(card);
-    var before = membership(card);
-    var me = String(cfg.me_id);
+    var before = membership(card), me = String(cfg.me_id);
     var st = mark.state || 'none';
     var cr = crew.setAttrs ? crew.setAttrs(card, mark) : {};
     var share = cr.me || 'none';
@@ -166,26 +155,37 @@
   }
 
   // ── 쓰기 — 확인 창의 실행 단추에서만 부른다 ──
-  function post(url, body) {
-    var opts = { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
+  // 제작 완료(once)는 답을 받을 때까지 같은 열쇠로 다시 보낸다 — 답만 끊긴 저장이 두 번 처리되지 않게. 20초 안에 답(본문까지)이 없으면 단추를 푼다
+  var keys = {};
+  function newKey() { var c = window.crypto; return c && typeof c.randomUUID === 'function' ? c.randomUUID() : 'done-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10); }
+  function post(url, body, once) {
+    var text = JSON.stringify(body), job = url + ' ' + text, stop = window.AbortController ? new window.AbortController() : null, clock = 0, answer;
+    var opts = { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: text };
+    if (once) { opts.headers['Idempotency-Key'] = keys[job] = keys[job] || newKey(); }
+    if (stop) { opts.signal = stop.signal; }
     var offline = { ok: false, kind: 'network', status: 0, data: {}, message: OFFLINE };
     var call = window.fomsMutationFetch || function (u, o) {
-      return fetch(u, o).then(function (res) {
-        return res.json().then(function (d) { return { ok: res.ok, status: res.status, data: d || {}, message: (d && (d.error || d.message)) || '' }; });
-      });
+      return fetch(u, o).then(function (res) { return res.json().then(function (d) {
+        return { ok: res.ok, status: res.status, data: d || {}, message: (d && (d.error || d.message)) || '' };
+      }); });
     };
-    try { return call(url, opts).catch(function () { return offline; }); } catch (e) { return Promise.resolve(offline); }
+    var slow = new Promise(function (resolve) { clock = setTimeout(function () { resolve({ ok: false, kind: 'timeout', status: 0, data: {} }); if (stop) { stop.abort(); } }, 20000); });
+    try { answer = call(url, opts).catch(function () { return offline; }); } catch (e) { answer = offline; }
+    return Promise.race([answer, slow]).then(function (result) {
+      clearTimeout(clock);
+      if (result && result.data && 'success' in result.data) { delete keys[job]; }
+      return result || {};
+    });
   }
   function requestFor(p) {
     if (p.action === 'bulk') {
-      return { url: '/api/production/part-marks/basic', body: { part: cfg.part, seen: 'none', items: p.cards.map(function (c) {
-        return { order_id: Number(attr(c, 'data-order-id')), drawing_key: attr(c, 'data-key') };
-      }) } };
+      return { url: '/api/production/part-marks/basic', body: { part: cfg.part, seen: 'none',
+        items: p.cards.map(function (c) { return { order_id: Number(attr(c, 'data-order-id')), drawing_key: attr(c, 'data-key') }; }) } };
     }
     var card = p.cards[0];
     var base = '/api/orders/' + encodeURIComponent(attr(card, 'data-order-id'));
-    if (p.action === 'complete') { return { url: base + '/production/complete', body: {} }; }
-    if (p.action === 'factory') { return { url: base + '/production/factory-done', body: { factory: p.factory, done: true } }; } // 2공장(§4-14)
+    if (p.action === 'complete') { return { url: base + '/production/complete', body: {}, once: true }; }
+    if (p.action === 'factory') { return { url: base + '/production/factory-done', body: { factory: p.factory, done: true }, once: true }; } // 2공장(§4-14)
     var hand = p.action === 'take' && p.to != null && String(p.to) !== String(cfg.me_id); // 반장 시작 창에서 남을 고름 = 미정 → 그 사람(takeover, 11-28)
     var body = { order_id: Number(attr(card, 'data-order-id')), drawing_key: attr(card, 'data-key'), part: attr(card, 'data-part') || cfg.part, action: hand ? 'takeover' : p.action,
       seen: attr(card, 'data-state'), seen_me: (crew.of ? crew.of(card).me : '') || 'none' }; // 본 내 몫까지 견준다(multi-holder §7-1)
@@ -195,10 +195,10 @@
     if (M.seenCancel) { M.seenCancel(p, body); } // 취소 창이 그 단추에 대해 보여 준 것(seen_cancel — 11-27 "창에 보인 대로만 된다", parts-cancel.js)
     return { url: '/api/production/part-marks', body: body };
   }
-  function bulkDone(data) {
+  function bulkDone(data, again) { // again = 답이 끊겨 다시 누름 — 앞서 처리된 장도 센다
     var changed = 0;
     (data.applied || []).forEach(function (m) {
-      if (m.changed) { changed += 1; }
+      if (m.changed || again) { changed += 1; }
       findCard(m.order_id, m.drawing_key).forEach(function (c) { applyMark(c, m); });
     });
     var skipped = data.skipped || [];
@@ -214,13 +214,13 @@
     if (data.run_cancelled && data.mark) { findCard(data.mark.order_id).forEach(function (c) { c.setAttribute('data-pp-first', '1'); }); }
     return ids.length ? ' · 제작 시작도 같이 됐어요' : data.run_cancelled ? ' · 제작 시작도 같이 취소됐어요' : '';
   }
+  function reload(p) { if (p.unsure && bound.syncTick) { bound.syncTick(true); } p.unsure = false; } // 답이 끊겼다가 다시 눌러 저장됨 — 그사이 바뀐 다른 카드까지 새로 받는다
   function handle(p, result) {
-    var body = result.data || {};
-    var data = body.data || {};
+    var body = result.data || {}, data = body.data || {};
     var asks = p.action === 'complete' || p.action === 'factory'; // 제작 완료 물음의 실행(카드 쓰기가 아님)
     if (result.ok && body.success === true) {
       var finished = p.action === 'complete' || (p.action === 'factory' && data.final);
-      var done = p.action === 'bulk' ? bulkDone(data) : { text: finished ? '제작 완료했어요 — 시공 대기로 넘어갔어요'
+      var done = p.action === 'bulk' ? bulkDone(data, p.unsure) : { text: finished ? '제작 완료했어요 — 시공 대기로 넘어갔어요'
         : (p.action === 'factory' || /(완료|시작|취소)$/.test(p.run || '')) ? p.run + '했어요' : / 같이 작업$/.test(p.run || '') ? p.run + ' 시작했어요' : p.action === 'basic' ? BASIC.toward + ' 처리했어요' : (SAID[p.run] || '저장했어요'), bad: false }; // 누른 단추 말 그대로
       if (data.gave && !data.gave.self) { done.text = data.gave.to.name + '에게 줬어요'; } // 남에게 준 담당 바꾸기(나에게는 "담당 바꿨어요" 그대로)
       if (finished) { findCard(attr(p.cards[0], 'data-order-id')).forEach(function (c) { setBlock(c, cfg.done_block); }); } // [되돌리기] 대신 '제작 완료'(C09)
@@ -237,15 +237,18 @@
         p.run = fac ? fac.label + ' 제작 완료' : '제작 완료';
         if (fac) { M.complete(p.cards[0], fac, p); } else { M.complete(p.cards[0], (attr(p.cards[0], 'data-part') ? 0 : findCard(attr(p.cards[0], 'data-order-id')).length) || attr(p.cards[0], 'data-of'), p); }
         setStatus(done.text, false);
+        reload(p);
         return;
       }
       closeModal();
+      reload(p);
       setStatus(done.text + (p.finish && !asks ? ' · 제작 완료는 못 했어요' : ''), done.bad); // [제작 완료도 같이]인데 서버가 제작 완료할 수 없다고 함(D14)
       if (data.notice && crew.notice) { crew.notice(p.cards[0], data.notice); } // 거의 같이 [작업 시작] — 서버 글 그대로(Q16)
       return;
     }
     setBusy(false);
-    if (result.status === 0 || result.kind === 'network' || result.kind === 'timeout') { M.error(OFFLINE); return; }
+    if (!('success' in body)) { p.unsure = true; }
+    if (result.status === 0 || result.kind === 'network' || result.kind === 'timeout') { M.error(result.kind === 'timeout' ? SLOW : OFFLINE); return; }
     var text = body.error || body.message || result.message || OFFLINE;
     if (result.status === 409 || result.status === 403) {
       if (data.mark && p.action !== 'bulk' && !asks) { applyMark(p.cards[0], data.mark); }
@@ -257,12 +260,14 @@
     M.error(text);
   }
   function send() {
-    if (!pending || pending.busy || pending.locked || !pending.action) { return; }
+    if (!pending || pending.busy || !pending.action) { return; }
+    var asking = pending.locked && pending.cancel; // 취소 안내를 묻는 중에 누름 — 기억했다가 답이 오면 잇는다(parts-cancel.js)
+    if (asking && asking.waiting) { asking.go = send; setBusy(true); return; }
+    if (pending.locked) { return; }
     if (pending.next) { openModal(pending.next, pending.cards, null, pending.target); return; } // [다음] — 자리를 고른 뒤 "누구에게 줄까요?"
-    var p = pending;
-    var req = requestFor(p);
+    var p = pending, req = requestFor(p);
     setBusy(true);
-    post(req.url, req.body).then(function (result) { handle(p, result || {}); });
+    post(req.url, req.body, req.once).then(function (result) { handle(p, result); });
   }
 
   // 받아 오기가 쓴다: 고치기 · 카드 찾기 · 이 카드가 내 확인 창에 있거나 저장 중 · 말풍선이 열린 카드인지(그러면 건너뛴다) · 다시 그리기 · 막힘 칸
@@ -273,8 +278,7 @@
   root.addEventListener('click', function (e) {
     var t = e.target;
     if (!t || typeof t.closest !== 'function') { return; }
-    if (t === modal) { closeModal(); return; }
-    if (t.closest('[data-pp-modal-close]')) { closeModal(); return; }
+    if (t === modal || t.closest('[data-pp-modal-close]')) { closeModal(); return; }
     var choice = t.closest('[data-pp-choice]'); // 관리자 고르기 — 누른 것이 곧 실행(같은 실행 길), [담당 바꾸기 ›]는 다음 창
     if (choice && pending && !pending.busy && choice.hasAttribute('data-pp-next')) { openModal(choice.getAttribute('data-pp-choice'), pending.cards, choice, choice.getAttribute('data-pp-target')); return; }
     if (choice && pending && !pending.busy) {
@@ -287,12 +291,8 @@
     if (t.closest('[data-pp-modal-run]')) { send(); return; }
     var btn = t.closest('[data-pp-act]');
     if (!btn || modal.contains(btn)) { return; }
-    var action = btn.getAttribute('data-pp-act');
-    var pane = board.paneOf(btn);
-    if (action === 'bulk') {
-      openModal('bulk', board.cardsOf(pane).filter(bulkable), btn);
-      return;
-    }
+    var action = btn.getAttribute('data-pp-act'), pane = board.paneOf(btn);
+    if (action === 'bulk') { openModal('bulk', board.cardsOf(pane).filter(bulkable), btn); return; }
     openModal(action === 'held' && MINE ? 'takeover' : action, [btn.closest('[data-pp-card], [data-pp-away]')], btn);
   });
   window.FomsPartsCards.onEscape = function () { if (pending && !modal.hidden) { closeModal(); } }; // Esc 는 viewer 의 문서 리스너 한 번이 부른다

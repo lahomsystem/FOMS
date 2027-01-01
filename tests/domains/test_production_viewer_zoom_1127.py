@@ -29,7 +29,7 @@ CHECK = ROOT / "tests/support/production_viewer_zoom_node_checks.js"
 JS = ROOT / "static/js/production"
 VIEWER_JS = JS / "foms-production-parts-viewer.js"
 ZOOM_JS = JS / "foms-production-parts-zoom.js"
-PIN = "20261223a"  # 12-23 a: 그 날 도면 넘겨 보기 · 기본 옆 같이 작업 · 12-18 c: 핀치 중 잘라내기 없앰 · 11-29 v: 펜 입력 손날 문 · 11-29 e: 아래 줄 [크게](G9) — 보기 JS 도 같은 핀(펜 켬 · 꺼짐 한 핀)
+PIN = "20270101c"  # 12-23 a: 그 날 도면 넘겨 보기 · 기본 옆 같이 작업 · 12-18 c: 핀치 중 잘라내기 없앰 · 11-29 v: 펜 입력 손날 문 · 11-29 e: 아래 줄 [크게](G9) — 보기 JS 도 같은 핀(펜 켬 · 꺼짐 한 핀)
 
 
 def _run(page: Path, steps: list[dict], **want) -> list[dict]:
@@ -90,7 +90,7 @@ def test_두_손가락_확대_상한_하한과_손가락_가운데(client, cohor
                + _pinch([[100, 100], [200, 100]], [[50, 100], [250, 100]]) + [END2])  # 왼쪽 위(150, 100) 기준 2배
     opened = out[0]
     assert (opened["hidden"], opened["scale"], opened["transform"], opened["img_hidden"]) == (False, 1, "", False)
-    assert opened["src"] == opened["view_url"] and opened["src"].startswith("/api/files/view/")  # 원본 그림 그대로(두 번째 화면이 받던 것)
+    assert opened["src"].startswith("/erp/production/parts/thumb/") and opened["src"].endswith("size=big")  # 긴 변 1,920 그림(2027-01-01)
     three = out[2]
     assert (three["scale"], three["tx"], three["ty"], three["prevented"], three["zoomed"]) == (3, 0, 0, True, True)
     assert three["transform"] == "translate(0px, 0px) scale(3)"
@@ -214,7 +214,7 @@ def test_그림_칸_touch_action_과_칸_안_확대() -> None:
 
 def test_핀() -> None:
     scripts = (ROOT / "templates/production/partials/home_scripts.html").read_text(encoding="utf-8")
-    viewer_tag = f"js/production/foms-production-parts-viewer.js') }}}}?v=20261231a\" defer></script>"  # 12-16 n: 칸에서 쓴 화살표 · 글 JS · 12-16 m: 돋보기 쓰기 칸 JS · 12-10 n: 태블릿 앱이면 다리 JS 를 화면을 열 때 받는다 · 12-03 r: 영어 보기 사람 글 칸 표지 · 11-29 w: 쓰기 JS 셋을 차례로(펜 쓸 때 지연) · 11-27 완료 도면 창 글 · 11-29 아래 줄(test_production_viewer_bottom_1129)
+    viewer_tag = f"js/production/foms-production-parts-viewer.js') }}}}?v=20270101c\" defer></script>"  # 12-16 n: 칸에서 쓴 화살표 · 글 JS · 12-16 m: 돋보기 쓰기 칸 JS · 12-10 n: 태블릿 앱이면 다리 JS 를 화면을 열 때 받는다 · 12-03 r: 영어 보기 사람 글 칸 표지 · 11-29 w: 쓰기 JS 셋을 차례로(펜 쓸 때 지연) · 11-27 완료 도면 창 글 · 11-29 아래 줄(test_production_viewer_bottom_1129)
     zoom_tag = f"js/production/foms-production-parts-zoom.js') }}}}?v={PIN}\" defer></script>"
     assert viewer_tag in scripts and zoom_tag in scripts
     assert scripts.index(viewer_tag) < scripts.index(zoom_tag) < scripts.index("foms-production-parts-claim.js")

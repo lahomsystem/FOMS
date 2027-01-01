@@ -66,5 +66,17 @@ const $ = (s) => body.querySelector(s);
   D.dispatch($('#bsheet'), 'click'); await flush(); await flush();
   assert.strictEqual(calls.reload, 1, '다른 화면은 다시 읽는다');
   assert.deepStrictEqual(calls.alert, []);
+  // 4) 답이 없으면 20초 뒤에 알리고, 다시 누르면 다시 보낸다
+  const waits = [];
+  ctx.setTimeout = (f, ms) => { waits.push([f, ms]); return waits.length; };
+  ctx.fetch = (url) => { calls.fetch.push({ url }); return new Promise(() => {}); };
+  ctx.console = { error() {} };
+  D.dispatch($('#bsheet'), 'click');
+  const before = calls.fetch.length, late = waits.find(([, ms]) => ms === 20000);
+  assert.ok(late, '20초 시간 제한');
+  late[0](); await flush(); await flush();
+  assert.deepStrictEqual(calls.alert, ['응답이 없어요. 와이파이를 확인하고 다시 눌러 주세요.']);
+  D.dispatch($('#bsheet'), 'click');
+  assert.strictEqual(calls.fetch.length, before + 1);
   console.log('OK');
 })().catch((e) => { console.error(e); process.exit(1); });

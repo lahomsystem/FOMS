@@ -36,7 +36,7 @@
   function srcOf(st, opt) {
     var owners = window.FomsPenOwners;
     var pen = owners && typeof owners.penUrl === 'function' ? owners.penUrl(st, opt) : '';
-    return pen || attr(cardOf(st, opt), 'data-view-url');
+    return pen || attr(cardOf(st, opt), 'data-big-url') || attr(cardOf(st, opt), 'data-view-url');
   }
   function hide() { box.hidden = true; img.removeAttribute('src'); }
   function render() {

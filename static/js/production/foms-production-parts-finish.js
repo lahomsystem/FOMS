@@ -125,19 +125,27 @@
     });
   }
   // 날짜 완료 실행 — 창의 실행 단추를 parts.js(root 클릭)보다 먼저 받아 날짜 완료 API 로 한 번(성공하면 다시 받기 — 날짜 줄 · 단계가 서버 값으로)
+  // 답을 20초 안에 다 못 받으면 끊는다. 답을 못 받은 일은 처리됐을 수도 있어, 답을 받을 때까지 같은 열쇠로 다시 보낸다(서버가 한 번만 처리)
+  var keys = {};
   function dateRun(p) {
     var id = encodeURIComponent(attr(p.cards[0], 'data-order-id'));
-    var body = JSON.stringify({ date: p.date, done: true, idempotency_key: 'date-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8) });
+    var url = '/api/orders/' + id + '/production/date-done', text = JSON.stringify({ date: p.date, done: true }), job = url + text, c = window.crypto;
+    var key = (keys[job] = keys[job] || (c && c.randomUUID ? c.randomUUID() : 'sheet-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10)));
+    var stop = window.AbortController ? new window.AbortController() : null;
+    var opts = { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'Idempotency-Key': key }, body: text };
+    if (stop) { opts.signal = stop.signal; }
     p.busy = true;
     M.busy(true, p.run);
-    function fail(text) { p.busy = false; M.busy(false, p.run); M.error(text || '연결이 끊겼어요. 다시 연결되면 한 번 더 눌러 주세요.'); }
-    try {
-      fetch('/api/orders/' + id + '/production/date-done', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: body })
-        .then(function (res) { return res.json().catch(function () { return null; }).then(function (data) {
-          if (res.ok && data && data.success === true) { window.location.reload(); return; }
-          fail(data && (data.error || data.message));
-        }); }).catch(function () { fail(''); });
-    } catch (e) { fail(''); }
+    var ended = false;
+    var clock = window.setTimeout(function () { fail('응답이 없어요. 와이파이를 확인하고 다시 눌러 주세요.'); if (stop) { stop.abort(); } }, 20000);
+    function fail(text) { if (ended) { return; } ended = true; window.clearTimeout(clock); p.busy = false; M.busy(false, p.run); M.error(text || '연결이 끊겼어요. 다시 연결되면 한 번 더 눌러 주세요.'); }
+    fetch(url, opts).then(function (res) { return res.json().catch(function () { return null; }).then(function (data) {
+      if (data) { delete keys[job]; }
+      var why = data && (data.error || data.message), moved = !!data && !data.success && (data.data || {}).code === 'INVALID_STAGE'; // 이미 다른 단계로 넘어간 주문
+      if (moved) { window.alert(why); }
+      if (moved || (res.ok && data && data.success === true)) { window.clearTimeout(clock); window.location.reload(); return; }
+      fail(why);
+    }); }).catch(function () { fail(''); });
   }
   modal.addEventListener('click', function (e) {
     var t = e.target;
