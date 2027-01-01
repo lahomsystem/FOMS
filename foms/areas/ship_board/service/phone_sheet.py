@@ -35,7 +35,7 @@ from foms.areas.ship_board.service.phone_split import (
     sheet_split,
 )
 from foms.areas.ship_board.service.rows import enrich_shipment_rows
-from foms.areas.split_install.service.view import SplitView
+from foms.services.split_install.view import SplitView
 from foms.services.auth.freelancer_lists import is_list_freelancer
 from foms.services.construction.my_drawings import other_people_drawing_views
 from foms.services.erp_display import _ensure_dict

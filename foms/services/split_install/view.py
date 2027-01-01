@@ -5,9 +5,8 @@ from __future__ import annotations
 import datetime
 from typing import Any, NamedTuple, Optional
 
-from foms.areas.split_install.service.rounds import Product, Round, round_of, split_rounds
+from foms.services.split_install.rounds import Product, Round, round_of, split_rounds
 from foms.services.datetime_kst import get_today_kst
-from foms.services.shipment.item_load import outsource_of
 
 DONE_WORD = "시공 끝"
 
@@ -85,17 +84,19 @@ def _rows(rounds: tuple[Round, ...], now: Round, word: str, *, is_office: bool, 
     return tuple(rows)
 
 
-def split_install(order: Any, day: Optional[str] = None, word: str = "이번 시공", *, is_office: bool = True) -> Optional[SplitView]:
+def split_install(order: Any, day: Optional[str] = None, word: str = "이번 시공", *, is_office: bool = True,
+                  by_first_day: bool = False) -> Optional[SplitView]:
     """분할시공 주문이면 화면에 적을 값, 아니면 ``None``.
 
     ``day`` 는 화면이 보고 있는 날이다. 그날 시공하는 제품이 없으면 ``None`` 이다. ``word`` 는 이번 차수 줄에 적는 말이다.
     ``is_office`` 가 거짓이면 현장 기사가 볼 화면이라 사무실이 확인할 줄을 뺀다.
+    여러 날 시공하는 제품은 그날 차수에 함께 넣는다. ``by_first_day`` 면 시작하는 날로만 나눈다(첫날까지 만들어 두는 공장의 화면).
     """
-    rounds = split_rounds(order)
+    rounds = split_rounds(order, None if by_first_day else day)
     now = round_of(rounds, day)
     if now is None:
         return None
-    outside = outsource_of(order)
+    outside = frozenset(product.ref for one in rounds for product in one.products if product.is_outside)
     marks = {key: Mark(one.no, one.label, key in one.done_keys, one is now) for one in rounds for key in one.keys}
     return SplitView(now, rounds, _rows(rounds, now, word, is_office=is_office, outside=outside), marks, outside)
 

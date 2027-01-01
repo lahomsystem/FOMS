@@ -184,6 +184,9 @@
   "foms/services/security_log_writer.py": ["71f9de9e71e89ef7", "", "*"],
   "foms/services/sidefx_outbox.py": ["f563162c3851c93f", "", "*"],
   "foms/services/sidefx_worker.py": ["2c0875f1882eb66b", "", "*"],
+  "foms/services/split_install/__init__.py": ["2ba4c8e44beb1082", "e3b0c44298fc1c14"],
+  "foms/services/split_install/rounds.py": ["f284dae5841fbb19", "c8a400ac447acfec"],
+  "foms/services/split_install/view.py": ["89f5bf665c5e237b", "4d7459f6ef201259"],
   "foms/services/storage.py": ["d175bdc3207603c4", "f19005daa6828170"],
   "foms/services/user_activity.py": ["0ae2f5ee80c8cc00", "", "*"],
   "foms/services/worker_watchdog.py": ["a7877adca3bf2233", "", "*"],
@@ -593,7 +596,7 @@
     "foms/services/common/menu_choice.py": "11cb5ca66e52e87a",
     "foms/services/construction/as_tab_access.py": "7b26a9efc3d718dc",
     "foms/services/gnav_contract.py": "2bdceb4068bbcb8a",
-    "foms/services/orders/order_mutation_policy.py": "43960d2f1d0487d9",
+    "foms/services/orders/order_mutation_policy.py": "a5316097925b3851",
     "models.py": "16a221439825b3d1"
    },
    "rest": {},

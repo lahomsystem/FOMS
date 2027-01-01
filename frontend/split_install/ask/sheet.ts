@@ -34,7 +34,12 @@ class Sheet {
   private error = '';
   private isBusy = false;
 
-  constructor(private split: OrderSplit, private ask: Question, private readonly finish: (saved: OrderSplit | null) => void) {
+  constructor(
+    private split: OrderSplit,
+    private ask: Question,
+    private readonly onSaved: (saved: OrderSplit) => void,
+    private readonly finish: (latest: OrderSplit | null) => void,
+  ) {
     this.box.className = 'spl-ask';
     for (const type of KEPT_INSIDE) this.box.addEventListener(type, (event) => event.stopPropagation());
     this.box.addEventListener('click', this.onClick);
@@ -48,25 +53,28 @@ class Sheet {
     setHtml(this.box, draw(this.split, this.ask, this.picked, this.error, this.isBusy));
   }
 
-  private close(saved: OrderSplit | null): void {
+  /** 저장을 기다리다 나중으로 미루면 먼저 닫힌다. 답이 뒤늦게 오면 또 부르므로 한 번만 닫는다. */
+  private close(latest: OrderSplit | null): void {
+    if (!this.box.isConnected) return;
     document.removeEventListener('keydown', this.onKey, true);
     this.box.remove();
     if (this.returnTo instanceof HTMLElement) this.returnTo.focus({ preventScroll: true });
-    this.finish(saved);
+    this.finish(latest);
   }
 
   private readonly onClick = (event: MouseEvent): void => {
     event.stopPropagation();
     const target = event.target instanceof Element ? event.target.closest<HTMLElement>('button') : null;
-    if (!target || this.isBusy) return;
+    if (!target) return;
     const key = target.dataset.splPick;
-    if (key !== undefined) this.toggle(key);
-    else if ('splLater' in target.dataset) this.close(null);
+    if ('splLater' in target.dataset) this.close(null);
+    else if (this.isBusy) return;
+    else if (key !== undefined) this.toggle(key);
     else if ('splGo' in target.dataset) void this.save();
   };
 
   private readonly onKey = (event: KeyboardEvent): void => {
-    if (event.key === 'Escape' && !this.isBusy) {
+    if (event.key === 'Escape') {
       event.preventDefault();
       this.close(null);
     } else if (event.key === 'Tab') this.keepTabInside(event);
@@ -94,6 +102,7 @@ class Sheet {
     this.show();
     const answer = await saveDrawings(this.split, this.ask.day, [...this.picked]);
     if (answer.ok) {
+      if (answer.split) this.onSaved(answer.split);
       this.close(answer.split);
       return;
     }
@@ -117,7 +126,10 @@ class Sheet {
   }
 }
 
-/** 창을 띄운다. 저장했으면 최신 값을, 나중으로 미뤘으면 null 을 준다. */
-export function askDrawings(split: OrderSplit, ask: Question): Promise<OrderSplit | null> {
-  return new Promise((resolve) => { new Sheet(split, ask, resolve); });
+/** 창을 띄운다. 물을 날이 더 있으면 이어서 묻고, 저장할 때마다 `onSaved` 를 부른다. 다 고르거나 나중으로 미루면 끝난다. */
+export async function askDrawings(split: OrderSplit, onSaved: (saved: OrderSplit) => void): Promise<void> {
+  const { ask } = split;
+  if (!ask) return;
+  const latest = await new Promise<OrderSplit | null>((resolve) => { new Sheet(split, ask, onSaved, resolve); });
+  if (latest) await askDrawings(latest, onSaved);
 }

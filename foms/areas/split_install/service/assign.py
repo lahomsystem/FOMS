@@ -11,9 +11,10 @@ from sqlalchemy.orm import Session
 from foms.areas.drawing_confirm.service.order_records import add_order_records
 from foms.areas.drawing_item_pick.service.pick import EVENT, PickError
 from foms.areas.drawing_item_pick.service.tags import POLICY_ID
-from foms.areas.split_install.service.links import Links, other_products, read_links, takers
-from foms.areas.split_install.service.rounds import Round, split_rounds
+from foms.areas.split_install.service.links import Links, read_links, rest_products, takers
+from foms.services.split_install.rounds import Round, split_rounds
 from foms.core.order_doc import editing, execute_order_mutation, read_doc
+from foms.services.orders.drawing_confirm_partial import file_item_uids
 from foms.services.orders.drawing_item_keep import fixed_refs
 from models import Order, User
 
@@ -46,18 +47,18 @@ def _checked_round(rounds: tuple[Round, ...], links: Links, ask: Ask) -> Round:
 
 
 def plan_links(rounds: tuple[Round, ...], links: Links, ask: Ask) -> Links:
-    """도면마다 더할 제품. 고르지 않은 도면은 제품을 모르는 것만 나머지 날의 제품에 잇는다."""
+    """도면마다 더할 제품. 고르지 않은 도면은 제품을 모르는 것만, 남을 날이 하나일 때 그날 제품에 잇는다."""
     now = _checked_round(rounds, links, ask)
-    mine, rest = ([product.ref for product in takers(products, links)] for products in (now.products, other_products(rounds, now)))
+    mine, rest = ([product.ref for product in products] for products in (takers(now.products, links), rest_products(rounds, now, links)))
     if not mine:
         raise PickError("그날 시공하는 제품에는 도면이 없습니다.")
     added = {key: mine if key in ask.keys else ([] if refs else rest) for key, refs in links.items()}
     return {key: new for key, refs in added.items() if (new := [ref for ref in refs if ref not in links[key]])}
 
 
-def _joined(doc: dict[str, Any], old: list[str], new: list[str]) -> list[str]:
+def _joined(doc: dict[str, Any], row: dict[str, Any], new: list[str]) -> list[str]:
     """이어져 있던 제품 뒤에 새 제품을 더한다. 주문에서 빠진 제품이 적혀 있어도 그대로 둔다."""
-    return list(dict.fromkeys(one for ref in [*old, *new] for one in fixed_refs(doc, [ref]) or [ref]))
+    return list(dict.fromkeys(one for ref in [*file_item_uids(doc, row), *new] for one in fixed_refs(doc, [ref]) or [ref]))
 
 
 def _write(db: Session, order: Order, ask: Ask, user: User) -> None:
@@ -67,7 +68,7 @@ def _write(db: Session, order: Order, ask: Ask, user: User) -> None:
     names = {product.ref: product.name for one in rounds for product in one.products}
     with editing(order) as new:
         new["drawing_current_files"] = [
-            {**row, "item_uids": _joined(new, links[row["key"]], added[row["key"]])} if isinstance(row, dict) and row.get("key") in added else row
+            {**row, "item_uids": _joined(new, row, added[row["key"]])} if isinstance(row, dict) and row.get("key") in added else row
             for row in new["drawing_current_files"]]
     filenames = {row["key"]: str(row.get("filename") or "") for row in new["drawing_current_files"] if isinstance(row, dict) and row.get("key")}
     for number, (key, before) in enumerate(links.items(), 1):

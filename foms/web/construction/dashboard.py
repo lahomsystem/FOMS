@@ -63,7 +63,7 @@ from foms.services.construction_read_model import (
 )
 from foms.services.construction.as_visit_drawings import attach_as_drawings
 from foms.services.construction.phone_home import AFTER_PHOTOS_REQUIRED, build_day_cards, build_phone_home
-from foms.areas.construction_home.service.split_visit import arrange_drawings, attach_split, keep_other_rounds
+from foms.services.construction.split_visit import arrange_drawings, attach_split, keep_other_rounds
 from foms.services.installer_pay.home_card import home_pay_card
 from foms.services.construction.my_drawings import other_people_drawing_views
 from foms.services.install_checklist.views import attach_lists

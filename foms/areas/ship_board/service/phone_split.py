@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Iterable, Optional
 
-from foms.areas.split_install.service.view import SplitView, split_install
+from foms.services.split_install.view import SplitView, split_install
 from foms.core.order_doc import read_doc
 from foms.services.construction_dashboard_display import _preview_item_from_file_entry
 from foms.services.orders.schedule_row_kind import row_is_as

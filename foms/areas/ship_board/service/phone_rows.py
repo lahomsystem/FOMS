@@ -37,7 +37,7 @@ from foms.areas.ship_board.service.readiness import (
     ship_readiness,
 )
 from foms.areas.ship_board.service.rows import attach_shipment_row_kinds
-from foms.areas.split_install.service.view import split_install
+from foms.services.split_install.view import split_install
 from foms.services.erp_permissions import is_order_related_to_user
 from foms.services.erp_shipment_settings import current_separate_map
 from foms.services.erp_template_filters import strip_product_w_filter

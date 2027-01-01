@@ -26,7 +26,7 @@ from sqlalchemy import and_, case, distinct, func, select, union_all
 
 from foms.services.common.business_calendar import get_holidays_kr
 from foms.services.orders.as_late_day import is_as_day_after_construction
-from foms.areas.construction_home.service.split_visit import attach_split
+from foms.services.construction.split_visit import attach_split
 from foms.services.install_checklist.views import attach_lists
 from foms.services.construction.as_visit_drawings import attach_as_drawings
 from foms.services.construction.undo_screen import attach_undo

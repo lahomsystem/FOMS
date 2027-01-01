@@ -5,17 +5,27 @@ from __future__ import annotations
 import datetime
 from typing import Any, Iterable, Optional
 
-from foms.areas.construction_home.queries.done_records import fetch_visit_evidences
-from foms.areas.construction_home.schemas.preview_items import is_drawing_file_entry, url_from_file_entry
-from foms.areas.construction_home.service.drawing_glance import drawing_glance
-from foms.areas.split_install.service.view import SplitView, day_words, split_install
+from sqlalchemy import select
+
+from foms.services.split_install.view import SplitView, day_words, split_install
 from foms.core.order_doc import read_doc
+from foms.services.construction.drawing_glance import drawing_glance
 from foms.services.construction.my_drawings import other_people_drawing_keys
+from foms.services.construction_dashboard_display import _is_drawing_file_entry, _url_from_file_entry
 from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
+from foms.services.orders.construction_visit import VISITED_STATUS
 from foms.services.orders.drawing_fix import fix_ident
 from foms.services.production.change_tag import transfer_targets
 from foms.services.production.part_mark_rules import topic_particle
 from foms.services.production_change_alerts import is_hotfix_transfer
+from models import OrderConstructionAttempt
+
+
+def fetch_visit_evidences(db: Any, order_ids: list[int]) -> list[tuple[int, dict[str, Any]]]:
+    """여러 주문에서 제품 일부만 끝낸 방문의 증빙을 (주문 번호, 증빙)으로 한 번에 읽는다."""
+    rows = db.execute(select(OrderConstructionAttempt.order_id, OrderConstructionAttempt.evidence)
+                      .where(OrderConstructionAttempt.order_id.in_(order_ids), OrderConstructionAttempt.status == VISITED_STATUS))
+    return [(order_id, evidence) for order_id, evidence in rows if isinstance(evidence, dict)]
 
 
 def _is_crew(user: Any) -> bool:
@@ -75,7 +85,7 @@ def _changed_in_round(doc: dict[str, Any], split: SplitView) -> dict[str, Any]:
 def _count_drawings(card: dict, split: SplitView, order: Any, *, user: Any, day: str, today: datetime.date) -> None:
     """도면 단추에 적을 이번 차수의 도면 수. 어느 제품 도면인지 모르는 것도 센다."""
     doc = read_doc(order.structured_data)
-    files = [entry for entry in resolve_final_drawing_files(doc) if is_drawing_file_entry(entry)]
+    files = [entry for entry in resolve_final_drawing_files(doc) if _is_drawing_file_entry(entry)]
     if not files:
         return
     hidden = other_people_drawing_keys(order, user, day, files) if _is_crew(user) else set()
@@ -125,7 +135,7 @@ def attach_split(db: Any, cards: list[dict], rows: Iterable[Any], *, user: Any, 
 def _keys_by_view(order: Any) -> dict[Optional[str], str]:
     """지금 도면의 크게 보기 주소 → 도면 key. 도면 미리보기에는 key 가 없어 주소로 맞춘다."""
     files = [entry for entry in read_doc(order.structured_data).get("drawing_current_files") or [] if isinstance(entry, dict)]
-    return {url_from_file_entry(entry): str(entry.get("key") or "") for entry in files}
+    return {_url_from_file_entry(entry): str(entry.get("key") or "") for entry in files}
 
 
 def keep_other_rounds(site: dict, order: Any, hidden: set[str]) -> set[str]:

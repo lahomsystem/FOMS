@@ -8,7 +8,6 @@ from typing import Any
 from sqlalchemy import and_, or_, select
 
 from foms.services.orders.as_log import current_reception_entry
-from foms.services.orders.construction_visit import VISITED_STATUS
 from models import Order, OrderAttachment, OrderConstructionAttempt, OrderEvent, User
 
 _PHOTO_ORDER = (OrderAttachment.sort_order.asc().nulls_last(), OrderAttachment.id.asc())
@@ -18,13 +17,6 @@ def fetch_sealed_evidences(db: Any, order_id: int) -> list[Any]:
     """지난 방문에 봉인된 증빙 — 쿼리 1번."""
     return list(db.execute(select(OrderConstructionAttempt.evidence)
                            .where(OrderConstructionAttempt.order_id == order_id)).scalars())
-
-
-def fetch_visit_evidences(db: Any, order_ids: list[int]) -> list[tuple[int, dict[str, Any]]]:
-    """여러 주문에서 제품 일부만 끝낸 방문의 증빙을 (주문 번호, 증빙)으로 — 쿼리 1번."""
-    rows = db.execute(select(OrderConstructionAttempt.order_id, OrderConstructionAttempt.evidence)
-                      .where(OrderConstructionAttempt.order_id.in_(order_ids), OrderConstructionAttempt.status == VISITED_STATUS))
-    return [(order_id, evidence) for order_id, evidence in rows if isinstance(evidence, dict)]
 
 
 def fetch_done_photos(db: Any, order_id: int, as_log_id: str) -> list[Any]:

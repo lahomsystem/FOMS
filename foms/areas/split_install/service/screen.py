@@ -6,8 +6,8 @@ from typing import Any, Optional
 
 from foms.areas.drawing_item_pick.service.tags import can_pick
 from foms.areas.split_install.service.links import Links, Question, question, read_links
-from foms.areas.split_install.service.rounds import Product, Round, split_rounds
-from foms.areas.split_install.service.view import split_install
+from foms.services.split_install.rounds import Product, Round, split_rounds
+from foms.services.split_install.view import split_install
 from foms.core.order_doc import read_doc
 from foms.services.files.list_thumb import PDF_TILE_URL, is_pdf_key, mid_thumb_url
 
@@ -50,7 +50,7 @@ def order_screen(order: Any, user: Any) -> Optional[dict[str, Any]]:
     rounds = split_rounds(order)
     if not rounds:
         return None
-    seen = split_install(order, rounds[-1].day, "시공 전")
+    seen = split_install(order, rounds[-1].day, "시공 전", by_first_day=True)
     links = read_links(read_doc(order.structured_data))
     return {
         "order_id": order.id, "mutation_version": order.mutation_version, "can_pick": can_pick(user, order),

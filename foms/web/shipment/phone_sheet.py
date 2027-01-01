@@ -14,7 +14,7 @@ from typing import Any, Optional
 
 from flask import url_for
 
-from foms.areas.split_install.service.view import SplitView
+from foms.services.split_install.view import SplitView
 from foms.services.construction.my_drawings import other_people_drawing_views
 from foms.services.erp_display import _ensure_dict
 from foms.services.erp_template_filters import strip_product_w_filter

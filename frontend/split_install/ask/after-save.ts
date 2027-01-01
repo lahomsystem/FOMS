@@ -24,6 +24,5 @@ export async function askAfterSave(orderId: number): Promise<void> {
   }
   const { split } = answer;
   if (!split?.ask || !split.can_pick) return;
-  const saved = await askDrawings(split, split.ask);
-  if (saved) followVersion(saved);
+  await askDrawings(split, followVersion);
 }

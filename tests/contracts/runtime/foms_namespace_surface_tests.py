@@ -2129,6 +2129,7 @@ _SLG_FOMS_SERVICES_TOP_LEVEL_ALLOWED = frozenset(
         "sales_commission",
         "security",
         "shipment",
+        "split_install",
         "wdcalculator",
     }
 )

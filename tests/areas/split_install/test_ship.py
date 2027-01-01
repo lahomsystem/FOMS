@@ -12,10 +12,10 @@ from typing import Any
 
 import pytest
 
-import foms.areas.split_install.service.view as view_module
+import foms.services.split_install.view as view_module
 from db import db_session
 from foms.areas.ship_board.service import phone_split as new_split
-from foms.areas.split_install.service.view import split_install
+from foms.services.split_install.view import split_install
 from foms.services.shipment import phone_split as old_split
 from models import OrderAttachment, OrderEvent, OrderScheduleDate
 from tests.areas.split_install.scene import BAR, FIRST, FRIDGE, POWDER, SECOND, drawing, inspect_photo, order_of, split_order

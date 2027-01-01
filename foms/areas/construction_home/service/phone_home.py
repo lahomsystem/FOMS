@@ -11,7 +11,7 @@ from foms.areas.construction_home.schemas.days import DAY_ROWS_CAP, WEEKDAYS, pa
 from foms.areas.construction_home.schemas.stages import CONSTRUCTION_DONE_STAGE_CODES, WAIT_LABELS
 from foms.areas.construction_home.service.as_open_label import open_as_label
 from foms.areas.construction_home.service.day_absent import absent_pairs
-from foms.areas.construction_home.service.split_visit import attach_split
+from foms.services.construction.split_visit import attach_split
 from foms.areas.construction_home.service.tablet_cells import time_fields
 from foms.areas.construction_home.service.tablet_first import build_row_view, holidays_in, row_is_wish
 from foms.areas.construction_home.service.undo_screen import attach_undo

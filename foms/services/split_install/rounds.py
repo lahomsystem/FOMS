@@ -12,18 +12,20 @@ from foms.services.orders.item_construction_done import ItemLine, item_lines
 from foms.services.orders.item_no_drawing import is_no_drawing
 from foms.services.orders.state_axes import read_main_stage
 from foms.services.production.ship_dates import SHIP_BUILD, ship_dates
+from foms.services.shipment.item_load import outsource_of
 
 #: 시공이 다 끝난 단계. 마지막 방문은 제품마다 끝 표시를 남기지 않아도 끝난 것이다.
 _FINISHED = frozenset({"CS", "COMPLETED"})
 
 
 class Product(NamedTuple):
-    """한 차수의 제품. ``ref`` 는 도면 줄의 ``item_uids`` 와 같은 값이다."""
+    """한 차수의 제품. ``ref`` 는 도면 줄의 ``item_uids`` 와 같은 값이고, ``is_outside`` 는 외주가 시공하는 제품이다."""
 
     ref: str
     name: str
     is_done: bool
     has_drawing: bool
+    is_outside: bool
 
 
 class Round(NamedTuple):
@@ -61,31 +63,46 @@ def _lines_by_day(doc: dict[str, Any]) -> dict[str, list[ItemLine]]:
     return dict(sorted(by_day.items()))
 
 
+def _with_ongoing(by_day: dict[str, list[ItemLine]], day: Optional[str]) -> dict[str, list[ItemLine]]:
+    """앞날 시작해 ``day`` 에도 이어서 시공하는 제품을 그날 차수로 옮긴다. 그날 현장에서 할 일이 빠지지 않게 하려는 것이다."""
+    started = [first for first, lines in by_day.items() if any(day in line.dates for line in lines)]
+    if not started:
+        return by_day
+    ongoing = [line for first in started[:-1] for line in by_day[first] if day in line.dates and not line.is_done]
+    left = {first: [line for line in lines if line not in ongoing] for first, lines in by_day.items()}
+    return {**left, started[-1]: sorted([*ongoing, *by_day[started[-1]]], key=lambda line: line.index)}
+
+
 def _file_refs(doc: dict[str, Any]) -> dict[str, set[str]]:
     """지금 도면의 key 마다 이어진 제품. 비었으면 어느 제품 도면인지 모르는 것이다."""
     files = [entry for entry in doc.get("drawing_current_files") or [] if isinstance(entry, dict) and entry.get("key")]
     return {str(entry["key"]): set(file_item_uids(doc, entry)) for entry in files}
 
 
-def split_rounds(order: Any) -> tuple[Round, ...]:
-    """차수 목록(날 순). 분할시공이 아닌 주문은 빈 값이다."""
+def split_rounds(order: Any, day: Optional[str] = None) -> tuple[Round, ...]:
+    """차수 목록(날 순). 분할시공이 아닌 주문은 빈 값이다.
+
+    ``day`` 를 주면 여러 날 시공하는 제품을 그날 차수로 옮겨 센다. 앞 차수에 남은 제품이 없을 수 있다.
+    """
     if not is_item_construction_done_enabled():
         return ()
     doc = read_doc(order.structured_data)
     by_day = _lines_by_day(doc)
     if len(by_day) < 2 or not _is_on_build_day(order, doc):
         return ()
+    by_day = _with_ongoing(by_day, day)
     is_over = read_main_stage(order) in _FINISHED
-    raw, file_refs = doc["items"], _file_refs(doc)
-    owner = {ref: day for day, lines in by_day.items() for line in lines for ref in (line.ref, line.uid) if ref}
+    raw, file_refs, outside = doc["items"], _file_refs(doc), outsource_of(order)
+    owner = {ref: first for first, lines in by_day.items() for line in lines for ref in (line.ref, line.uid) if ref}
     days_of = {key: {owner[ref] for ref in refs if ref in owner} for key, refs in file_refs.items()}
     left = {ref for lines in by_day.values() for line in lines if not (is_over or line.is_done) for ref in (line.ref, line.uid) if ref}
     return tuple(
-        Round(no, day, frozenset(one for line in lines for one in line.dates),
-              tuple(Product(line.ref, line.name, is_over or line.is_done, not is_no_drawing(raw[line.index])) for line in lines),
-              frozenset(key for key, days in days_of.items() if days == {day}),
-              frozenset(key for key, days in days_of.items() if days == {day} and not file_refs[key] & left))
-        for no, (day, lines) in enumerate(by_day.items(), 1))
+        Round(no, first, frozenset(one for line in lines for one in line.dates),
+              tuple(Product(line.ref, line.name, is_over or line.is_done, not is_no_drawing(raw[line.index]), line.ref in outside)
+                    for line in lines),
+              frozenset(key for key, days in days_of.items() if days == {first}),
+              frozenset(key for key, days in days_of.items() if days == {first} and not file_refs[key] & left))
+        for no, (first, lines) in enumerate(by_day.items(), 1))
 
 
 def round_of(rounds: tuple[Round, ...], day: Optional[str]) -> Optional[Round]:

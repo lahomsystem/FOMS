@@ -20,7 +20,7 @@ import itertools
 import re
 from typing import Any, Iterable, Optional
 
-from foms.areas.split_install.service.view import split_install
+from foms.services.split_install.view import split_install
 from foms.services.erp_template_filters import strip_product_w_filter
 from foms.services.order_hold.work import hold_of
 from foms.services.orders.schedule_row_kind import ROW_DAY_ATTR, row_as_keeps_units, row_as_visit_too, row_is_as

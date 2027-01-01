@@ -139,6 +139,34 @@ describe('도면 고르기', () => {
     expect([new Headers(calls[3]?.options.headers).get('If-Match'), isOpen()]).toEqual(['9', false]);
   });
 
+  it('물을 날이 더 있으면 저장한 뒤 이어서 묻는다', async () => {
+    const next: OrderSplit = { ...OPEN, mutation_version: 4, ask: { day: '2026-12-28', label: '12/28', names: '홈바장', rest: '' } };
+    answer({ data: OPEN }, { data: next }, { data: { ...DONE, mutation_version: 5 } });
+    openOrder(OPEN);
+    await press(document, '[data-spl-ask]');
+    await press(document, '[data-spl-pick="d1"]');
+    await press(document, '[data-spl-go]');
+    expect([textOf(document, '.spl-ask h2'), document.querySelectorAll('[aria-pressed="true"]').length]).toEqual(['12/28에 시공할 홈바장 도면을 골라 주세요', 0]);
+    await press(document, '[data-spl-pick="d2"]');
+    await press(document, '[data-spl-go]');
+    expect([isOpen(), calls.length, document.querySelector('.spl-warn')]).toEqual([false, 3, null]);
+  });
+
+  it('저장이 오래 걸려도 나중으로 미룰 수 있고, 뒤늦게 저장되면 화면이 따라간다', async () => {
+    answer({ data: OPEN });
+    openOrder(OPEN);
+    await press(document, '[data-spl-ask]');
+    let reply: (response: Response) => void = () => undefined;
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>((resolve) => { reply = resolve; })));
+    await press(document, '[data-spl-pick="d1"]');
+    await press(document, '[data-spl-go]');
+    await press(document, '[data-spl-later]');
+    expect(isOpen()).toBe(false);
+    reply(new Response(JSON.stringify({ success: true, data: DONE })));
+    await settled();
+    expect([follow.mock.calls.length, document.querySelector('.spl-warn')]).toEqual([1, null]);
+  });
+
   it('저장하지 못하면 까닭을 보여 주고 고른 것을 그대로 둔다', async () => {
     answer({ data: OPEN }, null);
     openOrder(OPEN);

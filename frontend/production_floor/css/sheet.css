@@ -188,10 +188,10 @@
 .foms-prod-page__th.is-on { border-color: #9ea4ff; }
 /* 분할시공 주문의 딱지. 왼쪽 위는 시공 차수, '생산 기록'은 그 아래에 둔다 */
 .foms-prod-page__cap .spl-b { margin-left: 10px; }
-.foms-prod-page__cap .spl-b.is-done { background: var(--spl-done); color: var(--spl-done-t); }
+.foms-prod-page__cap .spl-b.is-done { background: var(--spl-done, #d2f8ea); color: var(--spl-done-t, #027a51); }
 .foms-prod-page__cap .spl-b[hidden] { display: none; }
-.foms-prod-page__th .spl-t { position: absolute; z-index: 2; padding: 2px 7px; border-radius: 5px; background: var(--spl); }
-.foms-prod-page__th .spl-t.is-done { background: var(--spl-done); color: var(--spl-done-t); }
+.foms-prod-page__th .spl-t { position: absolute; z-index: 2; padding: 2px 7px; border-radius: 5px; background: var(--spl, #0f766e); }
+.foms-prod-page__th .spl-t.is-done { background: var(--spl-done, #d2f8ea); color: var(--spl-done-t, #027a51); }
 .foms-prod-page__th:has(> .spl-t) .pp-ptag--th { top: 28px; }
 .foms-prod-page__side .spl { flex: none; }
 /* 작은 그림 위의 공장 칩. */

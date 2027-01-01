@@ -157,13 +157,21 @@ def test_a_later_look_at_the_finished_day_does_not_say_today(look: Look) -> None
 
 def test_an_outsourced_item_does_not_keep_the_crew_card_open(look: Look, monkeypatch: pytest.MonkeyPatch) -> None:
     """외주 제품은 기사님이 끝낼 수 없어, 우리 제품을 모두 끝내면 기사님 카드는 끝난 것으로 보인다."""
-    import foms.areas.split_install.service.view as view_module
+    import foms.services.split_install.rounds as rounds_module
 
-    monkeypatch.setattr(view_module, "outsource_of", lambda _order: frozenset({HANGER}))
+    monkeypatch.setattr(rounds_module, "outsource_of", lambda _order: frozenset({HANGER}))
     _after_first(hanger=True)
     crew = look("crew", today=FIRST)
     assert _badges(crew) == ["1차 시공 끝", "분할 1차"] and 'data-action="startConstruction"' not in crew
     assert _badges(look("office", today=FIRST))[0] == "시공대기"
+
+
+def test_a_two_day_item_keeps_the_second_day_open(look: Look) -> None:
+    """이틀 시공하는 제품이 남았으면 그날 새로 시작한 제품을 끝내도 카드는 끝나지 않는다."""
+    oid = _order(days={BAR: f"{FIRST},{SECOND}", FRIDGE: SECOND}, done=(FRIDGE, POWDER))
+    for html in (look("crew", today=SECOND), look("crew", today=SECOND, oid=oid)):
+        assert "차 시공 끝" not in html and 'data-action="startConstruction"' in html
+        assert "2차 1/6 홈바장 이번 시공" in _rows(html)
 
 
 @pytest.mark.parametrize("who", ["crew", "office"])
@@ -279,7 +287,7 @@ def test_finished_days_read_the_saved_photos_once(client: Any, clock: Callable[[
 
 
 def test_photos_of_two_visits_add_up_and_the_next_round_is_left_out(client: Any, clock: Callable[[str], None], monkeypatch: pytest.MonkeyPatch) -> None:
-    from foms.areas.construction_home.service import split_visit
+    from foms.services.construction import split_visit
     from foms.areas.construction_home.service.phone_home import build_phone_home
 
     clock(FIRST)
@@ -313,7 +321,7 @@ def test_an_order_with_one_date_stays_as_it_was(look: Look) -> None:
 
 
 def test_an_as_visit_has_no_round(look: Look) -> None:
-    from foms.areas.construction_home.service import split_visit
+    from foms.services.construction import split_visit
 
     order: Order = order_of(_after_first())
     card = {"id": order.id, "as_visit": True, "phase": "wait"}

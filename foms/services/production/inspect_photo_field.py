@@ -10,7 +10,7 @@ from typing import Any, Iterable, Optional
 
 from sqlalchemy.orm import load_only
 
-from foms.areas.split_install.service.view import SplitView
+from foms.services.split_install.view import SplitView
 from foms.services.construction.my_drawings import other_people_drawing_keys
 from foms.services.production import inspect_photos as ip
 from foms.services.production.order_card import is_order_entry

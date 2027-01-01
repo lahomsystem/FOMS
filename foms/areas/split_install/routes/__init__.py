@@ -8,7 +8,7 @@ from flask import Blueprint
 
 from foms.areas.split_install.routes.assign import assign, show
 from foms.areas.split_install.service.screen import order_screen
-from foms.areas.split_install.service.view import split_install
+from foms.services.split_install.view import split_install
 from foms.core.auth import current_user
 
 __all__ = ["BLUEPRINTS"]

@@ -43,9 +43,12 @@ async function pick(button: HTMLButtonElement): Promise<void> {
     return;
   }
   if (!answer.split) return;
-  const saved = answer.split.ask ? await askDrawings(answer.split, answer.split.ask) : null;
-  if (saved) followVersion(saved);
-  if (place.isConnected) draw(place, saved ?? answer.split);
+  const show = (split: OrderSplit): void => { if (place.isConnected) draw(place, split); };
+  show(answer.split);
+  await askDrawings(answer.split, (saved) => {
+    followVersion(saved);
+    show(saved);
+  });
 }
 
 function shownSplit(place: HTMLElement): OrderSplit | null {

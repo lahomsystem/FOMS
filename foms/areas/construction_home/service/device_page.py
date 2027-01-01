@@ -11,7 +11,7 @@ from foms.areas.construction_home.schemas.page import PageAsk
 from foms.areas.construction_home.service.as_visit_done import build_as_done_view
 from foms.areas.construction_home.service.done_photos import build_done_photos
 from foms.areas.construction_home.service.phone_home import AFTER_PHOTOS_REQUIRED, build_day_cards, build_phone_home
-from foms.areas.construction_home.service.split_visit import arrange_drawings, attach_split, keep_other_rounds
+from foms.services.construction.split_visit import arrange_drawings, attach_split, keep_other_rounds
 from foms.areas.construction_home.service.tablet_first import build_tablet_first
 from foms.areas.construction_home.service.tablet_view import build_detail, build_undated, day_row_kinds, resolve_focus_day
 from foms.areas.construction_home.service.undo_screen import attach_undo, failed_today

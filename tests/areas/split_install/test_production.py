@@ -12,7 +12,8 @@ from typing import Any
 
 import pytest
 
-import foms.areas.split_install.service.view as view_module
+import foms.services.split_install.rounds as rounds_module
+import foms.services.split_install.view as view_module
 from db import db_session
 from foms.areas.production_base.service.production_sheet_view import build_production_sheet_view as new_view
 from foms.services.production.lang import SWITCH_ENV
@@ -162,6 +163,11 @@ def test_an_item_without_a_drawing_does_not_hold_the_round_open(page) -> None:
     html = page(split_order(done=(BAR, POWDER), hanger=True))
     assert _tabs(html)[0] == ("1차 12/28 시공 끝", False) and _numbers(html) == ["1"]
     assert not any("시스템행거" in row for row in _rows(html))
+
+
+def test_an_outside_item_does_not_hold_the_round_open(page, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(rounds_module, "outsource_of", lambda _order: frozenset({POWDER}))
+    assert _tabs(page(split_order(done=(BAR,))))[0] == ("1차 12/28 시공 끝", False)
 
 
 def test_only_the_drawing_of_an_installed_item_is_marked_while_the_round_is_open(page) -> None:

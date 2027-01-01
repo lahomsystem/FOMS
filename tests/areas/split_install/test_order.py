@@ -15,7 +15,8 @@ from typing import Any, Callable
 import pytest
 from flask import g, render_template, session
 
-import foms.areas.split_install.service.view as view_module
+import foms.services.split_install.rounds as rounds_module
+import foms.services.split_install.view as view_module
 from db import db_session
 from foms.services.sales_commission import settings as commission
 from models import OrderEvent, SecurityLog, User
@@ -100,10 +101,10 @@ def test_several_drawings_can_be_picked(sales) -> None:
 
 
 def test_what_people_already_chose_stays(sales) -> None:
-    """고르지 않은 도면은 모르는 것만 잇고, 남은 도면은 아직 도면이 없는 제품에 먼저 잇는다."""
+    """고르지 않은 도면은 모르는 것만 잇는다. 이미 도면이 있는 제품의 둘째 장일 수 있어 그날 제품 모두에 잇는다."""
     oid = _unlinked((None, [BAR], None))
     assert _pick(sales, oid, 1)[0] == 200
-    assert _links(oid) == [[FRIDGE], [BAR], [POWDER]]
+    assert _links(oid) == [[FRIDGE], [BAR], [BAR, POWDER]]
 
 
 def test_picking_a_drawing_of_another_item_adds_and_never_replaces(sales) -> None:
@@ -125,7 +126,7 @@ def test_every_way_of_picking_keeps_every_old_link(sales) -> None:
 def test_an_item_that_left_the_order_stays_written_on_its_drawing(sales) -> None:
     oid = _unlinked(([GONE], [GONE, BAR], None))
     assert _pick(sales, oid, 1)[0] == 200
-    assert _links(oid) == [[GONE, FRIDGE], [GONE, BAR], [POWDER]]
+    assert _links(oid) == [[GONE, FRIDGE], [GONE, BAR], [BAR, POWDER]]
 
 
 def test_a_drawing_that_knows_its_item_from_the_wizard_sheet_is_left_alone(sales) -> None:
@@ -134,7 +135,7 @@ def test_a_drawing_that_knows_its_item_from_the_wizard_sheet_is_left_alone(sales
         doc["drawing_wizard"]["sheets"][1]["product_index"] = 1
     oid = _edit(_unlinked(), change)
     assert _pick(sales, oid, 1)[0] == 200
-    assert _links(oid) == [[FRIDGE], None, [POWDER]]
+    assert _links(oid) == [[FRIDGE], None, [BAR, POWDER]]
 
 
 def test_the_rest_of_the_order_is_not_touched(sales) -> None:
@@ -163,8 +164,28 @@ def test_three_days_are_asked_from_the_last(sales) -> None:
     oid = _unlinked(days={FRIDGE: SECOND, POWDER: THIRD})
     ask = _read(sales, oid)["ask"]
     assert (ask["day"], ask["label"], ask["names"], ask["rest"]) == (THIRD, "1/12", "파우더장", "12/28 · 1/6")
-    assert _pick(sales, oid, 3, day=THIRD)[0] == 200
-    assert _links(oid) == [[BAR, FRIDGE], [BAR, FRIDGE], [POWDER]]
+    status, body = _pick(sales, oid, 3, day=THIRD)
+    assert status == 200 and _links(oid) == [None, None, [POWDER]]
+    ask = body["data"]["ask"]
+    assert (ask["day"], ask["names"], ask["rest"]) == (SECOND, "냉장고장", "12/28")
+    assert _pick(sales, oid, 1)[1]["data"]["ask"] is None
+    assert _links(oid) == [[FRIDGE], [BAR], [POWDER]]
+
+
+def test_a_drawing_of_an_item_that_left_the_order_is_asked_again(sales) -> None:
+    oid = _unlinked(([GONE], [BAR], [POWDER]))
+    data = _read(sales, oid)
+    assert (data["ask"]["names"], data["unknown"]) == ("냉장고장", [drawing(oid, 1)])
+
+
+def test_a_drawing_is_never_left_to_an_outside_team_alone(sales, monkeypatch: pytest.MonkeyPatch) -> None:
+    """외주 제품에만 이으면 우리 기사님 화면에서 그 도면이 사라진다. 외주 제품의 도면은 묻지도 않는다."""
+    monkeypatch.setattr(rounds_module, "outsource_of", lambda _order: frozenset({POWDER}))
+    oid = _unlinked((None, [BAR], None))
+    assert _pick(sales, oid, 1)[0] == 200
+    assert _links(oid) == [[FRIDGE], [BAR], [BAR]]
+    later = _unlinked((None, [BAR], [FRIDGE]), days={POWDER: SECOND})
+    assert _read(sales, later)["ask"] is None
 
 
 def test_each_changed_drawing_leaves_a_record(sales, team) -> None:  # noqa: F811
@@ -172,7 +193,7 @@ def test_each_changed_drawing_leaves_a_record(sales, team) -> None:  # noqa: F81
     assert _pick(sales, oid, 1)[0] == 200
     events = db_session.query(OrderEvent).filter_by(order_id=oid, event_type="DRAWING_ITEM_PICKED").order_by(OrderEvent.id).all()
     assert [(one.payload["key"], one.payload["items"], one.payload["before"]) for one in events] == [
-        (drawing(oid, 1), ["냉장고장"], []), (drawing(oid, 3), ["파우더장"], [])]
+        (drawing(oid, 1), ["냉장고장"], []), (drawing(oid, 3), ["홈바장", "파우더장"], [])]
     assert {one.created_by_user_id for one in events} == {team.sales.id}
     assert db_session.query(SecurityLog).filter_by(action="DRAWING_ITEM_PICKED", user_id=team.sales.id).count() == 2
 
@@ -269,7 +290,7 @@ def test_an_order_built_in_one_day_says_nothing(sales) -> None:
 
 
 def test_an_item_built_by_others_says_so(sales, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(view_module, "outsource_of", lambda order: frozenset({HANGER}))
+    monkeypatch.setattr(rounds_module, "outsource_of", lambda order: frozenset({HANGER}))
     assert _notes(_read(sales, split_order(hanger=True)))[HANGER] == "1차 · 외주 · 도면 없음"
 
 

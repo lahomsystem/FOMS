@@ -5,8 +5,8 @@ from __future__ import annotations
 import datetime
 from typing import Any, Iterable, Optional
 
-from foms.areas.split_install.service.rounds import Round, split_rounds
-from foms.areas.split_install.service.view import DONE_WORD, split_install
+from foms.services.split_install.rounds import Round, split_rounds
+from foms.services.split_install.view import DONE_WORD, split_install
 from foms.services.datetime_kst import md_hm
 from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
 from foms.services.orders.drawing_confirm_partial import file_item_uids
@@ -23,8 +23,9 @@ MADE_WORD, MAKING_WORD = "제작 완료", "제작 중"
 
 
 def _is_over(one: Round) -> bool:
-    """그 차수의 시공이 끝났는지. 도면 없이 나가는 제품은 공장이 만들지 않으니 보지 않는다."""
-    return all(product.is_done for product in one.products if product.has_drawing)
+    """그 차수의 시공이 끝났는지. 도면 없이 나가는 제품은 공장이 만들지 않고, 외주 제품은 끝 표시가 남지 않아 보지 않는다."""
+    made = [product for product in one.products if product.has_drawing]
+    return all(product.is_done for product in [product for product in made if not product.is_outside] or made)
 
 
 def opening_day(order: Any, groups: list[DateGroup], day: Optional[str]) -> Optional[str]:
@@ -116,7 +117,7 @@ def attach_split(sheet: dict[str, Any], order: Any, sd: dict[str, Any], marks: l
     head = _head_round(rounds, picked)
     changed = changed_after_made(sd, marks, groups) if groups else {}
     word = MADE_WORD if _is_made(sd, marks, groups, head.day, sheet["stage"], changed) else MAKING_WORD
-    sheet["split"] = split_install(order, head.day, word, is_office=False)
+    sheet["split"] = split_install(order, head.day, word, is_office=False, by_first_day=True)
     sheet["head_day"] = head.day
     if not groups:
         return
