@@ -35,14 +35,14 @@
     "static/js/construction/foms-field-home.js:weekDragMove as follow",
     "static/js/construction/foms-field-home.js:weekDragEnd as letGo",
     "static/js/construction/foms-field-home.js:swallowClickUntil as swallow",
-    "static/js/construction/foms-field-home.js:@224 as swallowClick",
-    "static/js/construction/foms-field-home.js:@232 as putBack"
+    "static/js/construction/foms-field-home.js:@239 as swallowClick",
+    "static/js/construction/foms-field-home.js:@247 as putBack"
    ]
   },
   "frontend/construction_home/phone/home.ts": {
    "about": "휴대폰 화면 묶기.",
    "from": [
-    "static/js/construction/foms-field-home.js:@240 as onClick"
+    "static/js/construction/foms-field-home.js:@255 as onClick"
    ]
   },
   "frontend/construction_home/site/as-form.ts": {
