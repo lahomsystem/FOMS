@@ -24,6 +24,7 @@ from typing import Any
 import numpy as np
 from sqlalchemy.orm.attributes import flag_modified
 
+from foms.core.settings import locked_setting
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.drawing_agent_account import AGENT_NAME, ensure_agent_user
 from foms.services.drawing_wizard_part_memory import real_orders
@@ -89,6 +90,15 @@ def load_book(db) -> dict[str, Any]:
     return {'notes': notes, 'asked': asked, 'version': int(row.version or 0) if row is not None else 0}
 
 
+def _book_for_writing(db) -> dict[str, Any]:
+    """고쳐서 통째로 다시 쓸 노트. 읽을 때부터 잠그고 새로 읽는다. 커밋하거나 되돌리면 풀린다.
+
+    줄이 아직 없어도 이름으로 잠겨, 둘이 함께 첫 줄을 만들지 않는다.
+    """
+    locked_setting(db, SETTING_KEY)
+    return load_book(db)
+
+
 def _store(db, book: dict[str, Any]) -> None:
     row = _setting(db, lock=True)
     if row is None:
@@ -98,6 +108,7 @@ def _store(db, book: dict[str, Any]) -> None:
     row.setting_value = {'notes': book['notes'][-KEEP_NOTES:], 'asked': book['asked'][-KEEP_ASKED:]}
     flag_modified(row, 'setting_value')
     row.version = int(row.version or 0) + 1
+    db.flush()  # 세션이 저절로 내려보내지 않아, 이어서 잠그고 읽으면 방금 쓴 값이 옛 값으로 덮인다.
 
 
 def load_changes() -> list[dict[str, str]]:
@@ -224,7 +235,8 @@ def summary_line(note: dict[str, Any]) -> str:
 
 def create_weekly_note(db, now: datetime) -> dict[str, Any] | None:
     """이번 주 노트가 없으면 만들고 도면팀에 알린다(커밋은 부르는 쪽). 이미 있으면 None."""
-    book = load_book(db)
+    # 잠그고 읽어야 겹쳐 돈 작업이 같은 주 노트를 두 번 만들고 알리지 않는다.
+    book = _book_for_writing(db)
     if any(n.get('id') == week_id(now) for n in book['notes']):
         return None
     note = build_note(db, now, book)
@@ -245,7 +257,7 @@ def answer(db, note_id: str, qid: str, choice: str, user) -> dict[str, Any]:
     """질문에 답한다(커밋은 부르는 쪽). 이미 답한 질문은 새 답으로 바꾸고 기억 이름표도 다시 맞춘다."""
     if choice not in CHOICES:
         raise NoteError('고를 수 있는 답은 a · b · both 입니다.')
-    book = load_book(db)
+    book = _book_for_writing(db)
     note = next((n for n in book['notes'] if n.get('id') == note_id), None)
     question = next((q for q in (note or {}).get('questions') or [] if q.get('id') == qid), None)
     if question is None:
