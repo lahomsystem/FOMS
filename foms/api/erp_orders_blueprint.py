@@ -34,7 +34,7 @@ from foms.services.orders.blueprint_projection import (
     set_current_blueprint,
 )
 from foms.services.orders.order_mutation_policy import POLICY_REGISTRY, evaluate_policy
-from foms.services.orders.revision import execute_order_mutation
+from foms.services.orders.revision import execute_order_mutation, lock_order_row
 from foms.services.orders.upload_ticket import (
     UploadTicketError,
     UploadTicketForbidden,
@@ -148,7 +148,8 @@ def api_blueprint_complete(order_id):
             db.rollback()
             return _err("대상 주문과 일치하지 않는 ticket입니다.", 400)
 
-        order = db.query(Order).filter(Order.id == order_id).first()
+        # 같은 완료 요청이 다시 오면 올리기 표만 잠긴 채 여기 온다. 주문도 잠그고 읽어야 남의 저장이 남는다.
+        order = lock_order_row(db, order_id)
         current = set_current_blueprint(
             db, order, attachment=attachment, actor_user_id=getattr(user, "id", None))
         context = order_audit_context(order)

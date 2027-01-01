@@ -41,6 +41,7 @@ from foms.services.integrations.naver_commerce.triage_count import (
     remember_triage_pending_count,
 )
 from foms.services.integrations.naver_commerce.fulfillment import CLOSE_NOW_RELATIONS
+from foms.services.integrations.naver_commerce.link_marks import marks_to_change
 from foms.services.integrations.naver_commerce.mapping import (
     CLAIM_BLOCK_KEYS,
     RELATION_LABELS,
@@ -6785,8 +6786,6 @@ def naver_ingest_dock_state(link_id: int):
     Body(JSON, 부분 갱신): ``checked``(bool) / ``assigned_main``(str|null —
     형제 본품 external_id, ``"COMMON"``(주문 전체), 또는 null=미정).
     """
-    import copy as copy_module
-
     from sqlalchemy.orm.attributes import flag_modified
 
     from foms.services.integrations.naver_commerce.dock import ASSIGN_COMMON
@@ -6805,7 +6804,7 @@ def naver_ingest_dock_state(link_id: int):
         return jsonify({"success": False, "data": None,
                         "error": "checked 또는 assigned_main 이 필요합니다."}), 400
 
-    state = copy_module.deepcopy(link.triage_state) if isinstance(link.triage_state, dict) else {}
+    state = marks_to_change(link)
     user_id = session.get("user_id")
     now_str = now_utc_naive().strftime("%Y-%m-%d %H:%M:%S")
 
