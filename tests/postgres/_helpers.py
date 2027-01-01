@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import itertools
 import time
 from typing import Iterator
 
@@ -60,9 +61,12 @@ def utc_now():
     return now_utc_naive()
 
 
+_CALLS = itertools.count()
+
+
 def time_suffix() -> str:
-    """시험 간 충돌을 막는 시간 기반 접미사."""
-    return str(int(time.time() * 1_000_000) % 10_000_000)
+    """시험 간 충돌을 막는 시간 기반 접미사. 시계가 몇 밀리초씩 건너뛰어도 겹치지 않게 부를 때마다 하나씩 더한다."""
+    return str((int(time.time() * 1_000_000) + next(_CALLS)) % 10_000_000)
 
 
 def run_migration(conn, func) -> None:
