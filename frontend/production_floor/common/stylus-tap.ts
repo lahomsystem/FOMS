@@ -31,7 +31,7 @@ interface Touching extends Aim {
 }
 
 let pen: Touching | null = null;
-let guard: (Aim & { x: number; y: number; until: number }) | null = null;
+let guard: (Aim & { x: number; y: number; finger: boolean; until: number }) | null = null;
 let pressing = false;
 
 const showPressed = (button: HTMLElement, on: boolean): void => { button.classList.toggle('is-pen-down', on); };
@@ -44,7 +44,11 @@ function letGo(): void {
 const dropGuard = (): void => { guard = null; };
 
 function onDown(event: PointerEvent): void {
-  if (event.pointerType === 'touch') fingerDown(event, pen !== null);
+  if (event.pointerType === 'touch') {
+    // 새 손가락 누름이면 앞 손가락 누름에 뒤따라온 click 은 이미 지나갔다([닫기] 뒤 같은 자리 카드).
+    if (guard?.finger) dropGuard();
+    fingerDown(event, pen !== null);
+  }
   // 펜을 쥔 손바닥은 touch 로 함께 올 수 있어 마우스와 펜만 막기를 푼다.
   if (event.pointerType !== 'mouse' && event.pointerType !== 'pen') return;
   dropGuard();
@@ -111,8 +115,8 @@ function whyNot({ button, snapped, since, farthest, ...from }: Touching, x: numb
 }
 
 /** 단추를 바로 누르고, 뒤따라 올 브라우저의 click 을 막을 준비를 한다. */
-function hit(aim: Aim, x: number, y: number): void {
-  guard = { ...aim, x, y, until: performance.now() + GUARD };
+function hit(aim: Aim, x: number, y: number, finger: boolean): void {
+  guard = { ...aim, x, y, finger, until: performance.now() + GUARD };
   pressing = true;
   try {
     aim.button.click();
@@ -129,7 +133,7 @@ function finish(held: Touching, x: number, y: number): void {
     return;
   }
   const pressedAt = performance.now();
-  hit({ button: held.button, snapped: held.snapped }, x, y);
+  hit({ button: held.button, snapped: held.snapped }, x, y, false);
   count('hits');
   timeNextPaint(pressedAt);
 }
@@ -137,7 +141,7 @@ function finish(held: Touching, x: number, y: number): void {
 function onUp(event: PointerEvent): void {
   const { pointerId, clientX, clientY } = event;
   const button = event.pointerType === 'touch' ? fingerUp(event) : null;
-  if (button) hit({ button, snapped: false }, clientX, clientY);
+  if (button) hit({ button, snapped: false }, clientX, clientY, true);
   if (pen && pointerId === pen.id) finish(pen, clientX, clientY);
 }
 

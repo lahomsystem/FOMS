@@ -120,6 +120,16 @@ describe('손가락으로 누르기', () => {
     expect(blocked(seen, 'touchstart')).toEqual([true, false]);
   });
 
+  it('손가락으로 창을 닫고 바로 같은 자리를 누르면 그 누름은 막지 않는다', async () => {
+    const close: Step = () => { need(document, '[data-name="요청"]').addEventListener('click', () => { need(document, '[data-fixed]').remove(); }); };
+    const behind: Step = () => { document.body.insertAdjacentHTML('beforeend', '<button data-name="카드 뒤" data-box="400,510,600,562"></button>');
+      need(document, '[data-name="카드 뒤"]').addEventListener('click', () => { notes.push(['눌림', '카드 뒤']); }); };
+    const trusted: Step = () => { const click = new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1, clientX: REQUEST[0], clientY: REQUEST[1] });
+      Object.defineProperty(click, 'isTrusted', { value: true }); need(document, '[data-name="카드 뒤"]').dispatchEvent(click); };
+    const seen = await tap([asWindow, close, finger(REQUEST), lift(REQUEST), behind, trusted, wait(300), finger(REQUEST), lift(REQUEST), trusted, finger(REQUEST), lift(REQUEST), trusted]);
+    expect(pressed(seen)).toEqual(['요청', '카드 뒤', '카드 뒤']);
+  });
+
   it('밀거나 너무 오래 대거나 브라우저가 가져가거나 손바닥이면 누르지 않는다', async () => {
     const seen = await tap([asWindow, finger(REQUEST), move([540, 530], FINGER), lift(REQUEST), finger(REQUEST), wait(1300), lift(REQUEST),
       finger(REQUEST), pointer('pointercancel', REQUEST, FINGER), lift(REQUEST), finger(REQUEST, { width: 140 }), lift(REQUEST), finger(REQUEST), finger(REQUEST), lift([700, 530])]);
