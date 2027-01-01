@@ -277,7 +277,7 @@
     "foms/web/admin/routes.py": "f46b6e68ab3969c6",
     "foms/web/auth/__init__.py": "8f50f0a3bb5ef4a9",
     "foms/web/auth/routes.py": "8d69b914a69ea65d",
-    "models.py": "b21a1d0f9a4faaf7"
+    "models.py": "16a221439825b3d1"
    },
    "rest": {},
    "text": "7ce1038d350ca5d5"
@@ -629,8 +629,8 @@
     "foms/services/notifications/recipients.py": "e1d3581808bb7f77",
     "foms/services/orders/drawing_confirm_partial.py": "7d18b7a8317462e6",
     "foms/services/orders/drawing_customer_send.py": "12e0f6922040f929",
-    "foms/services/orders/drawing_transfer.py": "6b73573d855c9344",
-    "foms/services/orders/order_mutation_policy.py": "b810f7bfd0ab76c8",
+    "foms/services/orders/drawing_transfer.py": "0ff807b058d15619",
+    "foms/services/orders/order_mutation_policy.py": "43960d2f1d0487d9",
     "foms/services/orders/revision.py": "cdbfd08603e0937e",
     "foms/services/orders/upload_ticket.py": "58eb0275f9e2e75f",
     "foms/services/partners/drawing_confirm.py": "5ae0dc8ed29393b7",
@@ -655,7 +655,7 @@
     "foms/web/auth/__init__.py": "8f50f0a3bb5ef4a9",
     "foms/web/auth/routes.py": "8d69b914a69ea65d",
     "foms/web/cs/partner_statements.py": "cffd3c57f8a930cd",
-    "models.py": "b21a1d0f9a4faaf7"
+    "models.py": "16a221439825b3d1"
    },
    "rest": {},
    "text": "5579c328f3ddaf73"
@@ -782,7 +782,7 @@
     "foms/services/orders/drawing_confirm_partial.py": "7d18b7a8317462e6",
     "foms/services/orders/drawing_customer_send.py": "12e0f6922040f929",
     "foms/services/orders/erp_policy_constants.py": "9b7c3dd548fe2eb1",
-    "foms/services/orders/order_mutation_policy.py": "b810f7bfd0ab76c8",
+    "foms/services/orders/order_mutation_policy.py": "43960d2f1d0487d9",
     "foms/services/orders/revision.py": "cdbfd08603e0937e",
     "foms/services/partners/item_options.py": "bf98e55193e214b5",
     "foms/services/partners/items_edit.py": "9112f3b7628b089e",
@@ -796,7 +796,7 @@
     "foms/services/partners/view.py": "dad9de4a3054d8d5",
     "foms/services/partners/width_presets.py": "4e3a2c16a4bfb3ee",
     "foms/services/shipment_dashboard_helpers.py": "42bf7d651b70e76f",
-    "models.py": "b21a1d0f9a4faaf7"
+    "models.py": "16a221439825b3d1"
    },
    "rest": {},
    "text": "94fa469ca22247fd"
@@ -943,7 +943,7 @@
     "foms/api/partner/uploads.py:item_index_for_upload → foms/areas/partner_portal/service/uploads.py:item_index_for_upload": {"old": "87200d43346ccd07", "new": "87200d43346ccd07", "verdict": "같음"},
     "foms/services/channel_client.py:build_channel_bot_name → foms/core/channeltalk.py:build_channel_bot_name": {"old": "28611b5b7576c712", "new": "df5d30d5c8cae3a0", "verdict": "다름", "beside": true},
     "foms/services/channel_client.py:is_configured → foms/core/channeltalk.py:is_configured": {"old": "e3ad2181f671b9c7", "new": "6680f9344751f9a5", "verdict": "다름", "beside": true},
-    "foms/services/channel_client.py:send_group_message → foms/core/channeltalk.py:send_group_message": {"old": "f869987d77807b77", "new": "ecd13a3fd049a20e", "verdict": "다름", "beside": true},
+    "foms/services/channel_client.py:send_group_message → foms/core/channeltalk.py:send_group_message": {"old": "dbaf998ec86a3342", "new": "ecd13a3fd049a20e", "verdict": "다름", "beside": true},
     "foms/services/notifications/badge_cache.py:invalidate_badge_cache_for_user_ids → foms/core/notify.py:invalidate_badge_cache_for_user_ids": {"old": "418cdadf70afe861", "new": "ba51b13c901ba848", "verdict": "다름", "beside": true},
     "foms/services/notifications/recipients.py:broad_recipient_ids → foms/core/notify_people.py:broad_recipient_ids": {"old": "f2b1ffa881041a59", "new": "61ce2866160969a4", "verdict": "다름", "beside": true},
     "foms/services/notifications/recipients.py:fan_out_new_notification → foms/core/notify.py:fan_out_new_notification": {"old": "bd6d060ea59d0c6b", "new": "5d506f9a85aae673", "verdict": "다름", "beside": true},
@@ -1148,13 +1148,13 @@
     "foms/services/__init__.py": "2defc5818aacdb18",
     "foms/services/audit_writer.py": "c80693d5e45d0c4b",
     "foms/services/auth/partner_scope.py": "97519949d388a8a0",
-    "foms/services/channel_client.py": "977d8637f129d0b0",
+    "foms/services/channel_client.py": "b570fca4f4aecebb",
     "foms/services/channel_policy.py": "db73a9f6cb7ea9a2",
     "foms/services/common/dashboard_cache.py": "652508e73bb073b4",
     "foms/services/datetime_kst.py": "3ef85447540cfd9f",
     "foms/services/erp_sync_columns.py": "aa90f22f5ed5cfef",
     "foms/services/error_logging.py": "59f67d4c37f8b3ea",
-    "foms/services/files/heic_convert.py": "54999af3c4750e2d",
+    "foms/services/files/heic_convert.py": "24325d77da921ef4",
     "foms/services/files/upload_policy.py": "191a37ec30f6d9cd",
     "foms/services/jobs/queue.py": "b9786043f568feb2",
     "foms/services/notifications/__init__.py": "1191ce2e31b78812",
@@ -1172,6 +1172,7 @@
     "foms/services/orders/revision.py": "cdbfd08603e0937e",
     "foms/services/orders/soft_delete.py": "866ce0dda60943be",
     "foms/services/orders/structured_item_uid.py": "a1dc76dbcab39b9b",
+    "foms/services/outbound_msg_guard.py": "f68e983fdbc589a7",
     "foms/services/partners/info_edit.py": "aa410e901047e9d4",
     "foms/services/partners/item_options.py": "bf98e55193e214b5",
     "foms/services/partners/items_edit.py": "9112f3b7628b089e",
@@ -1185,7 +1186,7 @@
     "foms/services/partners/schedule_request.py": "160e3af1cbcfb60b",
     "foms/services/partners/view.py": "dad9de4a3054d8d5",
     "foms/services/storage.py": "d175bdc3207603c4",
-    "models.py": "b21a1d0f9a4faaf7"
+    "models.py": "16a221439825b3d1"
    },
    "rest": {},
    "text": "d94a9e250d859dd7"
@@ -1450,10 +1451,10 @@
     "foms/api/partner/notices.py": "585974169c09dd72",
     "foms/api/partner/statements.py": "8c8e6f4c27e553f8",
     "foms/api/partner_statements_staff.py": "36cad9d3ad82b516",
-    "foms/api/wdcalculator/blueprint.py": "0bc304d0c5322e6f",
+    "foms/api/wdcalculator/blueprint.py": "8460b4dd0318bc23",
     "foms/areas/drawing_base/service/confirm_cleanup.py": "f93dd5a05aa6c12e",
     "foms/areas/drawing_base/service/final_drawing_gate.py": "dd02045b22876744",
-    "foms/areas/drawing_base/service/transfer.py": "6a294d85c15272a9",
+    "foms/areas/drawing_base/service/transfer.py": "fac23120ac164b9e",
     "foms/areas/partner_admin/queries/price_list.py": "619f7afa7f2c60ba",
     "foms/areas/partner_admin/service/price_list.py": "c15b6da854e94571",
     "foms/areas/partner_admin/service/statement_profile.py": "dcf7c6f7182cebea",
@@ -1537,7 +1538,7 @@
     "foms/services/orders/dashboard_control_tower.py": "f4e775177bf88906",
     "foms/services/orders/drawing_customer_send.py": "12e0f6922040f929",
     "foms/services/orders/drawing_revision_files.py": "3b33dc761230e9d0",
-    "foms/services/orders/drawing_transfer.py": "6b73573d855c9344",
+    "foms/services/orders/drawing_transfer.py": "0ff807b058d15619",
     "foms/services/orders/final_drawing_gate.py": "dad44bbcfe503a89",
     "foms/services/orders/glance_rules.py": "a25aacb929e55554",
     "foms/services/orders/item_construction_done.py": "06df9ef3f113c862",
@@ -1581,7 +1582,7 @@
     "foms/services/shipment_dashboard_helpers.py": "42bf7d651b70e76f",
     "foms/web/partner/__init__.py": "2a181f13827187dd",
     "foms/web/partner/statements.py": "a6cc10b739d6c111",
-    "models.py": "b21a1d0f9a4faaf7",
+    "models.py": "16a221439825b3d1",
     "tools/qa/moves/partner/R5-p1.json": "d94a9e250d859dd7"
    },
    "rest": {},
@@ -1830,7 +1831,7 @@
     "foms/services/error_logging.py": "59f67d4c37f8b3ea",
     "foms/services/feature_flags.py": "a33b705f1b3d5f65",
     "foms/services/files/__init__.py": "ab0d6fb79fa91ba9",
-    "foms/services/files/heic_convert.py": "54999af3c4750e2d",
+    "foms/services/files/heic_convert.py": "24325d77da921ef4",
     "foms/services/files/list_thumb.py": "2fac4c7cef9192c7",
     "foms/services/files/upload_policy.py": "191a37ec30f6d9cd",
     "foms/services/jobs/queue.py": "b9786043f568feb2",
@@ -1854,7 +1855,7 @@
     "foms/services/orders/drawing_gate_followups.py": "c5c59ba2d5925d76",
     "foms/services/orders/drawing_receipt_command.py": "fcda24e1f3615539",
     "foms/services/orders/drawing_revision_files.py": "3b33dc761230e9d0",
-    "foms/services/orders/drawing_transfer.py": "6b73573d855c9344",
+    "foms/services/orders/drawing_transfer.py": "0ff807b058d15619",
     "foms/services/orders/erp_policy_constants.py": "9b7c3dd548fe2eb1",
     "foms/services/orders/erp_policy_data_access.py": "d2e23330d6d0d1a7",
     "foms/services/orders/erp_policy_permissions.py": "b6a6dfcd2b187e13",
@@ -1881,7 +1882,7 @@
     "foms/services/partners/revision.py": "e3a06cacbde2b09e",
     "foms/services/partners/schedule_request.py": "160e3af1cbcfb60b",
     "foms/services/storage.py": "d175bdc3207603c4",
-    "models.py": "b21a1d0f9a4faaf7",
+    "models.py": "16a221439825b3d1",
     "tools/qa/moves/partner/R5-p1.json": "d94a9e250d859dd7",
     "tools/qa/moves/partner/R5-p2.json": "c53ba10a3a806e07"
    },

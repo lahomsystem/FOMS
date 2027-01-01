@@ -103,6 +103,7 @@ def test_alerts_that_are_not_sent(monkeypatch, seed, expected):
 @pytest.mark.parametrize("result, kept", [
     ({"success": True, "message_id": "m-1"}, "'m-1'"),
     ({"success": True}, "'sent'"),
+    ({"success": False, "error": "test_server_blocked"}, "'test_server_blocked'"),
 ])
 def test_sent_alert_is_kept_in_the_order(monkeypatch, result, kept):
     answer, logs = _handle(monkeypatch, _waiting(), result)

@@ -17,6 +17,7 @@ from foms.services import channel_client
 from foms.services.channel_policy import build_message_blocks, get_routing_group_id
 from foms.services.datetime_kst import get_today_kst, now_utc_naive
 from foms.services.order_date_sync import collect_order_schedule_date_specs
+from foms.services.outbound_msg_guard import BLOCKED_ERROR_CODE
 from models import DomainSideEffectOutbox, Order
 
 _LOGGER = logging.getLogger("sidefx_measure_same_day")
@@ -162,8 +163,8 @@ def _is_still_due(session: Session, order: Order, date: str, dedupe_key: str) ->
     return True
 
 
-def _send(order: Order, group_id: Any) -> Any:
-    """긴급방에 글을 보내고 채널톡이 준 글 번호를 돌려준다.
+def _send(order: Order, group_id: Any) -> tuple[Any, Optional[str]]:
+    """긴급방에 글을 보내고 (채널톡이 준 글 번호, 오류 코드)를 돌려준다. 스테이징에서 막힌 방이면 번호 없이 코드만 온다.
 
     Raises:
         MeasureSameDayDeliveryError: 채널톡이 받지 않았다(재시도 대상).
@@ -173,11 +174,13 @@ def _send(order: Order, group_id: Any) -> Any:
     result = channel_client.send_group_message(
         str(group_id), text, blocks=blocks, bot_name=BOT_NAME
     )
+    if isinstance(result, dict) and result.get("error") == BLOCKED_ERROR_CODE:
+        return None, BLOCKED_ERROR_CODE
     if not isinstance(result, dict) or not result.get("success"):
         raise MeasureSameDayDeliveryError(
             f"channeltalk send failed (order={order.id}, effect={EFFECT_TYPE})"
         )
-    return result.get("message_id") or "sent"
+    return result.get("message_id") or "sent", None
 
 
 def handle_measure_same_day_alert(row: DomainSideEffectOutbox) -> None:
@@ -215,7 +218,7 @@ def handle_measure_same_day_alert(row: DomainSideEffectOutbox) -> None:
         )
         return
 
-    message_id = _send(order, group_id)
+    message_id, error = _send(order, group_id)
     _append_history(
-        session, order, dedupe_key=dedupe_key, date=date, message_id=message_id, error=None
+        session, order, dedupe_key=dedupe_key, date=date, message_id=message_id, error=error
     )
