@@ -25,6 +25,7 @@ from typing import Any, Optional
 import requests
 
 from foms.services import channel_client
+from foms.services.outbound_msg_guard import BLOCKED_ERROR_CODE
 
 logger = logging.getLogger(__name__)
 
@@ -37,10 +38,14 @@ _REQUEST_ID = re.compile(r"[A-Za-z0-9_-]{1,64}")
 
 
 def _post_message(brand: str, chat_segment: str, body: dict[str, Any], *, bot_name: str) -> Optional[Any]:
-    """Open API 상담 글 쓰기 POST 한 번 — 그 브랜드 열쇠가 없으면 ``None``. 요청 예외는 그대로 올린다(부르는 쪽이 가른다)."""
+    """Open API 상담 글 쓰기 POST 한 번 — 그 브랜드 열쇠가 없으면 ``None``. 요청 예외는 그대로 올린다(부르는 쪽이 가른다).
+
+    스테이징에서 허용하지 않은 상담이면 :class:`foms.services.channel_client.ChannelSendBlocked` 를 올린다.
+    """
     headers = channel_client._open_api_headers(brand)
     if headers is None:
         return None
+    channel_client.ensure_target_allowed(user_chat_id=chat_segment)
     return channel_client.requests.post(f"{channel_client._OPEN_API_BASE}/open/user-chats/{chat_segment}/messages",
                                         params={"botName": bot_name}, json=body, headers=headers, timeout=10)
 
@@ -79,7 +84,7 @@ def send_public_bot_message(user_chat_id: str, plain_text: str, *, channel_id: s
     Returns:
         ``{'success': bool, 'message_id': str | None, 'created_at': Any, 'error': str | None}`` — ``request_failed`` 는
         받았는지 모름(시간 초과 · 연결 오류 · 5xx), ``provider_error`` 는 확실히 거절(4xx · 앱 함수 오류 응답),
-        ``not_configured`` 는 앱 비밀이 없어 부르지 않음.
+        ``not_configured`` 는 앱 비밀이 없어 부르지 않음, ``test_server_blocked`` 는 스테이징이라 부르지 않음.
 
     Raises:
         ValueError: 상담 id · 채널 · requestId 꼴이 틀렸다(네트워크 전).
@@ -97,6 +102,8 @@ def send_public_bot_message(user_chat_id: str, plain_text: str, *, channel_id: s
                "params": {"channelId": channel_id, "userChatId": user_chat_id, "dto": dto}}
     try:
         data = channel_client._call_native_function(payload, channel_id)
+    except channel_client.ChannelSendBlocked:
+        return _failed(BLOCKED_ERROR_CODE)
     except requests.HTTPError as exc:
         status = getattr(exc.response, "status_code", None)
         known = isinstance(status, int) and status < 500
@@ -150,6 +157,8 @@ def send_user_chat_buttons(
     }
     try:
         resp = _post_message(brand, user_chat_id, body, bot_name=bot_name)
+    except channel_client.ChannelSendBlocked:
+        return {"success": False, "message_id": None, "error": BLOCKED_ERROR_CODE}
     except Exception as exc:
         logger.error("[채널톡] 버튼 메시지 요청 실패 (chat=%s): %s", user_chat_id, exc)
         return {"success": False, "message_id": None, "error": "request_failed"}

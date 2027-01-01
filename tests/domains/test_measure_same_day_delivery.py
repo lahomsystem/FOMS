@@ -21,6 +21,7 @@ from db import db_session, engine
 from foms.services import channel_client
 from foms.services.notifications import measure_same_day as msd
 from foms.services.notifications import measure_same_day_delivery as delivery
+from foms.services.outbound_msg_guard import BLOCKED_ERROR_CODE
 from foms.services.sidefx_outbox import enqueue_side_effect
 from foms.services.sidefx_worker import run_delivery_once
 from models import DomainSideEffectOutbox, Order, OrderEvent
@@ -282,3 +283,19 @@ def test_history_write_keeps_concurrent_order_save(app, fixed_today, channel, mo
     sd = db_session.get(Order, order_id).structured_data or {}
     assert sd.get("memo_concurrent") == "다른 창에서 저장"
     assert sd[delivery.HISTORY_KEY][-1]["message_id"] == "m-2"
+
+
+def test_blocked_room_on_staging_closes_without_retry(app, fixed_today, channel):
+    """스테이징에서 막힌 방은 이력만 남기고 DONE 으로 닫는다(다시 보내려 하지 않는다)."""
+    channel["result"] = {"success": False, "message_id": None, "error": BLOCKED_ERROR_CODE}
+    order = _order()
+    row = _row(order)
+
+    for _ in range(2):
+        _deliver()
+
+    assert len(channel["calls"]) == 1
+    db_session.expire_all()
+    assert db_session.get(DomainSideEffectOutbox, row.id).status == "DONE"
+    history = _history(order.id)
+    assert [(item["message_id"], item["error"]) for item in history] == [(None, BLOCKED_ERROR_CODE)]

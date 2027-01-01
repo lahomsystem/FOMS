@@ -13,7 +13,9 @@ import requests
 from urllib3.exceptions import NewConnectionError
 
 from foms.platform.base_url import get_base_url
+from foms.platform.sentry_setup import resolve_environment
 from foms.services import channel_token_cache
+from foms.services.outbound_msg_guard import BLOCKED_ERROR_CODE
 
 logger = logging.getLogger(__name__)
 
@@ -40,6 +42,46 @@ _BOT_NAME_MAX_LEN = 40
 # Token cache: {channel_id: (access_token, expires_at_unix_ts)}
 _token_lock = Lock()
 _token_cache: dict[str, tuple[str, float]] = {}
+
+#: 스테이징에서 글을 받아도 되는 시험용 방 · 상담 번호(쉼표로 나눔). 실제 번호는 Railway 변수에만 넣는다(저장소는 PUBLIC).
+ALLOWLIST_ENV = "FOMS_CHANNEL_SEND_ALLOWLIST"
+#: AI 초안 메모가 이미 쓰는 시험 상담 번호(:mod:`foms.services.cs_agent.memo`) — 상담 글은 이 번호로도 보낸다.
+_TEST_CHATS_ENV = "FOMS_CS_MEMO_TEST_CHAT_IDS"
+
+
+class ChannelSendBlocked(RuntimeError):
+    """스테이징에서 허용하지 않은 방 · 상담이라 보내지 않았다(채널톡을 부르기 전). 다시 보낼 일이 아니다."""
+
+
+def _is_test_server() -> bool:
+    """스테이징인가. 확실하지 않으면 아니라고 답한다 — 운영 알림이 끊기면 안 된다.
+
+    Railway 환경 이름은 스테이징도 ``production`` 이라 프로젝트 이름으로 가른다. 운영 프로젝트에 ``FOMS_ENV=staging`` 이
+    잘못 들어가도 운영이고, 스테이징 프로젝트에 ``FOMS_ENV=production`` 이 들어가도 스테이징이다.
+    """
+    project = (os.environ.get("RAILWAY_PROJECT_NAME") or "").strip().upper()
+    if project.endswith("-PRODUCTION"):
+        return False
+    return project.endswith("-DEV") or resolve_environment().lower() == "staging"
+
+
+def ensure_target_allowed(group_id: Any = "", *, user_chat_id: Any = "") -> None:
+    """채널톡에 쓰는 모든 길이 요청 바로 앞에 부른다. 스테이징이면 허용 목록에 적은 방 · 상담만 지나간다.
+
+    Raises:
+        ChannelSendBlocked: 스테이징인데 허용 목록에 없다(목록이 없거나 비어 있으면 모두 막는다).
+    """
+    if not _is_test_server():
+        return
+    names = (ALLOWLIST_ENV, _TEST_CHATS_ENV) if user_chat_id else (ALLOWLIST_ENV,)
+    allowed = {part.strip() for name in names for part in os.environ.get(name, "").split(",")} - {""}
+    target = str(user_chat_id or group_id or "").strip()
+    if target in allowed:
+        return
+    logger.warning("[채널톡] 스테이징 발송 막음: 허용 목록에 없는 곳이라 보내지 않았습니다 (%s=%s)",
+                   "chat" if user_chat_id else "group", target or "-")
+    raise ChannelSendBlocked("스테이징에서는 허용한 시험용 방으로만 보냅니다. 이 글은 보내지 않았습니다.")
+
 
 def is_configured() -> bool:
     """Return whether the required ChannelTalk env vars are configured."""
@@ -212,7 +254,12 @@ def _call_native_function(payload: dict[str, Any], channel_id: str = "") -> dict
 
     Returns:
         응답 JSON dict(``result`` 또는 ``error``).
+
+    Raises:
+        ChannelSendBlocked: 스테이징에서 허용하지 않은 방 · 상담(토큰도 받지 않는다).
     """
+    params = payload.get("params") or {}
+    ensure_target_allowed(params.get("groupId"), user_chat_id=params.get("userChatId"))
     access_token = _get_access_token(channel_id)
     data = _put_native_function(payload, access_token)
     err = data.get("error") or {}
@@ -261,6 +308,8 @@ def send_user_chat_message(
     }
     try:
         data = _call_native_function(payload, channel_id)
+    except ChannelSendBlocked:
+        return {"success": False, "message_id": None, "error": BLOCKED_ERROR_CODE}
     except Exception as exc:
         logger.error("[채널톡] writeUserChatMessage 실패 (chat=%s): %s", user_chat_id, exc)
         return {"success": False, "message_id": None, "error": "request_failed"}
@@ -315,6 +364,10 @@ def label_user_chat(
     headers = _open_api_headers(brand)
     if headers is None:
         return {"success": False, "error": "not_configured"}
+    try:
+        ensure_target_allowed(user_chat_id=user_chat_id)
+    except ChannelSendBlocked:
+        return {"success": False, "error": BLOCKED_ERROR_CODE}
     calls = []
     if user_id and customer_name:
         calls.append((f"{_OPEN_API_BASE}/open/users/{user_id}", {"profile": {"name": customer_name}}))
@@ -342,7 +395,11 @@ def send_group_message(
     bot_name: str = "FOMS",
     raise_on_error: bool = False,
 ) -> dict[str, Any]:
-    """Send a message to a ChannelTalk group chat."""
+    """Send a message to a ChannelTalk group chat.
+
+    스테이징에서 막힌 방이면 ``raise_on_error`` 일 때 :class:`ChannelSendBlocked` 를 올리고, 아니면 답에
+    ``error`` = ``test_server_blocked`` 를 싣는다(다시 보낼 일이 아니라는 표지).
+    """
     if not group_id:
         logger.warning("[채널톡] group_id 없음 - 전송 건너뜀")
         return {"success": False, "message_id": None}
@@ -373,6 +430,10 @@ def send_group_message(
         message_id = ((data.get("result") or {}).get("message") or {}).get("id")
         logger.info("[채널톡] 메시지 전송 완료 (group=%s, message_id=%s)", group_id, message_id)
         return {"success": True, "message_id": message_id}
+    except ChannelSendBlocked:
+        if raise_on_error:
+            raise
+        return {"success": False, "message_id": None, "error": BLOCKED_ERROR_CODE}
     except Exception as exc:
         logger.error("[채널톡] 메시지 전송 실패 (group=%s): %s", group_id, exc)
         if raise_on_error:

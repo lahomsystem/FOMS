@@ -15,6 +15,7 @@ from urllib.parse import quote
 import requests
 
 from foms.services import channel_client
+from foms.services.outbound_msg_guard import BLOCKED_ERROR_CODE
 
 logger = logging.getLogger(__name__)
 
@@ -108,7 +109,8 @@ def send_private_memo(
     :func:`foms.services.channel_client.send_user_chat_message` 와 같다. 글은 로그에 싣지 않는다.
 
     실패 코드: ``request_failed`` 는 채널톡이 받았는지 모름(시간 초과 · 연결 오류 · 5xx) — 부르는 쪽은 다시 보내지 않고
-    다시 읽어 맞춘다. ``provider_error`` 는 확실히 거절(4xx · 앱 함수 오류 응답).
+    다시 읽어 맞춘다. ``provider_error`` 는 확실히 거절(4xx · 앱 함수 오류 응답). ``test_server_blocked`` 는 스테이징에서
+    허용하지 않은 상담이라 부르지 않음.
 
     Args:
         user_chat_id: 채널톡 userChat id.
@@ -138,6 +140,8 @@ def send_private_memo(
         _require_private(payload["params"]["dto"]["options"], NATIVE_PRIVATE)
         try:
             data = channel_client._call_native_function(payload, channel_id)
+        except channel_client.ChannelSendBlocked:
+            return {"success": False, "message_id": None, "error": BLOCKED_ERROR_CODE}
         except requests.HTTPError as exc:
             status = getattr(exc.response, "status_code", None)
             known = isinstance(status, int) and status < 500
@@ -158,8 +162,11 @@ def send_private_memo(
     body = {"plainText": plain_text, "buttons": button_items, "options": [OPEN_API_PRIVATE]}
     _require_private(body["options"], OPEN_API_PRIVATE)
     try:
+        channel_client.ensure_target_allowed(user_chat_id=user_chat_id)
         resp = requests.post(f"{channel_client._OPEN_API_BASE}/open/user-chats/{quote(user_chat_id, safe='')}/messages",
                              params={"botName": bot_name}, json=body, headers=headers, timeout=10)
+    except channel_client.ChannelSendBlocked:
+        return {"success": False, "message_id": None, "error": BLOCKED_ERROR_CODE}
     except Exception as exc:
         logger.error("[채널톡] 내부 메모(버튼) 요청 실패 (chat=%s): %s", user_chat_id, type(exc).__name__)
         return {"success": False, "message_id": None, "error": "request_failed"}

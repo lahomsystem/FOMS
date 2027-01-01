@@ -10,7 +10,7 @@
   tx 로 commit 한다. 실패해도 worker 는 롤백하지 않고 commit 하므로 세션에 쓴 기록은 남는다.
 * **당일 전용**: 예약 날짜가 오늘(KST)이 아니거나 지금 실측일에 오늘이 없으면 보내지 않고
   끝낸다(DONE). 몇 시간 뒤 재시도해 어제 일을 알리는 것은 해롭다.
-* **재시도**: 벤더 실패(``success`` False 또는 예외)만 예외로 올린다. 그룹 끔·미설정은 DONE.
+* **재시도**: 벤더 실패(``success`` False 또는 예외)만 예외로 올린다. 그룹 끔·미설정·스테이징에서 막힌 방은 DONE.
 * **멱등**: 이력 ``structured_data.channeltalk_push_urgent_measure`` 에 같은 멱등키로
   ``message_id`` 가 있으면 다시 보내지 않는다.
 """
@@ -33,6 +33,7 @@ from foms.services.notifications.measure_same_day import (
     build_measure_same_day_payload,
 )
 from foms.services.order_date_sync import collect_order_schedule_date_specs
+from foms.services.outbound_msg_guard import BLOCKED_ERROR_CODE
 from models import DomainSideEffectOutbox, Order
 
 _LOGGER = logging.getLogger("sidefx_measure_same_day")
@@ -202,6 +203,11 @@ def handle_measure_same_day_alert(row: DomainSideEffectOutbox) -> None:
     result = channel_client.send_group_message(
         str(group_id), text, blocks=blocks, bot_name=BOT_NAME
     )
+    if isinstance(result, dict) and result.get("error") == BLOCKED_ERROR_CODE:
+        _append_history(
+            session, order, dedupe_key=dedupe_key, date=date, message_id=None, error=BLOCKED_ERROR_CODE
+        )
+        return
     if not isinstance(result, dict) or not result.get("success"):
         raise MeasureSameDayDeliveryError(
             f"channeltalk send failed (order={order_id}, effect={EFFECT_TYPE})"
