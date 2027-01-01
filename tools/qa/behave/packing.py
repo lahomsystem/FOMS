@@ -101,10 +101,10 @@ def list_add(tab: Tab) -> None:
 
 
 def list_add_on_site(tab: Tab) -> None:
-    """휴대폰에서 항목을 더한다. 셸이 이 폼을 찾기 폼으로 보고 화면까지 옮겨 창이 사라지므로, 더할 때마다 화면을 다시 연다."""
-    for label in ("여분 손잡이", ""):
-        on_site(tab, 18)
-        tab.click(LIST_OPEN, name="창 열기")
+    """휴대폰에서 항목을 잇달아 더한다. 화면이 옮겨 가지 않고 창이 그대로 열려 있어야 둘째 것을 더할 수 있다."""
+    on_site(tab, 18)
+    tab.click(LIST_OPEN, name="창 열기")
+    for label in ("여분 손잡이", "", "여분 경첩"):
         add(tab, ADD, label, "3")
 
 

@@ -304,7 +304,7 @@
   "templates/production/sheet.html": ["052d99036d5d4a21", "7c507743711e117e"],
   "templates/shipment/partials/packing_factory_assets.html": ["4677896355747c85", "5b5a2bee9f367ebe"],
   "templates/shipment/partials/packing_prod_entry.html": ["fe46ab0dcbc1040f", "0c91a55bace00e6a"],
-  "templates/shipment/partials/packing_sheet.html": ["a07f982c4f57db6d", "907bc5a8d664be09"],
+  "templates/shipment/partials/packing_sheet.html": ["61f12227d04e7688", "da34b6e8230ae29b"],
   "templates/shipment/partials/remake_board.html": ["d8745476f038fbe0", "cb682bba5460a75b"]
  },
  "tables": {
@@ -317,7 +317,7 @@
   "scripts": {
    "pairs": {
     "static/js/shipment/foms-packing-factory-view.js:actions → frontend/packing/factory/load.ts:actions": {"old": "1dde313e027cbe34", "new": "f0a8b2acad03acdc", "verdict": "다름"},
-    "static/js/shipment/foms-packing-factory-view.js:addForm → frontend/packing/factory/draw.ts:addForm": {"old": "79969d72ec2304ec", "new": "6868084a580006be", "verdict": "다름"},
+    "static/js/shipment/foms-packing-factory-view.js:addForm → frontend/packing/factory/draw.ts:addForm": {"old": "5d21b78df32cc2fd", "new": "9d67919571d4488d", "verdict": "다름"},
     "static/js/shipment/foms-packing-factory-view.js:attr → frontend/packing/factory/nodes.ts:attr": {"old": "70b4d502fd458e9c", "new": "8212780e9a92d8e4", "verdict": "같음"},
     "static/js/shipment/foms-packing-factory-view.js:el → frontend/packing/factory/nodes.ts:el": {"old": "2eb335947ef4365b", "new": "018450d55dfdbeed", "verdict": "선언만 다름"},
     "static/js/shipment/foms-packing-factory-view.js:facText → frontend/packing/factory/nodes.ts:facText": {"old": "6e4618f4ae030227", "new": "e73e54845d283d8f", "verdict": "다름"},
@@ -387,7 +387,7 @@
     "static/js/shipment/foms-packing.js:updateBadge → frontend/packing/list/parts.ts:updateBadge": {"old": "2baa4d801ef94d11", "new": "9e82bd59c967cb63", "verdict": "다름"}
    },
    "reads": {
-    "frontend/packing/factory/draw.ts": "890ad16026ed519f",
+    "frontend/packing/factory/draw.ts": "d67bebf52d940d25",
     "frontend/packing/factory/load.ts": "bfd61a91a50f3bd8",
     "frontend/packing/factory/main.ts": "2ec9918cfa20943c",
     "frontend/packing/factory/nodes.ts": "d62e1eef6627e005",
@@ -401,7 +401,7 @@
     "frontend/packing/list/rows.ts": "9bae160266ae5278",
     "frontend/packing/list/sheet.ts": "ebb76f7846adfd81",
     "frontend/packing/main.ts": "68c3bb185803b4e3",
-    "static/js/shipment/foms-packing-factory-view.js": "752231cf7d43b162",
+    "static/js/shipment/foms-packing-factory-view.js": "6e3d567a070f72ec",
     "static/js/shipment/foms-packing-factory.js": "369d451cd4226d4a",
     "static/js/shipment/foms-packing.js": "678681de0bc74720"
    },

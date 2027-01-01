@@ -47,6 +47,11 @@ it('항목을 추가하면 옛것처럼 고른 공장과 함께 한 번만 보�
   expect(savedBodies(seen)).toEqual([{ add: { label: '상판', qty: 3, factory: 2 } }, { add: { label: '유리', qty: 1, factory: 1 } }, { add: { label: '문짝', qty: 1 } }]);
 });
 
+it('두 창의 추가 칸에는 셸이 화면을 옮기지 않게 하는 표시가 있다', async () => {
+  await same({ answers: [answer()], steps: [OPEN] });
+  for (const form of [FORM, '[data-foms-packing-add]']) expect(need(document, form).hasAttribute('data-foms-erp-no-shell')).toBe(true);
+});
+
 it('추가할 이름이 비었으면 옛것처럼 보내지 않고 이름 칸으로 옮긴다', async () => {
   const seen = await same({ answers: [answer()], steps: [OPEN, fill(FORM, { label: '   ' }), submit(FORM)] });
   expect(savedBodies(seen)).toEqual([]);
