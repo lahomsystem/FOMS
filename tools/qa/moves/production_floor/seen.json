@@ -87,7 +87,7 @@
   "foms/services/production/lang_date.py": ["0788ac8fe2431cc3", "d4fe06b1eda93ab0"],
   "foms/services/production/lang_en/__init__.py": ["4bdf7849c1db0c66", "946b136eab7b9e87"],
   "foms/services/production/lang_en/alarm.py": ["1d7b793c05fbe1a6", "1c0f6af07048a6c0"],
-  "foms/services/production/lang_en/board.py": ["d33b2adc79b92378", "dfd9149bd9d666f3"],
+  "foms/services/production/lang_en/board.py": ["397a88e2498fd477", "f7d69b311c5d42b2"],
   "foms/services/production/lang_en/changes.py": ["ea2238bb473fbaad", "78792b17db30a4d2"],
   "foms/services/production/lang_en/common.py": ["b5c4e39c552db383", "04d3fc616cf20c1d"],
   "foms/services/production/lang_en/date.py": ["f31ef8189554b471", "d83abf054387d01d"],
@@ -202,7 +202,7 @@
   "static/js/construction/foms-remake-cancel.js": ["77e543636d3c2c18", "f6ce343e848b06e4"],
   "static/js/construction/foms-remake-report.js": ["4b7818ecf3f17929", "c859decea33caddc"],
   "static/js/foms/foms-floor-alarm.js": ["0e72e63ea3d0ceb5", "c2d36f0d66763ca8"],
-  "static/js/foms/tablet-domain-sheets.js": ["bcc7608497058f50", "259ddcb5a38367e0"],
+  "static/js/foms/tablet-domain-sheets.js": ["dacfd2a9125ec85a", "d86b079d44a6ea6e"],
   "static/js/production/foms-production-materials-admin-api.js": ["ebbd5f7ac248f60c", "f74fc52528a6c01f"],
   "static/js/production/foms-production-materials-admin-view.js": ["b9889cea5fbb36ee", "d0c45badf04331ee"],
   "static/js/production/foms-production-materials-admin.js": ["b6a3a3dece897666", "6ae0111e83b142bf"],
@@ -511,18 +511,18 @@
    "reads": {
     "frontend/production_floor/board/inspect-photos-card.ts": "c381a0418154f9c0",
     "frontend/production_floor/board/inspect-photos-delete.ts": "e9aeeb69260f2882",
-    "frontend/production_floor/board/inspect-photos-draft.ts": "b777769a6aace478",
+    "frontend/production_floor/board/inspect-photos-draft.ts": "d79ba7a08ca59f1d",
     "frontend/production_floor/board/inspect-photos-window.ts": "c7aea3e574de606b",
-    "frontend/production_floor/board/inspect-photos.ts": "b9e0e7f73ccb7f9b",
+    "frontend/production_floor/board/inspect-photos.ts": "6e91433e8a2815dd",
     "frontend/production_floor/board/inspect-upload-cells.ts": "8d2c827cecb31036",
     "frontend/production_floor/board/inspect-upload-draft.ts": "35c3862e2ecd3e88",
     "frontend/production_floor/board/inspect-upload.ts": "09698a4e102a0fe5",
     "frontend/production_floor/lib/shrink.ts": "a812238daea2bdfa",
-    "static/js/production/foms-production-inspect-photos.js": "6c2784c406608fe5",
+    "static/js/production/foms-production-inspect-photos.js": "58e6a303df486ca5",
     "static/js/production/foms-production-inspect-upload.js": "d681731485d428ec"
    },
    "rest": {
-    "static/js/production/foms-production-inspect-photos.js": "c0c4f57f8033320a",
+    "static/js/production/foms-production-inspect-photos.js": "615e0a65816eba16",
     "static/js/production/foms-production-inspect-upload.js": "254b947c4262157e"
    },
    "text": "9159aa003e5532cb"
