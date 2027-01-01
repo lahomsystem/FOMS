@@ -87,6 +87,9 @@ class Life:
         response = self.client.open(path, method=method, headers={k.replace("_", "-"): v for k, v in headers.items()}, **sent)
         self.codes.append(response.status_code)
         said = response.get_json() if response.is_json else response.headers.get("Location", "<화면>")
+        if isinstance(said, dict) and isinstance(said.get("events"), list):
+            # 한 요청이 남긴 두 기록은 시각이 같을 수 있고, 그때는 나오는 차례가 정해져 있지 않다.
+            said["events"].sort(key=lambda event: event["id"], reverse=True)
         self.answers.append((method, path, response.status_code, said))
         db_session.remove()
         return said
