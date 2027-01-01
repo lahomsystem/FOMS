@@ -39,6 +39,7 @@ from foms.services.production.complete_order import (
     FACTORY_COMPLETED_EVENT,
     FACTORY_UNCOMPLETED_EVENT,
     POLICY_FACTORY_DONE,
+    POLICY_PRODUCTION_COMPLETE,
     AuditFn,
     _apply_complete_side_effects,
     _done_table,
@@ -50,7 +51,9 @@ from foms.services.production.factory_constants import factory_label
 from foms.services.production.factory_home import factory_left_message
 from foms.services.production.order_write_helpers import (
     _hold_active,
+    _idempotency_receipt_exists,
     _is_rework_completion,
+    _replay_from,
     _request_hash,
     _scope_hash,
     _stage_quest_block,
@@ -171,14 +174,17 @@ def _write_mark(db: Any, order: Order, user: Any, factory: int, done: bool, body
 
 
 def _final_complete(db: Any, order: Order, user: Any, sd: dict[str, Any], marks: list[Any], body: dict[str, Any],
-                    idem_key: Optional[str], audit: AuditFn) -> Any:
-    """마지막 공장 완료 = 지금 제작 완료 길(승인 · 남은 단계 게이트 → 전이 → 곁일이 남은 표지를 같은 deepcopy 에 씀) → 시공 대기."""
-    for blocked in (_stage_quest_block(sd, "PRODUCTION", "생산"), _steps_incomplete_block(sd, marks)):
+                    idem_key: Optional[str], audit: AuditFn, *, again: bool = False) -> Any:
+    """마지막 공장 완료 = 지금 제작 완료 길(승인 · 남은 단계 게이트 → 전이 → 곁일이 남은 표지를 같은 deepcopy 에 씀) → 시공 대기.
+
+    ``again`` = 저장은 됐는데 답만 끊겨 같은 키로 다시 온 요청 — 게이트를 다시 보지 않고 영수증으로 답한다(쓰기 0)."""
+    for blocked in () if again else (_stage_quest_block(sd, "PRODUCTION", "생산"), _steps_incomplete_block(sd, marks)):
         if blocked is not None:
             return blocked
     user_id = getattr(user, "id", None)
     try:
-        result = _transition_complete(db, int(order.id), user_id, read_main_stage(order), body, idem_key, None)
+        result = _transition_complete(db, int(order.id), user_id, _replay_from("PRODUCTION_COMPLETE", read_main_stage(order), again), body,
+                                      idem_key, None)
     except (TransitionError, RevisionError) as exc:
         db.rollback()
         return _transition_error_response(exc)
@@ -189,7 +195,7 @@ def _final_complete(db: Any, order: Order, user: Any, sd: dict[str, Any], marks:
     floor_alarm.flush(db)
     sd = _ensure_dict(order.structured_data)
     return jsonify({"success": True, "data": {"factory_done": factory_done_payload(sd), "stage": "CONSTRUCTION", "final": True,
-                                              "changed": True}, "error": None})
+                                              "changed": not result.replayed}, "error": None})
 
 
 def finish_factory(db: Any, order_id: int, user: Any, body: dict[str, Any], idem_key: Optional[str], *, factory: int,
@@ -208,6 +214,8 @@ def finish_factory(db: Any, order_id: int, user: Any, body: dict[str, Any], idem
     """
     try:
         order = lock_order_row(db, order_id)
+        if done and order is not None and _idempotency_receipt_exists(db, getattr(user, "id", None), POLICY_PRODUCTION_COMPLETE, idem_key):
+            return _final_complete(db, order, user, _ensure_dict(order.structured_data), [], body, idem_key, audit, again=True)
         blocked = _factory_gate(db, order, user, factory, done)
         if blocked is not None:
             return blocked

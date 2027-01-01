@@ -90,3 +90,47 @@
 }
 .foms-floor-band__go:focus-visible,
 .foms-floor-band__ok:focus-visible { outline: 3px solid #6b3500; outline-offset: 2px; }
+
+/* 쓰던 내용을 저장하지 않은 채 알림의 주문으로 옮길지 묻는 창. 긴급 알림(106000) 바로 아래, 다른 창들보다 위에 뜬다. */
+.foms-floor-leave {
+  position: fixed;
+  inset: 0;
+  z-index: 105900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(20, 32, 60, 0.6);
+}
+.foms-floor-leave__card {
+  box-sizing: border-box;
+  width: min(100%, 620px);
+  max-height: 100%;
+  overflow: auto;
+  padding: 28px;
+  border: 3px solid #d97706;
+  border-radius: 16px;
+  background: #fff8ec;
+  color: #4a2500;
+  word-break: keep-all;
+}
+.foms-floor-leave__title { margin: 0 0 12px; font-size: calc(26px * var(--foms-fs, 1)); font-weight: 800; line-height: 1.35; }
+.foms-floor-leave__text { margin: 0 0 24px; font-size: calc(19px * var(--foms-fs, 1)); font-weight: 600; line-height: 1.5; }
+.foms-floor-leave__row { display: flex; flex-wrap: wrap; gap: 12px; }
+.foms-floor-leave__stay,
+.foms-floor-leave__move {
+  flex: 1 1 220px;
+  min-height: 64px;
+  padding: 8px 20px;
+  border: 2px solid #17734a;
+  border-radius: 12px;
+  background: #17734a;
+  color: #ffffff;
+  font: inherit;
+  font-size: calc(22px * var(--foms-fs, 1));
+  font-weight: 800;
+  cursor: pointer;
+}
+.foms-floor-leave__move { border-color: #b45a00; background: #ffffff; color: #7a3d00; }
+.foms-floor-leave__stay:focus-visible,
+.foms-floor-leave__move:focus-visible { outline: 3px solid #4a2500; outline-offset: 3px; }

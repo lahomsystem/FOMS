@@ -342,6 +342,19 @@ def _delivery_on(key: str, dated: dict[str, dict[str, list[dict[str, Any]]]], ev
     return rows if key in (PANE_RECENT, PANE_LATER, PANE_PAST, PANE_NONE) else [*rows, *_nodate_not_in(every_day, here)]
 
 
+def _chosen_pane(selected: Any, today: datetime.date) -> str:
+    """주소 ``day=`` 가 가리키는 장 열쇠. 오늘과 지난 7일은 날마다 선 줄이 없고 '지난 7일' 장에 들어 있다.
+
+    어제 그린 화면에서 누른 '내일' 줄이 오늘이다(날이 바뀐 아침, 2027-01-01). 그 밖의 글자는 그대로 돌려준다.
+    """
+    key = str(selected or '')
+    try:
+        day = datetime.date.fromisoformat(key)
+    except ValueError:
+        return key
+    return PANE_RECENT if pane_key(day, today) == PANE_RECENT else key
+
+
 def production_home_days(
     rows: list[dict[str, Any]], today: datetime.date | None = None, selected: Any = None, *, past_hidden: int = 0,
     focus_order: int | None = None, pre_rows: list[dict[str, Any]] | None = None,
@@ -429,7 +442,7 @@ def production_home_days(
     panes = strip + footer
     for pane in panes:
         attach_cancel(pane, gone.get(pane['key'], []))
-    key = str(selected or '')
+    key = _chosen_pane(selected, today)
     auto = not any(p['key'] == key for p in panes)  # True = 사용자가 고른 날이 아니라 자동으로 고른 장(R3)
     focus = focus_order if focus_row is not None else None
     if focus_row is not None and auto:

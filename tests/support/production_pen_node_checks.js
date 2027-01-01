@@ -8,7 +8,7 @@
 // 2026-11-29 펜 입력(닿음 문 · 손날 문): {do:'ev', list:[{t:'pointer…', k, x, y, b(buttons), p(pressure), id, btn(button — move 는 늘 -1)} | {t:'touch…', all:[[id,x,y,r]…], ch:[…]}]}
 // 쓰는 층 위 날 사건 · {do:'wait', ms} 시계 앞으로(Date.now) · want.search = 주소 ?뒤(진단 띠 ?pendebug=1). 그림 rect 는 확대 transform 을 따른다.
 // 2026-12-10 태블릿 앱 다리(android/foms-tablet/BRIDGE.md): want.native = FomsTabletNative.postMessage 기록 · want.app = FomsTabletApp 꼴({proto}) + 가짜 rAF(걸음마다 한 프레임) ·
-// PointerEvent · 무대 dispatchEvent. {do:'native', msg} = 앱이 recv 를 부름. 모습 native = {sent(보낸 메시지), state(FomsPenNative.state())}.
+// PointerEvent · 무대 dispatchEvent. {do:'native', msg} = 앱이 recv 를 부름. 모습 native = {sent(보낸 메시지), state(FomsPenNative.state())}. want.get_reply = 기록 GET 답 통째(거절 시험) · {do:'img_error'} 그림을 못 받음 · {do:'late'} 걸어 둔 시계(setTimeout)를 모두 울림. 모습 unsaved = fomsUnsaved.pen() · told = 문서에 쏜 사건.
 // 결과는 stdout JSON {out: [step 마다 모습]}.
 'use strict';
 const fs = require('fs');
@@ -60,7 +60,7 @@ function deep(n) {
 const body = deep(D.parse(html));
 const head = deep(D.makeEl('head'));
 const natural = Object.assign({ w: 1400, h: 1000 }, want.natural || {});
-const calls = { gets: [], writes: [], timers: 0 };
+const calls = { gets: [], writes: [], timers: 0, told: [], late: {} };
 let held = null;
 const queue = (want.writes || []).slice();
 const winListeners = {};
@@ -106,7 +106,7 @@ const document = {
     return n;
   },
   elementFromPoint: (x, y) => hitTest(x, y),
-  addEventListener(t, f) { (D.docListeners[t] = D.docListeners[t] || []).push(f); }, dispatchEvent() { return true; },
+  addEventListener(t, f) { (D.docListeners[t] = D.docListeners[t] || []).push(f); }, dispatchEvent(e) { calls.told.push({ type: e.type, detail: e.detail }); return true; }, removeEventListener() {}, contains: () => true,
 };
 class FormData {
   constructor() { this.entries = []; }
@@ -119,7 +119,7 @@ function resolveWrite() {
 const ctx = {
   console, JSON, Math, Object, Array, String, Number, Boolean, Error, Proxy, Promise, isNaN, isFinite, encodeURIComponent, document, FormData, Blob: class { constructor(parts, opts) { this.blob = parts.join(''); this.type = (opts && opts.type) || ''; } }, // 12-17 기록 원본 파일 칸
   Date: { now: () => clock }, location: { search: want.search || '' }, setInterval: (f) => intervals.push(f),
-  setTimeout: () => { calls.timers += 1; return calls.timers; }, clearTimeout: () => {},
+  setTimeout: (f) => { calls.timers += 1; calls.late[calls.timers] = f; return calls.timers; }, clearTimeout: (id) => { delete calls.late[id]; }, clearInterval: (id) => { intervals[id - 1] = () => {}; }, CustomEvent: function CustomEvent(type, init) { this.type = type; this.detail = init && init.detail; },
   fomsUiZoom: () => want.ui_zoom || 1, localStorage: want.storage ? { getItem: (k) => (k in want.storage ? want.storage[k] : null), setItem: (k, v) => { want.storage[k] = v; } } : undefined, // 지우개 크기 저장(있을 때만)
   fomsCsrfToken: () => 'tok-1',
   open: () => null,
@@ -127,7 +127,7 @@ const ctx = {
   fetch: (url, opts) => {
     calls.gets.push({ url, method: (opts && opts.method) || 'GET' });
     const note = want.get_note === undefined ? null : want.get_note;
-    return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ success: true, data: { note }, error: null }) });
+    return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(want.get_reply || { success: true, data: { note }, error: null }) });
   },
   fomsMutationFetch: (url, opts) => {
     const b = opts.body;
@@ -217,7 +217,7 @@ function snap(extra) {
     write: q('[data-pp-pen-open]') ? { hidden: q('[data-pp-pen-open]').hidden, text: txt(q('[data-pp-pen-open]')) } : null,
     zoom: ctx.FomsPartsZoom ? ctx.FomsPartsZoom.state() : null, inking: !!(pen && pen.inking()), text_open: textBox ? !textBox.hidden : null,
     dbg: body.querySelector('[data-pp-pendbg]') ? { hidden: body.querySelector('[data-pp-pendbg]').hidden, text: body.querySelector('[data-pp-pendbg]').textContent } : null,
-    loaded: loaded.slice(), gets: calls.gets.slice(), writes: calls.writes.slice(), has_pen: !!ctx.FomsPen, names: viewer.querySelectorAll('[data-pp-show]').map(txt),
+    unsaved: ctx.fomsUnsaved && ctx.fomsUnsaved.pen ? ctx.fomsUnsaved.pen() : null, told: calls.told.slice(), loaded: loaded.slice(), gets: calls.gets.slice(), writes: calls.writes.slice(), has_pen: !!ctx.FomsPen, names: viewer.querySelectorAll('[data-pp-show]').map(txt),
     req: q('[data-pp-note-req]') ? q('[data-pp-note-req]').hidden : null, pen_note: ctx.FomsPenOwners && ctx.FomsPartRequest ? ctx.FomsPenOwners.penNote(ctx.FomsPartRequest.state()) : null,
     rq: ((b) => (b ? { open: !body.querySelector('[data-pp-rq]').hidden, hidden: b.hidden, cap: txt(b.querySelector('[data-pp-rq-pen-cap]')) } : null))(body.querySelector('[data-pp-rq-pen]')),
     big: ((b) => (b ? { hidden: b.hidden, src: b.querySelector('[data-pp-rq-big-img]').getAttribute('src') || null } : null))(body.querySelector('[data-pp-rq-big]')), // 수정 요청 창 큰 그림 칸(rq-image.js)
@@ -253,7 +253,7 @@ const flush = () => new Promise((ok) => setImmediate(ok));
       const card = body.querySelectorAll('[data-pp-card]').find((c) => c.getAttribute('data-no') === String(s.no));
       want.card_no = s.no;
       D.dispatch(card.querySelector('[data-pp-open]'), 'click');
-      extra.view_url = card.getAttribute('data-view-url');
+      extra.view_url = card.getAttribute('data-big-url') || card.getAttribute('data-view-url'); // 크게 보기 · 쓰기가 부르는 원본 주소(있으면 가벼운 것)
       extra.note_url = card.getAttribute('data-note-url');
     } else if (s.do === 'write') {
       D.dispatch(q('[data-pp-pen-open]'), 'click');
@@ -280,10 +280,10 @@ const flush = () => new Promise((ok) => setImmediate(ok));
       D.dispatch(q('[data-pp-sheet="' + s.i + '"]'), 'click');
     } else if (s.do === 'ev') {
       s.list.forEach(raw);
-    } else if (s.do === 'native') {
-      ctx.FomsTabletApp.recv(s.msg);
-    } else if (s.do === 'wait') {
-      clock += s.ms;
+    } else if (s.do === 'native') { ctx.FomsTabletApp.recv(s.msg);
+    } else if (s.do === 'img_error') { D.dispatch(img, 'error');
+    } else if (s.do === 'late') { const due = calls.late; calls.late = {}; Object.keys(due).forEach((k) => due[k]());
+    } else if (s.do === 'wait') { clock += s.ms;
     } else if (s.do === 'release') {
       const ok = held;
       held = null;

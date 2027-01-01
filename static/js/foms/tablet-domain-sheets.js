@@ -118,25 +118,42 @@
     });
   }
 
+  // 생산 쓰기 보내기. 답을 20초 안에 다 못 받으면 끊는다. 답을 못 받은 일은 처리됐을 수도 있어, 답을 받을 때까지 같은 일(주소 + 몸)은
+  // 같은 열쇠로 다시 보낸다(서버가 한 번만 처리). again = 그 주소의 앞 저장이 답을 못 받았다.
+  var SLOW = "응답이 없어요. 와이파이를 확인하고 다시 눌러 주세요.";
+  var sentKeys = {}, lost = {};
+  function send(url, body) {
+    var text = JSON.stringify(body), job = url + " " + text, again = !!lost[url], c = window.crypto;
+    var key = (sentKeys[job] = sentKeys[job] || (c && c.randomUUID ? c.randomUUID() : "sheet-" + Date.now() + "-" + Math.random().toString(36).slice(2)));
+    var stop = window.AbortController ? new window.AbortController() : null;
+    var opts = { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", "Idempotency-Key": key }, body: text };
+    if (stop) opts.signal = stop.signal;
+    lost[url] = true;
+    return new Promise(function (resolve, reject) {
+      var clock = setTimeout(function () { reject(new Error(SLOW)); if (stop) stop.abort(); }, 20000);
+      fetch(url, opts).then(function (res) {
+        return res.json().catch(function () { return null; }).then(function (data) {
+          clearTimeout(clock);
+          if (data) { delete sentKeys[job]; delete lost[url]; }
+          resolve({ status: res.status, again: again, data: data || { success: false, message: "서버 응답 형식 오류" } });
+        });
+      }).catch(function (err) { clearTimeout(clock); reject(err); });
+    });
+  }
+  function sendFailed(err) {
+    console.error("[foms-domain-sheets] 생산 저장 실패:", err);
+    window.alert(PT(err && err.message === SLOW ? SLOW : "연결이 끊겼어요. 다시 연결되면 한 번 더 눌러 주세요."));
+  }
+  // 거절 글. 이미 다른 단계로 넘어간 주문(stale)이면 글을 보인 뒤 화면을 다시 받는다.
+  function refused(data, stale) {
+    window.alert(PT(data.message || data.error || "처리하지 못했어요")); // 생산 화면 영어 계정만 영어(PT — 다른 화면 · 한글은 그대로)
+    if (stale || data.code === "INVALID_STAGE") window.location.reload();
+  }
+
   // 전이 POST. 409 HOLD_ACTIVE(보류 중) 면 해제를 묻고(ask) {release_hold:true} 로 1회 재시도 — 못 푸는 사람은 묻지 않고 안내 글만.
   function submitTransition(orderId, path, body, btn) {
-    return fetch("/api/orders/" + encodeURIComponent(orderId) + path, {
-      method: "POST",
-      credentials: "same-origin",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body || {}),
-    })
-      .then(function (res) {
-        var status = res.status;
-        return res
-          .json()
-          .catch(function () {
-            return { success: false, message: "서버 응답 형식 오류" };
-          })
-          .then(function (data) {
-            return { status: status, data: data || {} };
-          });
-      })
+    var url = "/api/orders/" + encodeURIComponent(orderId) + path;
+    return send(url, body || {})
       .then(function (result) {
         var data = result.data;
         if (result.status === 409 && data.code === "HOLD_ACTIVE" && !body.release_hold) {
@@ -157,14 +174,12 @@
           return;
         }
         // 관리자가 업무 게이트(단계 전제·승인)에 막혔으면 사유를 받아 한 번만 다시 보낸다(보류는 위에서 빠져 여기 오지 않는다).
+        // 앞 저장의 답을 못 받았으면 묻지 않는다 — 이미 처리됐을 수 있어 강제로 보내면 두 번 처리된다.
         var ctl = window.FomsAdminOverride;
-        if (!ctl || typeof ctl.retry !== "function") {
-          window.alert(PT(data.message || "처리하지 못했어요")); // 생산 화면 영어 계정만 영어(PT — 다른 화면 · 한글은 그대로)
-          return;
-        }
+        if (!ctl || typeof ctl.retry !== "function" || (result.again && data.code === "INVALID_STAGE")) return refused(data);
         return ctl
           .retry({
-            url: "/api/orders/" + encodeURIComponent(orderId) + path,
+            url: url,
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: body || {},
@@ -178,14 +193,11 @@
               window.location.reload();
               return;
             }
-            var failed = (again && again.data) || data;
-            window.alert(PT(failed.message || failed.error || "처리하지 못했어요"));
+            if (again && again.retried && !again.data) { lost[url] = true; return sendFailed(again.error); }
+            refused((again && again.data) || data);
           });
       })
-      .catch(function (err) {
-        console.error("[foms-domain-sheets] 생산 전이 실패:", err);
-        window.alert(PT("연결이 끊겼어요. 다시 연결되면 한 번 더 눌러 주세요."));
-      });
+      .catch(sendFailed);
   }
 
   // 생산 시작 — 제작대기(고객컨펌) → 제작중 전이.
@@ -322,30 +334,15 @@
 
   // 보류 토글 요청 본체. 성공 시 시트를 닫고 새로고침해 카드/시트 배지를 재조회한다(작업 시트는 상태 줄에 알림). 에러 키 = error/message.
   function submitProductionHold(orderId, active, reason) {
-    return fetch("/api/orders/" + encodeURIComponent(orderId) + "/production/hold", {
-      method: "POST",
-      credentials: "same-origin",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ active: active, reason: (reason || "").trim() }),
-    })
-      .then(function (res) {
-        return res.json().catch(function () {
-          return { success: false, error: "서버 응답 형식 오류" };
-        });
+    return send("/api/orders/" + encodeURIComponent(orderId) + "/production/hold", { active: active, reason: (reason || "").trim() })
+      .then(function (result) {
+        // 답을 못 받은 보류를 다시 보냈는데 거절이면 앞 저장이 이미 됐을 수 있다.
+        if (!result.data.success) return refused(result.data, result.again && result.status === 409);
+        closeSheet();
+        if (window.FomsSheetRework) window.FomsSheetRework.done(orderId, "", active ? "hold" : "unhold");
+        window.location.reload();
       })
-      .then(function (data) {
-        if (data && data.success) {
-          closeSheet();
-          if (window.FomsSheetRework) window.FomsSheetRework.done(orderId, "", active ? "hold" : "unhold");
-          window.location.reload();
-        } else {
-          window.alert(PT((data && (data.error || data.message)) || "처리하지 못했어요"));
-        }
-      })
-      .catch(function (err) {
-        console.error("[foms-domain-sheets] 생산 보류 토글 실패:", err);
-        window.alert(PT("연결이 끊겼어요. 다시 연결되면 한 번 더 눌러 주세요."));
-      });
+      .catch(sendFailed);
   }
 
   // [바뀐 것] 탭(home_changes.html) 한 줄 지우기 — 줄 제거, 탭 · 머리 숫자 1 감소(0 이면 is-hot 빼고 is-zero),
@@ -380,30 +377,18 @@
   // 삭제 주문(묘비)에도 허용되는 전용 엔드포인트. 에러 키 = error(생산 API 패턴).
   function changeAck(orderId, inboxRow) {
     if (!orderId) return;
-    fetch("/api/orders/" + encodeURIComponent(orderId) + "/production/change-ack", {
-      method: "POST",
-      credentials: "same-origin",
-      headers: { "Content-Type": "application/json" },
-      body: "{}",
-    })
-      .then(function (res) {
-        return res.json().catch(function () {
-          return { success: false, error: "서버 응답 형식 오류" };
-        });
-      })
-      .then(function (data) {
-        if (data && data.success) {
+    send("/api/orders/" + encodeURIComponent(orderId) + "/production/change-ack", {})
+      .then(function (result) {
+        var data = result.data;
+        if (data.success) {
           // [바뀐 것] 탭 줄만 그 줄을 지우고 숫자를 줄인다(보던 자리 유지, 사장님 결정 2026-11-26).
           // 그 밖 화면(작업 시트 · 날짜 탭 줄)은 지금처럼 다시 읽는다.
           if (!removeInboxRow(inboxRow)) window.location.reload();
         } else {
-          window.alert(PT((data && (data.error || data.message)) || "처리하지 못했어요"));
+          window.alert(PT(data.error || data.message || "처리하지 못했어요"));
         }
       })
-      .catch(function (err) {
-        console.error("[foms-domain-sheets] 변경 확인 실패:", err);
-        window.alert(PT("연결이 끊겼어요. 다시 연결되면 한 번 더 눌러 주세요."));
-      });
+      .catch(sendFailed);
   }
 
   // 출고 서랍 저장 — 시공시간 · 현장 메모만 기존 출고 update 엔드포인트로 보낸다.

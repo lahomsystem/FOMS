@@ -90,7 +90,7 @@ def test_두_손가락_확대_상한_하한과_손가락_가운데(client, cohor
                + _pinch([[100, 100], [200, 100]], [[50, 100], [250, 100]]) + [END2])  # 왼쪽 위(150, 100) 기준 2배
     opened = out[0]
     assert (opened["hidden"], opened["scale"], opened["transform"], opened["img_hidden"]) == (False, 1, "", False)
-    assert opened["src"] == opened["view_url"] and opened["src"].startswith("/api/files/view/")  # 원본 그림 그대로(두 번째 화면이 받던 것)
+    assert opened["src"].startswith("/erp/production/parts/thumb/") and opened["src"].endswith("size=big")  # 긴 변 1,920 그림(2027-01-01)
     three = out[2]
     assert (three["scale"], three["tx"], three["ty"], three["prevented"], three["zoomed"]) == (3, 0, 0, True, True)
     assert three["transform"] == "translate(0px, 0px) scale(3)"

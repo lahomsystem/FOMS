@@ -4,7 +4,7 @@
  *   날짜 판(파트 계정): [<파트> 시작] · [같이 작업] 등으로 내 카드가 되면 판에서 빼고 '전체 도면' 칸 숫자 −1 · '내 공정 N' +1, 알림 뒤에
  *     " · 내 공정에 담았어요"(parts.js 가 bound.flowWrote 의 돌려준 글을 붙인다). 반장 · 관리자 판은 아무 카드도 안 빠진다(숫자만 다시 받기).
  *   '내 공정' · '작업 중': 내 쓰기가 성공하면 그 화면을 다시 받아 바꿔 끼운다(오늘 끝낸 것 · 띠 숫자 · 묶음 · 탭 숫자 = 서버 글 그대로) —
- *     창 · 크게 보기가 열린 동안은 닫힐 때까지 미룬다. '내 공정' 띠 줄은 화면 거르기(카드 data-day, 요청 없음).
+ *     창 · 크게 보기가 열린 동안은 미뤘다가 닫힌 뒤 한 번 새로 받는다. '내 공정' 띠 줄은 화면 거르기(카드 data-day, 요청 없음).
  *   30초 받아 오기(parts-sync.js 의 bound.flowSynced · flowOrphan): "내 것이 됐다 / 아니게 됐다"면 날짜 탭은 그 날 장(?view=day)을,
  *     '내 공정'은 화면을 다시 받는다. '작업 중'은 카드가 바뀌면 화면을 다시 받는다(사람 묶음 · 미정 숫자).
  *   파트가 섞인 화면('작업 중' 전체 · 여러 파트 계정 '내 공정')은 창 글 · 다시 그린 단추 글의 파트 이름을 카드 data-part-label 로 고쳐 끼운다
@@ -67,27 +67,43 @@
     var viewer = q('[data-pp-viewer]');
     return !!((modal && !modal.hidden) || (viewer && !viewer.hidden));
   }
-  function whenFree(fn) { if (busy()) { window.setTimeout(function () { whenFree(fn); }, WAIT_MS); } else { fn(); } }
   function parse(html) { var tpl = document.createElement('template'); tpl.innerHTML = html; return tpl.content; }
 
-  // ── 다시 받기는 한 번에 하나 — 받는 중에 또 부르면 끝난 뒤 한 번 더(받아 오기 한 번에 여러 카드가 바뀌어도 받기 한 번) ──
+  // ── 내 쓰기 번호 — 받는 사이 쓰기가 있었으면 그 화면은 쓰기 앞의 것이라 버린다(펜 기록 저장도 이 사건을 낸다) ──
+  if (!bound.flowDocBound) {
+    bound.flowDocBound = true;
+    bound.flowWrites = 0;
+    document.addEventListener('foms:prod-parts-written', function () { bound.flowWrites += 1; });
+  }
+  // ── 다시 받기는 한 번에 하나 — 받는 중에 또 부르면 끝난 뒤 한 번 더. load 는 끼우는 함수를 준다(못 받으면 null).
+  // 창이 열려 있으면 닫힌 뒤에 받는다(미리 받아 쥐고 있으면 그 사이 쓰기가 덮인다). 끼우기 직전에 옛것이 됐으면 버리고 새로 받는다 ──
   function single(load) {
     var st = { on: false, again: false };
+    function start() {
+      if (!document.contains(root)) { return; }
+      if (busy()) { window.setTimeout(start, WAIT_MS); return; }
+      st.again = false;
+      var wrote = bound.flowWrites;
+      load().then(function (put) {
+        if (!document.contains(root)) { return; }
+        if (!put) { document.dispatchEvent(new CustomEvent('foms:prod-flow-missed')); return; } // 다음 30초 때 다시(parts-live.js)
+        if (busy() || wrote !== bound.flowWrites || put() === false) { st.again = true; }
+      }).catch(function () { /* 못 끼우면 그대로 */ }).then(function () {
+        st.on = false;
+        if (st.again) { run(); }
+      });
+    }
     function run() {
       if (st.on) { st.again = true; return; }
       st.on = true;
-      load().catch(function () { /* 못 받으면 그대로 — 다음에 화면을 받으면 맞는다 */ }).then(function () {
-        st.on = false;
-        if (st.again) { st.again = false; run(); }
-      });
+      Promise.resolve().then(start); // 지금 누름의 뒷일(창 닫기 · 쓰기 사건)이 끝난 다음
     }
     return run;
   }
   // ── '내 공정' · '작업 중' 화면 다시 받기(같은 주소) ──
   var reloadScreen = single(function () {
-    return http(window.location.href, 'text/html').then(function (res) { return res && res.ok ? res.text() : null; }).then(function (html) {
-      if (html) { whenFree(function () { swapScreen(parse(html)); }); }
-    });
+    return http(window.location.href, 'text/html').then(function (res) { return res && res.ok ? res.text() : null; })
+      .then(function (html) { return html ? function () { swapScreen(parse(html)); } : null; }, function () { return null; });
   });
   function swapScreen(doc) {
     var cur = q('[data-flow-screen]');
@@ -100,24 +116,28 @@
   }
 
   // ── 날짜 탭: 고른 날 장 다시 받기(?view=day — 날 고르기와 같은 길). 받아 둔 다른 날 장은 버린다(누르면 새로 받는다) ──
+  function dayOn() { return attr(q('[data-foms-home-daybtn].is-on'), 'data-foms-home-daybtn'); }
   var reloadDay = single(function () {
-    var btn = q('[data-foms-home-daybtn].is-on');
-    var key = attr(btn, 'data-foms-home-daybtn');
-    if (!key) { return Promise.resolve(); }
+    var key = dayOn();
+    if (!key) { return Promise.resolve(function () {}); }
     return http(pageUrl({ day: key, view: 'day' }), 'text/html').then(function (res) {
-      return res && res.ok && res.headers.get('X-FOMS-HOME-DAY') === key ? res.text() : null;
-    }).then(function (html) {
-      if (!html) { return; }
-      whenFree(function () {
-        var fresh = parse(html).querySelector('[data-foms-home-daypane]');
-        var cur = toArr(root.querySelectorAll('[data-foms-home-daypane]')).filter(function (p) { return attr(p, 'data-foms-home-daypane') === key; })[0];
-        if (!fresh || !cur) { return; }
-        toArr(root.querySelectorAll('[data-foms-home-daypane]')).forEach(function (p) { if (p !== cur) { p.parentNode.removeChild(p); } });
-        cur.parentNode.replaceChild(fresh, cur);
-        recount(true);
-      });
-    });
+      if (!res || !res.ok) { return null; }
+      if (res.headers.get('X-FOMS-HOME-DAY') !== key) { return function () {}; } // 서버가 모르는 날 — 다시 받아도 같다
+      return res.text().then(function (html) { return html ? function () { return swapDay(key, parse(html)); } : null; });
+    }).catch(function () { return null; });
   });
+  function swapDay(key, doc) {
+    if (dayOn() !== key) { return false; } // 받는 사이 다른 날을 골랐다 — 버리고 그 날을 받는다
+    var fresh = doc.querySelector('[data-foms-home-daypane]');
+    if (!fresh) { return; }
+    var cur = null;
+    toArr(root.querySelectorAll('[data-foms-home-daypane]')).forEach(function (p) {
+      if (attr(p, 'data-foms-home-daypane') === key) { cur = p; } else { p.parentNode.removeChild(p); }
+    });
+    if (!cur) { return; } // 그 날 장은 날 고르기가 받는 중
+    cur.parentNode.replaceChild(fresh, cur);
+    recount(true);
+  }
 
   // ── 날짜 판(파트 계정): 내 카드가 되면 판에서 뺀다 ──
   function mineNow(card) { return attr(card, 'data-state') === 'need' && attr(card, 'data-picked-me') === '1'; }
@@ -138,7 +158,7 @@
     if (FLOW === 'crew') { recount(true); return ''; } // 반장 · 관리자 날짜 · 도면 카드 판 — 카드는 그대로, '작업 중 N'만 새로
     if (FLOW !== 'mine' || !MINE || !board) { return ''; }
     var here = (cards || []).filter(function (c) { return document.contains(c); });
-    if (here.some(function (c) { return c.hasAttribute('data-pp-away') && !mineNow(c); })) { whenFree(reloadDay); } // 크게 보기에서 끝내거나 취소한 '내 공정' 장 — 닫으면 판으로 돌아온다
+    if (here.some(function (c) { return c.hasAttribute('data-pp-away') && !mineNow(c); })) { reloadDay(); } // 크게 보기에서 끝내거나 취소한 '내 공정' 장 — 닫으면 판으로 돌아온다
     var moved = here.filter(function (c) { return !c.hasAttribute('data-pp-away') && mineNow(c); });
     moved.forEach(leave);
     return moved.length ? SAID : '';
@@ -149,6 +169,10 @@
     var scr = q('[data-flow-screen="mine"]');
     var list = scr ? attr(scr, 'data-flow-parts').split(' ') : [cfg.part];
     return list.indexOf(part) >= 0;
+  }
+  function crewPart(part) { // '작업 중'에서 고른 파트 칩(주소 ?part= — 없으면 전체)
+    var on = new URL(window.location.href).searchParams.get('part');
+    return !on || on === 'all' || on === part;
   }
   bound.flowSynced = function (card, mark) {
     if (bound.flow !== root) { return; }
@@ -167,13 +191,14 @@
     return true;
   };
   bound.flowOrphan = function (mark) { // 화면에 그 장 카드가 없는 표시 줄
-    if (bound.flow !== root || !myPart(mark.part)) { return; }
+    if (bound.flow !== root || !(TAB === 'crew' ? crewPart(mark.part) : myPart(mark.part))) { return; }
     var me = (mark.crew || {}).me || 'none';
     if (mark.drawing_key === '@order' && (mark.state || 'none') === 'none') { return; } // 도면이 온 뒤 남은 주문 카드 미정 줄 — 조용히 버린다
     var other = toArr(root.querySelectorAll('[data-pp-elsewhere]')).some(function (c) {
       return attr(c, 'data-order-id') === String(mark.order_id) && attr(c, 'data-key') === mark.drawing_key;
     });
     if (other) { return; }
+    if (TAB === 'crew') { if (mark.state === 'need') { reloadScreen(); } return; } // 새로 작업 중이 된 장
     if (TAB === 'mine' && me === 'held') { reloadScreen(); } // 반장이 나에게 준 장(화면에 없던 장)
     if (TAB !== 'mine' && FLOW === 'mine' && MINE && me !== 'held') { reloadDay(); } // 내 것이 아니게 됨(남에게 넘김) · 끝낸 장이 판으로 돌아옴
   };

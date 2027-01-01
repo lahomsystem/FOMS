@@ -28,35 +28,12 @@ from foms.services.production import drawing_note_write as writer
 from foms.services.production import pen_record
 from models import DomainSideEffectOutbox, Order, OrderAttachment, OrderEvent, ProductionDrawingNote, SecurityLog, User
 from tests.support.policy_fixtures import policy_on  # noqa: F401 — fixture
+from tests.support.production_pen_storage import FakeStorage, storage  # noqa: F401 — fixture
 
 URL = "/api/production/drawing-notes"
 SWITCH = pen_record.SWITCH_ENV
 _seq = count(1)
 RED = "#e11d1d"
-
-
-class FakeStorage:
-    """저장소 대역 — 바이트를 사전에 둔다(디스크 · R2 를 건드리지 않는다)."""
-
-    storage_type = "local"
-
-    def __init__(self) -> None:
-        self.objects: dict[str, bytes] = {}
-        self.deleted: list[str] = []
-
-    def read_file_bytes(self, key: str):
-        return self.objects.get(key)
-
-    def upload_file(self, file_obj, filename, folder="uploads"):
-        key = f"{folder}/{next(_seq):04d}_{filename}"
-        file_obj.seek(0)
-        self.objects[key] = file_obj.read()
-        return {"success": True, "key": key}
-
-    def delete_file(self, key: str) -> bool:
-        self.deleted.append(key)
-        self.objects.pop(key, None)
-        return True
 
 
 @pytest.fixture(autouse=True)
@@ -67,13 +44,6 @@ def _switch_off_by_default(monkeypatch):
 @pytest.fixture
 def switch_on(monkeypatch):
     monkeypatch.setenv(SWITCH, "on")
-
-
-@pytest.fixture
-def storage(monkeypatch):
-    fake = FakeStorage()
-    monkeypatch.setattr(writer, "get_storage", lambda: fake)
-    return fake
 
 
 @dataclass(frozen=True)

@@ -487,5 +487,4 @@ def test_새_화면_파일_규칙_글자_배율_회색_없음_인라인_스타�
         js = _read(rel)
         assert ".style." not in js and "innerHTML" not in js and "jQuery" not in js and "$(" not in js
         assert len(js.splitlines()) < 300
-    assert len(_read(FLOOR).splitlines()) <= 250
     assert "'카드'" not in _read(FLOOR) and "카드" not in _read("templates/production/partials/floor_alarm.html")

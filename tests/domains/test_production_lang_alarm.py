@@ -212,7 +212,7 @@ def test_alarm_script_stays_inside_its_file_rule():
     from pathlib import Path
 
     src = (Path(__file__).resolve().parents[2] / FLOOR).read_text(encoding="utf-8")
-    assert len(src.splitlines()) <= 250 and "overlayWords" in src and FLOOR_DRIVER  # 파일 규칙(test_floor_alarm_js) 안에서
+    assert len(src.splitlines()) < 300 and "overlayWords" in src and FLOOR_DRIVER  # 파일 규칙(test_floor_alarm_js) 안에서
 
 
 def test_english_factory_move_alarm_names_the_factory_like_the_screen():

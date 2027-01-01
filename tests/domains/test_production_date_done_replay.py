@@ -54,3 +54,14 @@ def test_control_new_key_after_last_day_is_still_invalid_stage(client, people):
     other = _send(client, seed.id, D17, "other")
     assert other.status_code == 409 and other.get_json()["data"]["code"] == "INVALID_STAGE"
     assert len(_events(seed.id, "PRODUCTION_COMPLETED")) == 1
+
+
+def test_key_in_header_replays_200(client, people):
+    """화면은 열쇠를 머리글로 보낸다 — 몸에 적은 열쇠와 같은 처리."""
+    seed = split_order()
+    _finish_first_day(client, seed, people)
+    url, body = f"/api/orders/{seed.id}/production/date-done", {"date": D17, "done": True}
+    answers = [client.post(url, json=body, headers={"Idempotency-Key": "last"}) for _ in range(2)]
+    assert [a.status_code for a in answers] == [200, 200], answers[1].get_json()
+    assert [a.get_json()["data"]["changed"] for a in answers] == [True, False]
+    assert len(_events(seed.id, "PRODUCTION_COMPLETED")) == 1

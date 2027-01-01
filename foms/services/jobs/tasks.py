@@ -95,6 +95,7 @@ from foms.services.files.part_thumb import (  # noqa: E402
     create_part_thumb,
     part_thumb_job_id,
 )
+from foms.services.files.part_view import create_part_view, part_view_job_id  # noqa: E402
 from foms.services.jobs.queue import release_part_thumb_lock  # noqa: E402
 
 #: 다시 해 볼 만한 결과 — 원본을 못 읽었거나 저장에 실패했다. 그림 자체 문제(너무 큼 · 깨짐)는 다시 해도 같아 제외.
@@ -105,6 +106,7 @@ __all__ = [
     "create_thumbnail_for_attachment",
     "create_list_thumb_for_key",
     "create_part_thumb_for_key",
+    "create_part_view_for_key",
     "convert_heic_attachment",
     "geocode_order_address",
     "process_channeltalk_inbound",
@@ -171,13 +173,29 @@ def create_part_thumb_for_key(storage_key):
     if not storage_key:
         return None
     key = str(storage_key)
+    return _create_part_picture(key, create_part_thumb, part_thumb_job_id(key))
+
+
+def create_part_view_for_key(storage_key):
+    """생산 도면 크게 보기 그림(긴 변 1,920px · 원본 옆 ``pview1920_<이름>.webp``) 만들기(worker 전용).
+
+    규칙은 :func:`foms.services.files.part_view.create_part_view` 가 정본이고, 자물쇠를 푸는 때는 720 과 같다.
+    """
+    if not storage_key:
+        return None
+    key = str(storage_key)
+    return _create_part_picture(key, create_part_view, part_view_job_id(key))
+
+
+def _create_part_picture(key, create, job_id):
+    """``create(key)`` 를 부르고, 다시 해 볼 만한 까닭으로 끝나면 예약 자물쇠를 푼다."""
     try:
-        result = create_part_thumb(key)
+        result = create(key)
     except Exception:
-        release_part_thumb_lock(part_thumb_job_id(key))
+        release_part_thumb_lock(job_id)
         raise
     if result in _PART_THUMB_RETRYABLE:
-        release_part_thumb_lock(part_thumb_job_id(key))
+        release_part_thumb_lock(job_id)
     return result
 
 

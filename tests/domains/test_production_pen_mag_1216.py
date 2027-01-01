@@ -85,7 +85,7 @@ global.window = global;
 window.devicePixelRatio = 1;
 window.FomsTabletApp = { proto: 1 };
 window.FomsTabletNative = { postMessage: function (m) { posted.push(JSON.parse(m)); } };
-global.document = { addEventListener: function () {} };
+global.document = { addEventListener: function () {}, querySelector: function () { return null; } };
 var view = null;
 window.FomsPenMag = { view: function () { return view; }, width: function (w) { return view ? Math.max(0.2, Math.round(w / view.zoom * 20) / 20) : w; }, feed: function (t, i) { out.fed = [t, i.clientX, i.clientY]; } };
 eval(fs.readFileSync(process.argv[2], 'utf8'));
