@@ -1,12 +1,7 @@
-/* 생산 도면 판 [도면 수정 요청] 창 — 설계서 2026-11-25 §2-4 · §10 · N3(D4), 시안 04 ① ②.
- * 크게 보기 아래 줄 [도면 수정 요청](data-pp-v-req — 2026-11-29 UI 평가 G5 사장님 "크게 보기 아래 줄", 카드에서 옮김)을 누르면 지금 장 카드의
- * 표(data-pp-req — 숨김 = 막힘)로 창(#foms-part-request-modal, home_parts_overlays.html): "어느 도면인가요?"(그 사람이 요청할 수
- * 있는 그 주문 장 — 카드 표의 data-pp-req-opts, 보던 장이 미리 골라짐, 여러 장 · 고를 장이 하나면 늘 골라짐) · "사유"(꼭 적기) · "사진 (있으면 올려 주세요 · 3장까지)".
- * 사진은 고르는 즉시 한 장씩 POST …/production/drawing-request/photo(다시 고르면 바꿔 넣음 — 빼기 단추 없음). [요청 보내기] = POST
- * …/production/drawing-request {targets, note, photos} + 머리글 Idempotency-Key(같은 몸으로 다시 누르면 같은 열쇠 — 두 번 눌러도 한 건).
- * 되면 창을 닫고 "도면팀에 수정 요청을 보냈어요." · 보낸 도면 카드는 바로 '도면 고치는 중'(서버가 준 막힌 칸 — 도면 판과 같은 함수) ·
- * 그 카드의 표는 숨기고 크게 보기를 다시 그린다(아래 줄 단추 · 파트 단추). 안 되면 서버 글을 창 안에(창은 그대로). fetch 는 try/catch + data.success 로 판정.
- * 창의 Esc 는 창만 닫는다(뒤의 크게 보기는 그대로).
+/* 생산 도면 판 [도면 수정 요청] 창. 크게 보기 아래 줄의 [도면 수정 요청](data-pp-v-req)을 누르면 지금 장 카드의 표(data-pp-req — 숨김 = 막힘)로 연다.
+ * 고를 수 있는 도면은 카드 표의 data-pp-req-opts(그 사람이 요청할 수 있는 그 주문 장). 사진은 고르는 즉시 한 장씩 올리고, 다시 고르면 바꿔 넣는다.
+ * [요청 보내기] = {targets, note, photos} + 머리글 Idempotency-Key(같은 몸으로 다시 누르면 같은 열쇠 — 두 번 눌러도 한 건).
+ * 되면 창을 닫고 보낸 도면 카드를 바로 '도면 고치는 중'으로 바꾼다. 안 되면 까닭을 창 안에 적는다(창은 그대로).
  * 셸 조각 교체로 다시 실행된다: 화면(root)마다 한 번(window.__FOMS_PROD_PARTS_BOUND.request). */
 (function () {
   'use strict';
@@ -26,7 +21,8 @@
     tooMany: '사진은 3장까지 올릴 수 있어요.',
     photoBad: '사진을 다시 올려 주세요.',
     tooBig: '사진이 너무 커요. 크기를 줄여 올려 주세요.', // 서버 글(heic_convert ERR_PIXELS 는 다른 화면도 써서 그대로) — 413 받으면
-    offline: '연결이 끊겼어요. 다시 연결되면 한 번 더 눌러 주세요.'
+    offline: '연결이 끊겼어요. 다시 연결되면 한 번 더 눌러 주세요.',
+    slow: '응답이 없어요. 와이파이를 확인하고 다시 눌러 주세요.'
   };
   var state = null;
 
@@ -45,6 +41,16 @@
     var c = window.crypto;
     if (c && typeof c.randomUUID === 'function') { return c.randomUUID(); }
     return 'rq-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12);
+  }
+  // 본문까지 ms 안에 안 오면 끊고 {slow}. 아니면 {status, body}(JSON 이 아니면 body = null)
+  function post(url, opts, ms) {
+    var stop = window.AbortController ? new window.AbortController() : null, clock = 0;
+    opts = Object.assign({ method: 'POST', credentials: 'same-origin' }, stop ? { signal: stop.signal } : {}, opts);
+    var late = new Promise(function (ok) { clock = window.setTimeout(function () { ok({ slow: true }); if (stop) { stop.abort(); } }, ms); });
+    var answer = new Promise(function (ok) { ok(fetch(url, opts)); }).then(function (res) {
+      return res.json().catch(function () { return null; }).then(function (body) { return { status: res.status, body: body }; }); });
+    function end() { window.clearTimeout(clock); } answer.then(end, end);
+    return Promise.race([answer, late]);
   }
   function showError(text) {
     var box = q('[data-pp-rq-err]');
@@ -141,12 +147,11 @@
     return shrink(original).then(function (file) {
       var form = new FormData();
       form.append('file', file, file.name);
-      return fetch(url, { method: 'POST', credentials: 'same-origin', body: form });
-    }).then(function (res) {
-      if (res.status === 413) { return { big: true }; } // 몸 상한(success 칸 없는 답일 수 있다)
-      return res.json().catch(function () { return null; }).then(function (data) {
-        return data && data.success === true && data.data && data.data.file ? { file: data.data.file } : {};
-      });
+      return post(url, { body: form }, 60000);
+    }).then(function (got) {
+      if (got.slow || got.status === 413) { return { bad: got.slow ? 'slow' : 'tooBig' }; } // 413 = 몸 상한(success 칸 없는 답일 수 있다)
+      var data = got.body;
+      return data && data.success === true && data.data && data.data.file ? { file: data.data.file } : {};
     }).catch(function (e) {
       console.warn('[drawing-request] photo', e);
       return {};
@@ -169,11 +174,11 @@
       upload(file).then(function (saved) {
         if (state !== mine) { return; }
         mine.uploading -= 1;
-        if (saved.file) { mine.photos[i].key = saved.file.key; mine.photos[i].filename = saved.file.filename; } else { mine.photos[i].bad = saved.big ? 'big' : 'bad'; }
+        if (saved.file) { mine.photos[i].key = saved.file.key; mine.photos[i].filename = saved.file.filename; } else { mine.photos[i].bad = saved.bad || 'photoBad'; }
         if (!mine.uploading && mine.photos.some(function (p) { return p.bad; })) {
-          var big = mine.photos.some(function (p) { return p.bad === 'big'; });
+          var why = ['tooBig', 'slow', 'photoBad'].filter(function (k) { return mine.photos.some(function (p) { return p.bad === k; }); })[0];
           mine.photos = mine.photos.filter(function (p) { return !p.bad; });
-          showError(big ? TEXT.tooBig : TEXT.photoBad);
+          showError(TEXT[why]);
         }
         renderThumbs();
         setBusy(false);
@@ -242,14 +247,10 @@
     showError('');
     setBusy(true);
     var url = '/api/orders/' + encodeURIComponent(mine.orderId) + '/production/drawing-request';
-    var opts = { method: 'POST', credentials: 'same-origin', body: text,
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'Idempotency-Key': mine.key } };
-    var call;
-    try { call = fetch(url, opts); } catch (e) { call = Promise.reject(e); }
-    return call.then(function (res) {
-      return res.json().catch(function () { return null; });
-    }).then(function (res) {
+    var head = { 'Content-Type': 'application/json', Accept: 'application/json', 'Idempotency-Key': mine.key };
+    return post(url, { body: text, headers: head }, 20000).then(function (answer) {
       if (state !== mine) { return; }
+      var res = answer.body;
       setBusy(false);
       if (res && res.success === true) {
         var got = res.data || {};
@@ -261,7 +262,7 @@
         setStatus(TEXT.sent);
         return;
       }
-      showError((res && (res.error || res.message)) || TEXT.offline);
+      showError((res && (res.error || res.message)) || (answer.slow ? TEXT.slow : TEXT.offline));
     }).catch(function (e) {
       console.warn('[drawing-request] send', e);
       if (state !== mine) { return; }

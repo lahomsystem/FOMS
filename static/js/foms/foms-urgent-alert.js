@@ -173,7 +173,11 @@
     refs.open.disabled = true;
     postAck(id)
       // 404 = 내 알림이 아니거나 지워짐 — 기록할 대상이 없으니 닫는다(영영 못 닫는 창 방지).
-      .then(function (res) { return res.status === 404 ? { success: true } : res.json(); })
+      .then(function (res) {
+        if (res.status === 401 || res.redirected) { // 로그인이 풀렸다 — 로그인 화면으로(다시 들어오면 이 알림이 또 뜬다)
+          window.location.reload(); return { error: '로그인이 풀렸습니다. 다시 로그인해 주세요.' };
+        }
+        return res.status === 404 ? { success: true } : res.json(); })
       .then(function (data) {
         if (!data || !data.success) {
           showError(String((data && (data.error || data.message)) || '확인 처리에 실패했습니다. 다시 눌러 주세요.'));

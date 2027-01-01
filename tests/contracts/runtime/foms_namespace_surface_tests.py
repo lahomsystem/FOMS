@@ -605,6 +605,7 @@ def test_namespaced_jobs_tasks_shim_preserves_canonical_contract() -> None:
         "create_list_thumb_for_key",
         # 생산 카드 720 작은 그림(2026-12-19): web 대신 worker 가 만든다(스위치 FOMS_PART_THUMB_WORKER).
         "create_part_thumb_for_key",
+        "create_part_view_for_key",
         # HEIC-JPEG(2026-11-04): 주문 첨부 아이폰 사진 → JPEG 변환 worker 태스크.
         "convert_heic_attachment",
         "geocode_order_address",

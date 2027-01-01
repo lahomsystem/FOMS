@@ -159,6 +159,7 @@ WORDS: dict[str, object] = {
     "마지막 도면이에요.": "This is the last drawing.",
     "이 주문에서 시작한 도면이 이것뿐이라 제작 시작도 같이 취소돼요.":
         "This is the only started drawing in this order, so the production start is cancelled too.",
+    "안내가 바뀌었어요. 읽어 보고 다시 눌러 주세요.": "The notice changed. Read it and tap again.",
     "이 주문에서 작업한 도면이 이것뿐이라 제작 시작도 같이 취소돼요.":
         "This is the only drawing worked on in this order, so the production start is cancelled too.",
     "완료를 누른 사람은 바꿀 수 없어요.": "You cannot swap someone who tapped done.",
@@ -311,6 +312,7 @@ WORDS: dict[str, object] = {
     "아직 올린 사진이 없습니다.": "No photos yet.",
     "사진 {n}장 저장": ("Save {n} photo", "Save {n} photos"),
     "검수를 완료할까요?": "Mark inspection done?", "검수를 완료했습니다": "Inspection done",
+    "저장하지 않은 사진이 있어요. 저장하지 않고 닫을까요?": "Some photos are not saved. Close without saving?",
     "검수 사진을 저장했습니다": "Inspection photos saved", "검수 사진을 지웠습니다": "Inspection photo deleted",
     "이 사진을 지울까요?": "Delete this photo?", "사진 지우기": "Delete photo",
     "지우면 시공기사의 출고 · 시공 탭에서도 사라집니다.": "It will also disappear from the installers' Shipping and Install tabs.",

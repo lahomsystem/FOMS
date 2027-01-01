@@ -43,7 +43,7 @@ def test_markup_button_after_tools_and_pad_starts_off():
         assert word in pad
     assert 'data-pp-mag-zoom="3" aria-pressed="true"' in pad and 'data-pp-mag-zoom="2" aria-pressed="false"' in pad
     assert t.index("<section class=\"pp-mag\"") > t.rindex("{% if pen_w %}")  # 쓰기 문을 지난 사람만(꺼짐이면 바이트 그대로)
-    assert "foms-production-pen-mag.js') }}?v=20261220w" in t and "foms-production-pen-native.js') }}?v=20261220w" in t
+    assert "foms-production-pen-mag.js') }}?v=20261220w" in t and "foms-production-pen-native.js') }}?v=20270101c" in t
     assert "foms-production-pen-mag-fwd.js') }}?v=20261220w" in t  # 12-20 w: 칸에서 그린 흰 네모도 · 12-16 c: 칸에서 쓴 화살표 · 글을 칸에서도(pen-mag-fwd.js)
 
 
@@ -85,7 +85,7 @@ global.window = global;
 window.devicePixelRatio = 1;
 window.FomsTabletApp = { proto: 1 };
 window.FomsTabletNative = { postMessage: function (m) { posted.push(JSON.parse(m)); } };
-global.document = { addEventListener: function () {} };
+global.document = { addEventListener: function () {}, querySelector: function () { return null; } };
 var view = null;
 window.FomsPenMag = { view: function () { return view; }, width: function (w) { return view ? Math.max(0.2, Math.round(w / view.zoom * 20) / 20) : w; }, feed: function (t, i) { out.fed = [t, i.clientX, i.clientY]; } };
 eval(fs.readFileSync(process.argv[2], 'utf8'));

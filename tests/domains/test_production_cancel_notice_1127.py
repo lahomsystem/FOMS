@@ -382,7 +382,7 @@ def test_js_run_is_locked_until_the_answer_and_a_late_answer_is_dropped(client, 
     done = _post(client, kim, {**rel0, "seen_cancel": True})
     res = _node(page, {"posts": [stopped, done], "previews": ["__hang", {"__hold": yes}, {"__status": 500, "body": {}}, yes],
                        "steps": [
-        {"do": "click", "key": k[0], "act": "release"}, {"do": "run"},    # 0 1  답이 안 옴 — 눌러도 안 나간다
+        {"do": "click", "key": k[0], "act": "release"}, {"do": "modal"},  # 0 1  답이 안 옴 — 단추가 잠겨 있다
         {"do": "timers"}, {"do": "modal"}, {"do": "close"},               # 2 3 4  3초 뒤 — 줄 없이 열린다
         {"do": "click", "key": k[0], "act": "release"}, {"do": "close"},  # 5 6  답이 오기 전에 닫음
         {"do": "click", "key": k[0], "act": "done"}, {"do": "answer"},    # 7 8  다른 창([재단 완료])에 늦은 답 — 버린다
@@ -390,7 +390,7 @@ def test_js_run_is_locked_until_the_answer_and_a_late_answer_is_dropped(client, 
         {"do": "click", "key": k[0], "act": "release"}, {"do": "modal"}, {"do": "run"},   # 10 11 12  서버 오류 — 줄 없이 열린다 · 누르면 멈춤
         {"do": "run"}]})                                                  # 13  다시 물어 줄이 뜬 뒤 한 번 더 — 같이 취소
     out = res["out"]
-    assert out[0]["modal"]["run"]["locked"] is True and out[1]["sent"] == 0 and out[1]["modal"]["hidden"] is False
+    assert out[0]["modal"]["run"]["locked"] is True and out[1]["modal"]["run"]["locked"] is True and out[1]["modal"]["hidden"] is False
     assert out[3]["modal"]["body"] == "" and out[3]["modal"]["run"]["locked"] is False
     assert out[7]["modal"]["title"] == "재단 완료할까요?" and out[7]["modal"]["run"]["locked"] is False
     assert out[8]["modal"]["body"] == "" and out[8]["modal"]["title"] == "재단 완료할까요?"
@@ -464,7 +464,7 @@ def test_source_contract_one_line_one_judge_and_sizes():
     api = (ROOT / "foms/api/production/part_marks.py").read_text(encoding="utf-8")
     assert 'mark_one(db, user, override, req, dry=True)' in api and 'methods=["GET"]' in api
     tpl = (ROOT / "templates/production/partials/home_scripts.html").read_text(encoding="utf-8")
-    for name, pin in (("parts", "20261223b"), ("parts-modal", "20261223b"), ("parts-cancel", "20261128c")):  # 12-02 k: 옛 도면 기록 닫기 표지 뺌(답 195) · 11-28 d: 기본 창 · 완료 창 글 · g: 누구에게 줄까요? · r: 반장 시작 창 사람 고르기
+    for name, pin in (("parts", "20270101c"), ("parts-modal", "20261223b"), ("parts-cancel", "20270101c")):  # 12-02 k: 옛 도면 기록 닫기 표지 뺌(답 195) · 11-28 d: 기본 창 · 완료 창 글 · g: 누구에게 줄까요? · r: 반장 시작 창 사람 고르기
         assert f"foms-production-{name}.js') }}}}?v={pin}\" defer" in tpl, name
     order = [tpl.index(f"foms-production-parts{n}.js") for n in ("-modal", "-cancel", "-crew", "")]
     assert order == sorted(order)  # 창 글 → 취소 창 조각(창 글에 붙는다) → 여러 명 칸 → 쓰기

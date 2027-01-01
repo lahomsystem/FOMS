@@ -247,11 +247,13 @@ def enqueue_list_thumb_generation(storage_key: str, *, job_id: str, lock_seconds
         return LIST_THUMB_ENQUEUE_UNAVAILABLE
 
 
-def enqueue_part_thumb_generation(storage_key: str, *, job_id: str, lock_seconds: int) -> str:
+def enqueue_part_thumb_generation(storage_key: str, *, job_id: str, lock_seconds: int,
+                                  task: str = "create_part_thumb_for_key") -> str:
     """생산 카드 720 작은 그림 만들기 job enqueue — 같은 key 는 한 번만(설계서 2026-12-19-image-work-off-web §8).
 
     규칙은 :func:`enqueue_list_thumb_generation` 과 같다(Redis ``SET NX`` 자물쇠 · 고정 job id · 재시도 없음 ·
-    동기 폴백 없음 · 예외를 올리지 않음). 작업은 ``create_part_thumb_for_key(storage_key)``.
+    동기 폴백 없음 · 예외를 올리지 않음). 작업은 ``task(storage_key)`` — 기본은 720 작은 그림, 크게 보기 그림은
+    ``create_part_view_for_key``(이름을 나눠 배포 순간의 옛 워커도 720 작업은 그대로 받는다).
 
     Returns:
         ``"queued"`` / ``"duplicate"`` / ``"unavailable"`` (``LIST_THUMB_ENQUEUE_*`` 값).
@@ -268,7 +270,7 @@ def enqueue_part_thumb_generation(storage_key: str, *, job_id: str, lock_seconds
         return LIST_THUMB_ENQUEUE_UNAVAILABLE
     try:
         q.enqueue(
-            f"{_TASK_PATH_PREFIX}.create_part_thumb_for_key",
+            f"{_TASK_PATH_PREFIX}.{task}",
             str(storage_key),
             job_id=job_id,
             job_timeout="2m",

@@ -4,6 +4,7 @@
   키운 동안에는 넘어가지 않는다. 담아서 '내 공정' 탭으로 간 장도 차례에 남는다.
 - 기본인 재단 장에서 다른 재단 직원이 [재단 같이 작업]을 누르면 기본 표시가 남은 채 작업 중이 되고, 완료 뒤에도 기본 누른 사람이 보인다.
 - 남이 먼저 시작한 장에도 [기본]을 누를 수 있다.
+- 펜으로 쓰는 사이에 도면이 바뀌면 [저장]이 이전 기록으로 남기고 새 도면을 연다. 쓰는 중에 긴급 알림 [확인]을 누르면 먼저 묻는다(사장님 2027-01-01).
 
 화면 요청은 시험용 클라이언트가 그대로 받는다(서버를 따로 띄우지 않음). 크롬이 없는 곳에서는 건너뛴다.
 """
@@ -11,19 +12,30 @@ from __future__ import annotations
 
 import io
 import os
+import time
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
 import pytest
 
 from db import db_session
-from models import ProductionPartMark
-from tests.domains.test_production_flow_read import PARTS, _order, cohort  # noqa: F401
+from foms.services.production.floor_alarm import SWITCH_ENV as ALARM_SWITCH
+from foms.services.production.pen_record import SWITCH_ENV as PEN_SWITCH
+from models import Order, ProductionDrawingNote, ProductionPartMark, User
+from tests.domains.test_production_flow_read import PARTS, cohort  # noqa: F401
+from tests.domains.test_production_flow_read import _order as seed_order
 from tests.support.production_factory_seed import TABLET, set_cookies
 from tests.support.production_part_claim_seed import login, make_user, mark
+from tests.support.production_pen_storage import storage  # noqa: F401 — fixture
 
 sync_api = pytest.importorskip("playwright.sync_api")
 HOST = "foms.test"
+
+
+def _order(name: str, n: int):
+    """판은 늦게 만든 주문이 앞이다 — 시계 눈금이 굵은 PC 에서 두 주문이 같은 시각이 되지 않게 잠깐 쉰다."""
+    time.sleep(0.03)
+    return seed_order(name, n)
 
 
 def _png() -> bytes:
@@ -55,7 +67,7 @@ def _open(browser, app, who):
         u = urlparse(req.url)
         if u.netloc != HOST:
             return route.abort()
-        if "/files/" in u.path:
+        if "/files/" in u.path or "/parts/thumb/" in u.path:
             page.pics.append(req.url)
             return route.fulfill(body=png, content_type="image/png")
         path = u.path + (f"?{u.query}" if u.query else "")
@@ -146,27 +158,72 @@ def test_크게_보기에서_그날_도면을_모두_넘긴다(app, cohort, brow
 
 
 def test_다음_앞_도면_그림을_넘기기_전에_미리_받는다(app, cohort, browser):  # noqa: F811
-    """사장님 2026-12-23 "도면 넘길 때 빈 화면 줄이기" — 지금 그림이 뜨면 바로 다음 · 앞 장만 받아 둔다(그날 전체를 받지 않는다).
+    """사장님 2026-12-23 "도면 넘길 때 빈 화면 줄이기" — 지금 그림이 뜨면 가던 쪽 세 장 · 뒤 한 장만 받아 둔다(그날 전체를 받지 않는다).
 
     요청을 가로채는 동안 크롬은 그림 기억을 꺼서, 여기서는 미리 받는 것까지만 본다(곧바로 뜨는지는 시험 서버에서 잰다).
     """
-    a = _order("가람", 5)
+    a = _order("가람", 7)
     page = _open(browser, app, make_user("김재단", part="cut"))
 
-    def got() -> set[str]:
-        page.wait_for_timeout(700)
-        names = {u.rsplit("/", 1)[1] for u in page.pics if "/view/" in u}
+    def got() -> list[str]:
+        page.wait_for_timeout(900)
+        asked = [parse_qs(urlparse(u).query) for u in page.pics]
+        assert not [u for u in page.pics if "/view/" in u]  # 원본은 받지 않는다
         page.pics.clear()
-        return names
+        return [q["key"][0].rsplit("/", 1)[1] for q in asked if q.get("size") == ["big"]]
 
     got()
     _card(page, a).locator("[data-pp-open]").first.click()
-    assert got() == {"d0.png", "d1.png"}
+    assert got() == ["d0.png", "d1.png", "d2.png", "d3.png"]  # 가까운 장부터
     page.locator('[data-pp-v-step="1"]').click()
-    assert "d2.png" in (now := got()) and "d3.png" not in now
+    assert "d4.png" in (now := got()) and "d5.png" not in now
     page.locator('[data-pp-v-step="1"]').click()
-    assert "d3.png" in (now := got()) and "d4.png" not in now
+    assert "d5.png" in (now := got()) and "d6.png" not in now
     assert not page.errors, page.errors
+
+
+def test_잇달아_누르면_누른_만큼_넘어가고_이름과_그림이_같은_장이다(app, cohort, browser):  # noqa: F811
+    """사장님 2027-01-01 "도면을 연속으로 넘기는 버튼을 누르면 … 프리즈" — 미끄러지는 0.15초에 누른 것도 센다."""
+    last, a = _order("구름", 3), _order("가람", 7)
+    page = _open(browser, app, make_user("김재단", part="cut"))
+    _card(page, a).locator("[data-pp-open]").first.click()
+    step = page.locator('[data-pp-v-step="1"]')
+    box = step.bounding_box()
+    for _ in range(8):
+        page.touchscreen.tap(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+        page.wait_for_timeout(60)
+    page.wait_for_timeout(600)
+    at, title = _where(page)
+    src = page.locator("[data-pp-v-img]").get_attribute("src")
+    assert at == "9 / 10" and "구름" in title and f"/thumb/{last.id}?" in src and "d1.png" in src
+    for _ in range(5):  # 끝 장에서는 더 가지 않는다
+        page.keyboard.press("ArrowRight")
+    page.wait_for_timeout(600)
+    assert _where(page)[0] == "10 / 10"
+    img = page.locator("[data-pp-v-img]")
+    assert img.evaluate("n => [n.style.transition, n.style.transform, n.classList.contains('is-wait')]") == ["", "", False]
+    assert not page.errors, page.errors
+
+
+def test_다_넘긴_뒤_키우면_그림이_손가락을_바로_따라온다(app, cohort, browser):  # noqa: F811
+    """넘기기에 쓴 0.15초 전환이 남으면 확대 · 이동이 늦게 따라온다."""
+    a = _order("가람", 3)
+    page = _open(browser, app, make_user("김재단", part="cut"))
+    _card(page, a).locator("[data-pp-open]").first.click()
+    page.locator('[data-pp-v-step="1"]').click()
+    page.wait_for_timeout(600)
+    page.locator("[data-pp-v-big]").click()
+    page.wait_for_timeout(500)
+    box = page.locator("[data-pp-v-zoom]").bounding_box()
+    x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+    page.mouse.move(x, y)
+    page.mouse.down()
+    page.mouse.move(x - 120, y)
+    late = page.evaluate("""() => { const n = document.querySelector('[data-pp-v-img]');
+      const shown = new DOMMatrix(getComputedStyle(n).transform), asked = new DOMMatrix(n.style.transform);
+      return [Math.abs(shown.e - asked.e), shown.a, n.style.transition]; }""")
+    page.mouse.up()
+    assert late[0] < 1 and late[1] == 2.5 and not page.errors, (late, page.errors)
 
 
 # 화면 폭 · 글자 배율마다 이름 칸과 단추에서 넘친 글(px)을 모은다
@@ -278,3 +335,101 @@ def test_기본인_장에_같이_작업하고_작업_중인_장에_기본을_누
     assert who["y"] > done.bounding_box()["y"] + 15 and who["x"] - done.bounding_box()["x"] < 20 and small["y"] < who["y"] + who["height"]  # 이름은 둘째 줄, 기본 이름은 그 줄에
     _shot(first, "r9done")
     assert not first.errors + second.errors + admin.errors
+
+
+# 펜으로 쓰는 사이
+def _day_answers(page, app, who) -> None:
+    """판 다시 받기(``view=day``)는 어느 날 장인지 적은 머리글까지 있어야 끼운다 — ``_open`` 은 본문만 넘기므로 여기서 머리글도 넘긴다."""
+    client = app.test_client()
+    login(client, who)
+    set_cookies(client, TABLET)
+
+    def answer(route):
+        u = urlparse(route.request.url)
+        resp = client.get(f"{u.path}?{u.query}", headers={"X-Requested-With": "XMLHttpRequest"})
+        db_session.remove()
+        keep = {k: v for k, v in resp.headers.items() if k.lower().startswith(("x-foms", "content-type"))}
+        route.fulfill(status=resp.status_code, body=resp.get_data(), headers=keep)
+
+    page.route("**/*view=day*", answer)
+
+
+@pytest.fixture
+def writing(app, cohort, browser, storage, monkeypatch):  # noqa: F811
+    """펜 권한이 있는 직원이 첫 도면에 선을 하나 그어 둔 화면."""
+    monkeypatch.setenv(PEN_SWITCH, "on")
+    monkeypatch.setenv(ALARM_SWITCH, "on")
+    who = make_user("김재단", part="cut")
+    db_session.get(User, who.id).production_pen_write = True
+    db_session.commit()
+    order = _order("가람", 2)
+    for key in order.keys:
+        storage.objects[key] = _png()
+    page = _open(browser, app, who)
+    _day_answers(page, app, who)
+    _card(page, order).locator("[data-pp-open]").first.click()
+    page.locator("[data-pp-pen-open]").click()
+    page.wait_for_function("window.FomsPen && FomsPen.editing() && document.querySelector('[data-pp-ink]')")
+    page.wait_for_timeout(600)
+    box = page.locator("[data-pp-v-zoom]").bounding_box()
+    x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+    page.mouse.move(x - 100, y)
+    page.mouse.down()
+    page.mouse.move(x, y + 30)
+    page.mouse.move(x + 100, y)
+    page.mouse.up()
+    page.wait_for_function("!document.querySelector('[data-pp-pen=save]').disabled")
+    return page, order, who, storage
+
+
+def _swap(order, store) -> str:
+    """도면팀이 첫 도면을 새 도면으로 바꿔 넘겼다. 새 도면의 key 를 돌려준다."""
+    row = db_session.get(Order, order.id)
+    before = row.structured_data["drawing_current_files"]
+    fresh = {**before[0], "key": before[0]["key"].replace("d0.png", "new0.png"), "filename": "new0.png"}
+    row.structured_data = {**row.structured_data, "drawing_current_files": [fresh, *before[1:]],
+                           "drawing_transfer_history": [{"action": "TRANSFER", "files": [fresh], "previous_current_files": before}]}
+    db_session.commit()
+    store.objects[fresh["key"]] = _png()
+    return fresh["key"]
+
+
+def test_쓰는_사이_도면이_바뀌면_이전_기록으로_남고_새_도면이_열린다(writing):
+    page, order, who, store = writing
+    fresh = _swap(order, store)
+    page.locator('[data-pp-pen="save"]').click()
+    page.wait_for_function("k => (document.querySelector('[data-pp-v-img]').getAttribute('src') || '').indexOf(k) > 0", arg="new0.png")
+    page.wait_for_function("!document.querySelector('[data-pp-ptoast]').hidden")
+    assert _says(page.locator("[data-pp-ptoast]")) == "도면이 바뀌어서 이전 기록으로 저장했어요."
+    assert page.locator("[data-foms-home-status]").first.text_content() == ""  # 같은 글이 아래 단추를 가리지 않는다
+    _shot(page, "pen_swap_new")
+    db_session.expire_all()
+    rows = db_session.query(ProductionDrawingNote).filter_by(order_id=order.id).all()
+    assert [(r.drawing_key, r.owner_user_id) for r in rows] == [(order.keys[0], who.id)]  # 새 도면에는 아무것도 쓰지 않았다
+    old = page.locator("[data-pp-pshow] [data-pp-show]:visible", has_text="이전")
+    assert old.count() == 1, _says(page.locator("[data-pp-pbar]"))
+    was = page.locator("[data-pp-v-img]").get_attribute("src")
+    old.click()
+    page.wait_for_function("s => document.querySelector('[data-pp-v-img]').getAttribute('src') !== s", arg=was)
+    assert "바뀌기 전 도면" in _says(page.locator("[data-pp-pmeta]"))
+    _shot(page, "pen_swap_old")
+    assert page.evaluate("FomsPen.editing()") is False and fresh != order.keys[0]
+    assert not page.errors, page.errors
+
+
+def test_쓰는_중에_급한_알림을_확인하면_먼저_묻는다(writing):
+    page, order, _who, _store = writing
+    at = page.url
+    acked = "document.dispatchEvent(new CustomEvent('foms:urgent-acked', {detail: {notification_id: 1, order_id: %d, notification_type: 'PRODUCTION_FLOOR_NEW'}}))"
+    page.evaluate(acked % order.id)
+    ask = page.locator(".foms-floor-leave")
+    ask.wait_for(state="visible")
+    assert "쓰던 내용이 아직 저장되지 않았어요." in _says(ask)
+    _shot(page, "pen_leave_ask")
+    ask.get_by_role("button", name="계속 쓰기").click()
+    page.wait_for_timeout(300)
+    assert ask.count() == 0 and page.url == at and page.evaluate("FomsPen.editing()") is True
+    page.evaluate(acked % order.id)
+    with page.expect_navigation():
+        ask.get_by_role("button", name="저장하지 않고 이동").click()
+    assert page.url != at and not page.errors, page.errors

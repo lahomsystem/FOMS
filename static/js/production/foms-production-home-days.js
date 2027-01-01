@@ -5,7 +5,9 @@
  * (AbortController + 차례 번호) 마지막 누름만 반영한다. 날 단추는 진짜 링크(data-foms-erp-no-shell)라 이 파일이 묶이기 전에
  * 누르면 그 날 주소로 이동한다. 주소와 [다시 받기]도 그날로(replaceState — '도면 카드' 탭은 링크가 tab · part 를 싣는다).
  * 끼운 장의 도면 카드는 parts*.js 가 화면(root) 위임으로 받으므로 다시 묶을 것이 없다.
- * 셸 조각 교체로 다시 실행된다 — 같은 화면에는 한 번만 묶는다(data-foms-home-days-bound). 창 · 문서 리스너는 없다. */
+ * 셸 조각 교체로 다시 실행된다 — 같은 화면에는 한 번만 묶는다(data-foms-home-days-bound).
+ * 켜 둔 채 날이 바뀌면 띠가 어제 것이라 '내일' 줄이 오늘이 된다 — 날이 바뀐 때만 화면을 새로 받는다(평소에는 저절로 받지 않는다).
+ * 그 지켜보기(깨어날 때 · 1분마다)만 문서에 한 번 달고, 지금 화면의 것을 부른다. */
 (function () {
   'use strict';
 
@@ -67,6 +69,57 @@
     }
     dayReq.ctl = null;
   }
+  /* ---- 날이 바뀌었나 ---- */
+  var TODAY_HEADER = 'X-FOMS-HOME-TODAY'; // 서버의 오늘. 태블릿 시계는 물어볼 때인지만 가린다
+  var MINUTE = 60000;
+  var renewWait = null;
+  var askAfter = 0;
+  function isoDay(ms) { return new Date(ms).toISOString().slice(0, 10); }
+  function drawnDay() { // 띠의 첫 날 줄 = 그린 날의 내일
+    var first = toArr(root.querySelectorAll('[data-foms-home-daybtn]')).map(function (b) {
+      return b.getAttribute('data-foms-home-daybtn');
+    }).filter(function (key) { return /^\d{4}-\d\d-\d\d$/.test(key); }).sort()[0];
+    return first ? isoDay(Date.parse(first) - 24 * 60 * MINUTE) : '';
+  }
+  function isNewDay(res) {
+    var today = res.headers.get(TODAY_HEADER);
+    return !!today && !!drawnDay() && today !== drawnDay();
+  }
+  function isWorking() { // 크게 보기 · 창이 열려 있거나 저장 안 한 것이 있다
+    var open = toArr(document.querySelectorAll('[aria-modal="true"]')).some(function (w) { return !w.closest('[hidden]'); });
+    var unsaved = window.fomsUnsaved || {};
+    return open || Object.keys(unsaved).some(function (k) { try { return !!unsaved[k](); } catch (e) { return false; } });
+  }
+  function renew() { // 새로 받기 시작했으면 true, 하던 일이 끝나기를 기다리면 false
+    clearTimeout(renewWait);
+    if (!document.contains(root)) { return false; }
+    if (isWorking()) { renewWait = setTimeout(renew, 1000); return false; }
+    var href = window.location.href;
+    var shell = window.FOMS_ERP_SHELL;
+    if (shell && shell.isShellFragmentSwapUrl && shell.isShellFragmentSwapUrl(href)) {
+      shell.navigateByShell(href, { bypassCache: true, replaceHistory: true });
+    } else { window.location.replace(href); }
+    return true;
+  }
+  function lookDay() {
+    var now = Date.now();
+    if (!document.contains(root) || document.visibilityState === 'hidden' || navigator.onLine === false || now < askAfter) { return; }
+    if (!drawnDay() || isoDay(now + 9 * 60 * MINUTE) === drawnDay()) { return; }
+    askAfter = now + MINUTE;
+    fetch(window.location.origin + window.location.pathname + '?view=counts', { credentials: 'same-origin', cache: 'no-store',
+      headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } }).then(function (res) {
+      if (res.headers.get(TODAY_HEADER)) { askAfter = Date.now() + 10 * MINUTE; } // 시계만 틀린 태블릿이 자꾸 묻지 않게
+      if (isNewDay(res)) { renew(); }
+    }).catch(function () { /* 끊겼으면 1분 뒤 다시 묻는다 */ });
+  }
+  var G = window.__FOMS_PROD_DAYS = window.__FOMS_PROD_DAYS || {};
+  G.look = lookDay;
+  if (!G.once) {
+    G.once = true;
+    document.addEventListener('visibilitychange', function () { G.look(); });
+    window.setInterval(function () { G.look(); }, MINUTE);
+  }
+
   function fetchDay(key, href) {
     dropDayRequest();
     var seq = dayReq.seq;
@@ -85,6 +138,7 @@
     var answered = false; // 서버 답을 받았는지(받기 전 실패 = 끊김)
     req.then(function (res) {
       answered = true;
+      if (seq === dayReq.seq && isNewDay(res) && renew()) { dropDayRequest(); return ''; } // 화면째 새로 받으니 이 답은 버린다
       if (!res.ok || res.headers.get(DAY_HEADER) !== key) { throw new Error('day ' + res.status); }
       return res.text();
     }).then(function (html) {

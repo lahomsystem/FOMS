@@ -6,7 +6,7 @@
   var CHAIN = [
     '/static/js/orders/order-detail-fragment.js?v=20261119s',
     '/static/js/orders/dashboard/erp-dashboard-core.js?v=20261128p',
-    '/static/js/orders/dashboard/erp-dashboard-gateway.js?v=20261224a',
+    '/static/js/orders/dashboard/erp-dashboard-gateway.js?v=20270101c',
     '/static/js/orders/dashboard/erp-dashboard-attachments.js?v=20261224a',
     '/static/js/orders/dashboard/erp-dashboard-drawing.js?v=20261224a',
     '/static/js/orders/dashboard/erp-dashboard-quest.js?v=20260930a',

@@ -250,10 +250,10 @@
         });
       });
     }
-    // 긴 변 = 원본 긴 변(최대 2,956px), 비율 = 좌표 기준 크기. 못 만들면 null
+    // 긴 변 = 원본 긴 변(최대 2,956px), 비율 = 좌표 기준 크기. 못 만들면 null. 보이는 그림은 1,920 까지만 줄여 오니(data-big-url) 1,920 이면 원본은 더 클 수 있다 — 선이 흐려지지 않게 최대로
     function toPng() {
       return new Promise(function (resolve) {
-        var long = Math.min(Math.max(s.natural.w, s.natural.h), MAX_PNG);
+        var seen = Math.max(s.natural.w, s.natural.h), long = seen >= 1920 ? MAX_PNG : seen;
         var wide = s.base.w >= s.base.h;
         var c = document.createElement('canvas');
         c.width = wide ? long : Math.round(long * s.base.w / s.base.h);

@@ -91,13 +91,13 @@ def test_다시_받기_주소는_직접_고른_날만_붙인다(client) -> None:
     assert 'aria-current="true"' in auto.split(f'data-foms-home-daybtn="{(get_today_kst() + datetime.timedelta(days=3)).isoformat()}"')[1].split("</a>")[0]
     assert _reload_href(auto) == HOME
     assert _reload_href(client.get(HOME + f"?day={first_key}").get_data(as_text=True)) == f"{HOME}?day={first_key}"
-    assert _reload_href(client.get(HOME + f"?day={today_key}").get_data(as_text=True)) == HOME  # 오늘 날 줄은 없다(모르는 값)
+    assert _reload_href(client.get(HOME + f"?day={today_key}").get_data(as_text=True)) == f"{HOME}?day=recent"  # 오늘은 지난 7일 장에 있다(어제 그린 화면의 '내일')
     assert _reload_href(client.get(HOME + "?day=recent").get_data(as_text=True)) == f"{HOME}?day=recent"
     assert _reload_href(client.get(HOME + "?day=뭐지").get_data(as_text=True)) == HOME
     assert _reload_href(client.get(HOME + "?tab=steps").get_data(as_text=True)) == f"{HOME}?tab=steps"
     days = production_home_days([], datetime.date(2026, 11, 11))
     assert days["auto"] and not production_home_days([], datetime.date(2026, 11, 11), "2026-11-12")["auto"]
-    assert production_home_days([], datetime.date(2026, 11, 11), "2026-11-11")["auto"]  # 오늘 열쇠는 장이 아니다
+    assert not production_home_days([], datetime.date(2026, 11, 11), "2026-11-11")["auto"]  # 오늘 열쇠는 지난 7일 장을 고른 것
 
 
 def test_지난_시공일_장은_안_읽은_수가_있으면_없어요를_숨기고_단추에_같이(client, monkeypatch) -> None:

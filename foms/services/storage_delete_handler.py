@@ -32,6 +32,8 @@ from typing import Optional
 from sqlalchemy.orm import Session
 
 from foms.services.files.list_thumb import is_list_thumb_source, list_thumb_sibling_keys
+from foms.services.files.part_thumb import part_thumb_key
+from foms.services.files.part_view import part_view_key
 from foms.services.orders.drawing_key_safety import referenced_keys
 from foms.services.orders.drawing_wizard_pending import get_pending, mark_deleted
 from foms.services.storage import get_storage
@@ -72,6 +74,7 @@ def _delete_object(object_key: str) -> None:
     keys = [object_key]
     if is_list_thumb_source(object_key):
         keys.extend(list_thumb_sibling_keys(object_key))  # 320 · 640(SPEC 2026-11-20-mid-size-image) — 없어도 성공
+        keys.extend((part_thumb_key(object_key), part_view_key(object_key)))  # 생산 화면의 720 · 1,920 그림
     for key in keys:
         if storage.delete_file(key) is False:
             raise StorageDeleteError(f"R2 delete failed for object_key {key!r}")

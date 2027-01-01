@@ -18,7 +18,8 @@
  * 고친 카드 · 화면에 카드가 없는 줄은 flow.js(bound.flowSynced · flowOrphan)에 알린다 — "내 것이 됐다 / 아니게 됐다"면 그 화면을 다시 받는다.
  * 2026-11-29(사장님 답 78): 검수 파트 계정이면 응답 data.finish(바뀐 주문만 — 서버 finish_offer.card_finish 판정 그대로, 재료 또는 null)로
  * 그 주문 검수 카드의 [제작 완료] · [N공장 제작 완료]를 넣고 뺀다(parts-finish.js set — 공정 수를 화면이 세지 않는다). 다른 검수 직원이
- * 마지막 장을 끝내면 생기고, 다른 장 완료 취소 · 보류 · 제작 완료면 사라진다. 확인 창 · 저장 중 카드 주문은 다음 번에(since 를 안 옮김). */
+ * 마지막 장을 끝내면 생기고, 다른 장 완료 취소 · 보류 · 제작 완료면 사라진다. 확인 창 · 저장 중 카드 주문은 다음 번에(since 를 안 옮김).
+ * 받는 중에 내가 저장한 주문은 그 답이 저장 앞의 것일 수 있어 건너뛰고 다음 번에 받는다(.syncWrote — 문서 리스너는 한 번 .syncDoc). */
 (function () {
   'use strict';
 
@@ -34,6 +35,7 @@
   var MAX_IDS = 300; // 서버 상한과 같다(넘으면 나눠 부른다)
   var since = holder.getAttribute('data-pp-since') || '';
   var running = false;
+  var wrote = {}; // 이번에 받는 동안 내가 저장한 주문. 어느 주문인지 모르면 '*'(모두)
 
   function safeJsonParse(value, fallback) {
     try {
@@ -170,11 +172,25 @@
     return complete;
   }
 
+  function noteWrite(detail) {
+    var data = (detail && detail.data) || {};
+    var rows = [detail, data, data.mark].concat(data.applied || [], data.skipped || []).filter(function (r) { return r && r.order_id; });
+    rows.forEach(function (r) { wrote[r.order_id] = true; });
+    if (!rows.length) { wrote['*'] = true; }
+  }
+  function isWritten(id) { return !!(wrote['*'] || wrote[id]); }
+  function withoutWritten(byOrder) {
+    var out = {};
+    Object.keys(byOrder).forEach(function (id) { if (!isWritten(id)) { out[id] = byOrder[id]; } });
+    return out;
+  }
+
   function tick(force) {
     if (running || !canSync()) { return false; } // false = 지금은 못 돌렸다(parts-live.js 가 잠깐 뒤 다시 부른다)
     var ids = orderIds();
     if (!ids.length) { return true; }
     running = true;
+    wrote = {};
     var from = since;
     Promise.all(chunks(ids).map(function (part) { return fetchChunk(part, from); })).then(function (results) {
       if (results.some(function (r) { return !r; })) { return; } // 하나라도 못 받으면 다음 번에 같은 since 로
@@ -188,7 +204,10 @@
         Object.keys(r.finish || {}).forEach(function (id) { finish[id] = r.finish[id]; });
         if (r.server_time < next) { next = r.server_time; } // 나눠 받으면 가장 이른 서버 시각부터 다음에
       });
-      var settled = applyBlocks(blocks, force === true); // 막힘 먼저 — 받은 표시를 그릴 때 새 막힘을 읽는다
+      if (force !== true) { blocks = withoutWritten(blocks); } // 거절 바로 뒤의 막힘은 그대로 그린다
+      marks = marks.filter(function (m) { return !isWritten(m.order_id); });
+      finish = withoutWritten(finish);
+      var settled = applyBlocks(blocks, force === true) && !Object.keys(wrote).length; // 막힘 먼저 — 받은 표시를 그릴 때 새 막힘을 읽는다
       var drawn = applyMarks(marks); // 표시 먼저 — 마지막 장이 완료 칸이 된 뒤 [제작 완료]를 넣는다
       if (applyFinish(finish) && drawn && settled) { since = next; }
       if (bound.liveSeen) { bound.liveSeen(blocks); } // 주문별 지금 도면 목록(dkeys)을 화면 카드와 견준다(parts-live.js)
@@ -198,6 +217,11 @@
   }
 
   bound.syncTick = tick;
+  bound.syncWrote = noteWrite;
+  if (!bound.syncDoc) {
+    bound.syncDoc = true;
+    document.addEventListener('foms:prod-parts-written', function (e) { bound.syncWrote(e.detail); });
+  }
   if (!bound.syncTimer) {
     bound.syncTimer = window.setInterval(function () { if (bound.syncTick) { bound.syncTick(); } }, SYNC_EVERY_MS);
   }

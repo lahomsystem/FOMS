@@ -7,7 +7,7 @@
 
   var M = window.FomsMat = window.FomsMat || {};
   var UNITS = ['장', 'm', '개', '롤', '통'];
-  var pk = { pid: null, unit: '장', busy: false };
+  var pk = { pid: null, unit: '장', busy: false, lost: '' };
 
   function R(ctx, sel) { return ctx.root.querySelector(sel); }
 
@@ -48,21 +48,17 @@
 
   function close(ctx) { R(ctx, '[data-mat-picker]').classList.remove('on'); }
 
-  async function addToList(ctx, name) {
-    var res, data = null;
-    try {
-      res = await window.fetch('/api/production/materials', {
-        method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: name, category: 'ETC', unit: pk.unit })
-      });
-    } catch (e) {
-      return { error: M.T('연결이 끊겼어요. 다시 연결되면 한 번 더 눌러 주세요.') };
+  /* 앞서 답을 못 받은 이름(pk.lost)이 "이미 있는 이름"(409)으로 막히면 그때 들어간 것이다 — 목록에서 찾아 쓴다 */
+  async function addToList(name) {
+    var got = await M.call('/api/production/materials', 'POST', { name: name, category: 'ETC', unit: pk.unit });
+    if (got.ok && got.data.material) { return { material: got.data.material }; }
+    if (got.status === 409 && pk.lost === name) {
+      var all = await M.call('/api/production/materials');
+      var mine = ((all.ok && all.data.materials) || []).filter(function (p) { return p.active && p.name === name; })[0];
+      if (mine) { return { material: mine }; }
     }
-    try { data = await res.json(); } catch (e) { data = null; }
-    if (!data || !data.success || !data.data || !data.data.material) {
-      return { error: (data && data.error) ? String(data.error) : M.T('저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.') };
-    }
-    return { material: data.data.material };
+    if (got.status === 0) { pk.lost = name; }
+    return { error: got.error || M.T('저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.') };
   }
 
   async function ok(ctx) {
@@ -71,13 +67,17 @@
     var free = R(ctx, '[data-pk-free]').value.trim().slice(0, 40);
     if (free && R(ctx, '[data-pk-tolist]').checked) {
       pk.busy = true;
-      var got = await addToList(ctx, free);
+      var ident = ctx.sheets[ctx.cur].ident;
+      var got = await addToList(free);
       pk.busy = false;
       if (got.error) { ctx.toast(got.error); return; }
       var np = got.material;
+      var at = ctx.sheets.findIndex(function (sh) { return sh.ident === ident; }); // 기다리는 사이 저장이 끝나면 장 상태가 새것이다
+      if (at < 0) { return; }
+      s = ctx.st[at];
       if (!M.P(ctx, np.id)) { ctx.mats.push(np); }
       if (s.added.indexOf(np.id) < 0) { s.added.push(np.id); }
-      M.val(ctx, ctx.cur, np).n = 1;
+      M.val(ctx, at, np).n = 1;
       ctx.toast(T('{name} 를 자재 목록에도 넣었어요', { name: free }));
     } else if (free) {
       s.free.push({ name: free, unit: pk.unit, model: '', n: 1 });

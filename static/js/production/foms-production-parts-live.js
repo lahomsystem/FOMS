@@ -2,7 +2,7 @@
  * ① 서버 신호(Socket.IO production_drawing_changed, 주문 번호만): 그 주문 카드가 이 화면에 있으면 30초 받아 오기를 지금 한 번 돌린다(parts-sync.js 의 bound.syncTick).
  * ② 받아 오기 응답의 주문별 지금 도면 목록(blocks[id].dkeys)을 화면 카드 key 와 견준다(bound.liveSeen — parts-sync.js 가 부른다).
  *    신호를 못 받은 태블릿(와이파이 끊김)도 30초 받아 오기에서 같은 길로 맞춘다. 다르면 flow.js 의 bound.flowReload 로 화면을 다시 받는다
- *    (창 · 크게 보기가 열려 있으면 닫힐 때까지 미룬다 — flow.js whenFree). 주문마다 마지막으로 처리한 목록을 기억해 같은 목록으로는 다시 안 받는다
+ *    (창 · 크게 보기가 열려 있으면 닫힐 때까지 미룬다 — flow.js single). 주문마다 마지막으로 처리한 목록을 기억해 같은 목록으로는 다시 안 받는다
  *    (공장으로 거른 화면은 카드 수가 목록보다 적을 수 있어, 화면 key 가 목록에 없을 때 · 목록이 바뀐 때만 다시 받는다).
  * ③ "방금 도면 바뀜": 새로 생긴 도면 카드에 표를 달고, 그 카드의 [data-pp-open](크게 보기)을 누르면 지운다. 기기마다 따로 —
  *    localStorage(읽기 · 쓰기 모두 try/catch, 며칠 지난 것은 저절로 버린다). 서버가 그리는 "도면 바뀜" 빨간 표(change_tag)와는 따로다.
@@ -15,6 +15,7 @@
   var bound = window.__FOMS_PROD_PARTS_BOUND = window.__FOMS_PROD_PARTS_BOUND || {};
   if (bound.live === root) { return; }
   bound.live = root;
+  bound.liveMissed = false; // 화면을 다시 받지 못했다(flow.js) — 다음 받아 오기 때 다시 받는다
 
   var STORE_KEY = 'foms.prod.drawingFresh.v1';
   var KEEP_MS = 3 * 24 * 3600 * 1000; // 며칠 지난 표는 저절로 버린다
@@ -125,7 +126,8 @@
   // parts-sync.js 가 응답마다 부른다 — blocks: {주문 id: {dkeys: [...], hold: '보류/까닭'}}
   bound.liveSeen = function (blocks) {
     if (bound.live !== root || !document.contains(root)) { return; }
-    var reload = false;
+    var reload = bound.liveMissed;
+    bound.liveMissed = false;
     Object.keys(blocks || {}).forEach(function (oid) {
       var list = (blocks[oid] || {}).dkeys;
       if (Array.isArray(list) && check(oid, list)) { reload = true; }
@@ -172,6 +174,7 @@
   // ── 문서에 한 번만: 크게 보기를 누르면 그 카드 표를 지운다 · 다시 보일 때 못 받은 신호 따라잡기 ──
   if (!bound.liveDocBound) {
     bound.liveDocBound = true;
+    document.addEventListener('foms:prod-flow-missed', function () { bound.liveMissed = true; });
     document.addEventListener('click', function (e) {
       var t = e.target;
       var open = t && typeof t.closest === 'function' ? t.closest('[data-pp-open]') : null;

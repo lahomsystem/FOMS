@@ -334,7 +334,8 @@ def test_storage_delete_removes_both_siblings_and_retries_640_failure(monkeypatc
     handler_mod.handle_storage_delete(SimpleNamespace(source_domain="UPLOAD_TICKET", id=1,
                                                       payload={"object_key": "orders/5/as/a.jpg"}))
     assert store.deleted == ["orders/5/as/a.jpg", "orders/5/as/sthumb320_a.jpg.jpg",
-                             "orders/5/as/sthumb640_a.jpg.jpg"]  # 없어도 성공
+                             "orders/5/as/sthumb640_a.jpg.jpg",
+                             "orders/5/as/pthumb720_a.jpg.jpg", "orders/5/as/pview1920_a.jpg.webp"]  # 없어도 성공
 
     failing = _FakeR2()
     failing.delete_file = lambda key: "sthumb640_" not in key

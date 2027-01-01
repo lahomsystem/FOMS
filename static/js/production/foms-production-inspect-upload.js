@@ -5,6 +5,7 @@
   if (window.FomsInspectUpload) { return; }
   var API = '/api/production/inspect-photos';
   var OFFLINE = '연결이 끊겨 저장하지 못했어요. 다시 연결되면 한 번 더 눌러 주세요.';
+  var SLOW = '응답이 없어요. 와이파이를 확인하고 다시 눌러 주세요.';
   var CAM = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.6"/></svg>';
   var PIC = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m4 17 5-4 3 2.4 4-4.4 4.500 5"/></svg>';
 
@@ -13,8 +14,10 @@
   function btn(cls, label, text) { var b = el('button', cls, text); b.type = 'button'; if (label) { b.setAttribute('aria-label', label); } return b; }
 
   // ── 서버 ──
-  function call(url, opts) {
-    return fetch(url, Object.assign({ credentials: 'same-origin' }, opts)).then(function (res) {
+  function call(url, opts, ms) { // 본문까지 ms(보통 20초) 안에 오지 않으면 끊고 알린다. 그 뒤에 온 답은 버린다
+    var stop = new AbortController(), clock;
+    var late = new Promise(function (_, no) { clock = window.setTimeout(function () { no(new Error(SLOW)); stop.abort(); }, ms || 20000); });
+    var answer = fetch(url, Object.assign({ credentials: 'same-origin', signal: stop.signal }, opts)).then(function (res) {
       if (res.status === 413) { throw new Error('사진이 너무 커요. 크기를 줄여 올려 주세요.'); }
       return res.json().catch(function () { return null; }).then(function (body) {
         if (res.ok && body && body.success === true) { return body.data || {}; }
@@ -23,6 +26,7 @@
         throw err;
       });
     }, function () { throw new Error(OFFLINE); });
+    return Promise.race([answer, late]).then(function (data) { window.clearTimeout(clock); return data; }, function (e) { window.clearTimeout(clock); throw e; });
   }
   function newKey() { var c = window.crypto; return c && typeof c.randomUUID === 'function' ? c.randomUUID() : 'insp-' + Date.now() + '-' + Math.random().toString(16).slice(2); }
   function shrink(file) { // 다른 사진과 같은 규칙으로 줄여 올린다(긴 변 1920px, 큰 PNG 는 JPG). 줄이지 못하면 원본
@@ -35,7 +39,7 @@
       form.append('order_id', attr(card, 'data-order-id'));
       form.append('drawing_key', attr(card, 'data-key'));
       form.append('file', file, file.name);
-      return call(API, { method: 'POST', body: form, headers: { 'Idempotency-Key': item.key } });
+      return call(API, { method: 'POST', body: form, headers: { 'Idempotency-Key': item.key } }, 60000);
     }).then(function (data) { return data.photo; });
   }
   function erase(id) { // 그사이 누가 먼저 지웠으면 지운 것과 같다
@@ -43,6 +47,7 @@
   }
   function saved(items) { return items.filter(function (p) { return !p.fresh; }); }
   function flush(d, store) { // 새 사진을 차례로 올리고 → 뺀 사진을 지운다. 한 걸음마다 카드에 적어 둔다
+    d.sent = true;
     var fresh = d.items.filter(function (p) { return p.fresh; })[0];
     if (fresh) {
       return upload(d.card, fresh).then(function (photo) {
@@ -73,13 +78,19 @@
     return label;
   }
   function draw(d, save) { // save = 올리기 창의 저장 단추([검수 완료] 창은 확인 창 단추를 쓰므로 없음)
-    var n = d.items.length, box = d.box, head = el('p', 'pp-insw__h'), pick = el('div', 'pp-insw__pick');
+    var n = d.items.length, box = d.box, head = el('p', 'pp-insw__h'), pick = box.querySelector('.pp-insw__pick');
     var fresh = d.items.filter(function (p) { return p.fresh; }).length;
-    box.textContent = '';
+    if (pick) { // 카메라가 열려 있는 동안 이 칸을 새로 만들면 찍은 사진이 들어오지 않는다 — 그대로 둔다
+      [].slice.call(box.children).forEach(function (n) { if (n !== pick) { box.removeChild(n); } });
+    } else {
+      box.textContent = '';
+      pick = el('div', 'pp-insw__pick');
+      pick.append(picker('cam', CAM, '카메라로 찍기', true), picker('gal', PIC, '갤러리에서 고르기', false));
+      box.appendChild(pick);
+    }
     head.appendChild(el('span', '', (d.fin ? '최종 검수 사진 ' : '올릴 사진 ') + n + '장'));
     head.appendChild(el('small', '', '시공기사의 출고 · 시공 탭에 보입니다'));
-    pick.append(picker('cam', CAM, '카메라로 찍기', true), picker('gal', PIC, '갤러리에서 고르기', false));
-    box.append(head, pick);
+    box.insertBefore(head, pick);
     if (n) {
       var grid = el('div', 'pp-insw__grid');
       d.items.forEach(function (p, i) {
