@@ -139,15 +139,21 @@ def blocked_message(structured_data: Any) -> str:
 
 
 def visit_candidates(structured_data: Any, day_iso: str) -> list[dict[str, Any]]:
-    """[시공 완료] 창의 "오늘 끝낸 제품" 목록 — 남은 제품 전부, 마지막 시공일이 그날 이전이면 미리 체크."""
+    """[시공 완료] 창의 "오늘 끝낸 제품" 목록 — 남은 제품 전부, 이번에 시공하는 제품만 미리 체크.
+
+    이번 시공일은 남은 제품의 마지막 시공일 가운데 그날까지 온 가장 늦은 날이다. 하루 늦게 가도 맞게 골라진다.
+    앞 차수에서 못 끝내고 남은 제품은 미리 체크하지 않는다. 안 한 제품이 끝난 것으로 적히지 않게 하려는 것이다.
+    """
     out = []
-    for line in remaining_lines(structured_data):
+    lines = remaining_lines(structured_data)
+    visit_date = max((line.last_date for line in lines if line.last_date and line.last_date <= day_iso), default=None)
+    for line in lines:
         out.append({
             "ref": line.ref,
             "name": line.name,
             "last_date": line.last_date,
             "last_label": short_date_label(line.last_date) if line.last_date else "",
-            "precheck": line.last_date is None or line.last_date <= day_iso,
+            "precheck": line.last_date is None or line.last_date == visit_date,
         })
     return out
 
