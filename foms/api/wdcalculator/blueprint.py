@@ -9,7 +9,7 @@ import json
 import logging
 import re
 from flask import Blueprint, request, jsonify, render_template, session
-from sqlalchemy import String, or_
+from sqlalchemy import String, or_, text
 from sqlalchemy.exc import IntegrityError
 from db import get_db
 from models import Order
@@ -290,6 +290,19 @@ def _get_product_settings(db=None):
     """저장된 WDCalculator 설정 싱글턴 조회"""
     session = db or get_wdcalculator_db()
     return session.query(WDCalculatorProductSettings).filter(WDCalculatorProductSettings.id == 1).first()
+
+
+def _lock_product_settings():
+    """설정 줄을 잠그고 새로 읽는다. 목록을 읽어 한 건만 고쳐 통째로 다시 쓰는 요청이 읽기 전에 부른다.
+
+    커밋하거나 요청이 끝나면 풀린다. 줄이 아직 없으면 이름으로 잠그고, 기다리는 사이에 생겼는지 다시 본다.
+    """
+    session = get_wdcalculator_db()
+    row = session.query(WDCalculatorProductSettings).filter(
+        WDCalculatorProductSettings.id == 1).populate_existing().with_for_update()
+    if row.first() is None and session.get_bind().dialect.name == "postgresql":
+        session.execute(text("SELECT pg_advisory_xact_lock(hashtext(:k))"), {"k": "foms:wdc:product_settings"})
+        row.first()
 
 
 def _build_settings_record():
@@ -580,6 +593,7 @@ def api_wdcalculator_get_products():
 def api_wdcalculator_save_product():
     try:
         data = request.get_json()
+        _lock_product_settings()
         products = load_products()
         product_id = data.get('id')
         if product_id:
@@ -604,6 +618,7 @@ def api_wdcalculator_save_product():
 @login_required
 def api_wdcalculator_delete_product(product_id):
     try:
+        _lock_product_settings()
         products = [p for p in load_products() if p['id'] != product_id]
         if save_products(products):
             _audit_catalog("product", True, item_id=product_id)
@@ -630,6 +645,7 @@ def api_wdcalculator_save_category():
             return jsonify({'success': False, 'message': '데이터가 없습니다.'})
         if not data.get('name'):
             return jsonify({'success': False, 'message': '카테고리명을 입력해주세요.'})
+        _lock_product_settings()
         categories = load_additional_option_categories()
         category_id = data.get('id')
         category_data = {'name': data.get('name', '').strip(), 'options': data.get('options', [])}
@@ -696,6 +712,7 @@ def api_wdcalculator_save_category():
 @login_required
 def api_wdcalculator_delete_category(category_id):
     try:
+        _lock_product_settings()
         categories = [c for c in load_additional_option_categories() if c['id'] != category_id]
         if save_additional_option_categories(categories):
             _audit_catalog("category", True, item_id=category_id)
@@ -715,6 +732,7 @@ def api_wdcalculator_save_option(category_id):
             return jsonify({'success': False, 'message': '옵션명을 입력해주세요.'})
         if data.get('price') is None:
             return jsonify({'success': False, 'message': '가격을 입력해주세요.'})
+        _lock_product_settings()
         categories = load_additional_option_categories()
         category = next((c for c in categories if c.get('id') == category_id), None)
         if not category:
@@ -750,6 +768,7 @@ def api_wdcalculator_save_option(category_id):
 @login_required
 def api_wdcalculator_delete_option(category_id, option_id):
     try:
+        _lock_product_settings()
         categories = load_additional_option_categories()
         category = next((c for c in categories if c['id'] == category_id), None)
         if not category:
@@ -778,6 +797,7 @@ def api_wdcalculator_save_notes_category():
         data = request.get_json()
         if not data or not data.get('name'):
             return jsonify({'success': False, 'message': '카테고리명을 입력해주세요.'})
+        _lock_product_settings()
         categories = load_notes_categories()
         category_id = data.get('id')
         if category_id:
@@ -811,6 +831,7 @@ def api_wdcalculator_save_notes_category():
 @login_required
 def api_wdcalculator_delete_notes_category(category_id):
     try:
+        _lock_product_settings()
         categories = [c for c in load_notes_categories() if c.get('id') != category_id]
         if save_notes_categories(categories):
             _audit_catalog("notes_category", True, item_id=category_id)
@@ -828,6 +849,7 @@ def api_wdcalculator_save_notes_option(category_id):
         data = request.get_json()
         if not data or not data.get('name'):
             return jsonify({'success': False, 'message': '옵션명을 입력해주세요.'})
+        _lock_product_settings()
         categories = load_notes_categories()
         category = next((c for c in categories if c.get('id') == category_id), None)
         if not category:
@@ -858,6 +880,7 @@ def api_wdcalculator_save_notes_option(category_id):
 @login_required
 def api_wdcalculator_delete_notes_option(category_id, option_id):
     try:
+        _lock_product_settings()
         categories = load_notes_categories()
         category = next((c for c in categories if c.get('id') == category_id), None)
         if not category:
@@ -911,6 +934,7 @@ def api_wdcalculator_save_spec_field_preset():
         field = (data.get('field') or '').strip()
         if field not in SPEC_PRESET_FIELDS:
             return jsonify({'success': False, 'message': '지원하지 않는 스펙 필드입니다.'})
+        _lock_product_settings()
         presets = load_spec_field_presets()
         # 전체 교체 모드
         if isinstance(data.get('values'), list):
@@ -959,6 +983,7 @@ def api_wdcalculator_delete_spec_field_preset(field, preset_id):
         field = (field or '').strip()
         if field not in SPEC_PRESET_FIELDS:
             return jsonify({'success': False, 'message': '지원하지 않는 스펙 필드입니다.'})
+        _lock_product_settings()
         presets = load_spec_field_presets()
         presets[field] = [p for p in presets.get(field, []) if p.get('id') != preset_id]
         if save_spec_field_presets(presets):
