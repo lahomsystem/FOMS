@@ -150,7 +150,7 @@ def test_erp_gateway_js_builds_urls_from_key_only():
     body = js[js.index("function gatewayViewUrl"):js.index("function openDrawingGatewayImageViewer")]
     assert "view_url" not in body and "download_url" not in body
     entry = _read("static/js/orders/erp-dashboard-entry.js")
-    assert "erp-dashboard-gateway.js?v=20261224a" in entry
+    assert "erp-dashboard-gateway.js?v=20270101c" in entry
 
 
 def test_cancel_guidance_no_longer_claims_files_are_deleted():
@@ -161,7 +161,7 @@ def test_cancel_guidance_no_longer_claims_files_are_deleted():
     entry = _read("static/js/orders/erp-dashboard-entry.js")
     assert "erp-dashboard-detail-dom.js?v=20261230a" in entry
     assert "erp-dashboard-drawing.js?v=20261224a" in entry
-    assert "erp-dashboard-entry.js') }}?v=20261230a" in _read("templates/partials/shared/layout_scripts.html")
+    assert "erp-dashboard-entry.js') }}?v=20270101c" in _read("templates/partials/shared/layout_scripts.html")
     grid = _read("templates/orders/partials/dashboard_grid.html")
     assert "REVISION_CANCELLED" in grid and "수정요청 취소" in grid
 

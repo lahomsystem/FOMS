@@ -20,7 +20,7 @@
     // 생산 첫 화면(home_body.html) · 작업 시트(sheet.html)와 같은 파일·같은 핀 — 캐시 한 벌을 나눠 쓰고,
     // 여러 화면에서 실려도 모듈 싱글턴(__FOMS_DOMAIN_SHEETS_BOUND)이 두 번째 실행을 막는다.
     // 핀을 올릴 때는 그 두 템플릿과 함께 올린다.
-    '/static/js/foms/tablet-domain-sheets.js?v=20261210u',
+    '/static/js/foms/tablet-domain-sheets.js?v=20270101c',
     // 협력사 희망 시공일 2주 판(설계서 2026-11-04-shipment-partner-request-board).
     '/static/js/shipment/partner-request-board.js?v=20261112a',
     // 같은 주문의 저장을 줄 세우고 판 번호를 맞춘다. 아래 상차지 · 이름판 · 세부 창이 부르니 그보다 먼저 싣는다.

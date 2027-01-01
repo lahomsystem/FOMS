@@ -267,7 +267,7 @@ def test_big_button_default_dialog_texts_match_production_buttons():
     assert "시작하시겠습니까" not in js and "완료하시겠습니까" not in js and "불러오지 못했습니다" not in js
     assert 'window.alert("오류: " + (data.message || "저장 실패"));' in js  # 출고 저장 글은 그대로
     entry = _read(ROOT / "static/js/shipment/shipment-entry.js")
-    assert "tablet-domain-sheets.js?v=20261210u" in entry
+    assert "tablet-domain-sheets.js?v=20270101c" in entry
 
 
 def _py_strings(path: Path) -> str:
@@ -324,7 +324,7 @@ def test_factory_request_notice_uses_the_reject_notice_voice_and_numbers():
     assert request_message(5801, "", [2, 3], "높이") == "주문 #5801 공장 도면 수정 요청이 접수됐어요. 대상: 도면 2 · 3. 사유: 높이"
     req = _read(JS / "foms-production-drawing-request.js")
     assert "tooBig: '사진이 너무 커요. 크기를 줄여 올려 주세요.'" in req and "너무 큽니다" not in req
-    assert "foms-production-drawing-request.js') }}?v=20261223a" in _read(TPL / "partials" / "home_scripts.html")
+    assert "foms-production-drawing-request.js') }}?v=20270101c" in _read(TPL / "partials" / "home_scripts.html")
 
 
 def test_pc_step_cell_not_started_says_mijeong():

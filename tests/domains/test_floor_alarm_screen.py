@@ -17,14 +17,14 @@ ROOT = Path(__file__).resolve().parents[2]
 BELL = "production/partials/notif_bell.html"
 PART = "production/partials/floor_alarm.html"
 INCLUDE = "{% include 'production/partials/floor_alarm.html' %}"
-JS_PIN = "20261203f"  # foms-floor-alarm.js — 12-03 f: 영어 보기 현장 알람(단추 · 안내 글 · 띠 표지, test_production_lang_alarm)
-PIN = "20261203e"  # floor-alarm.css · (12-03 e 까지) foms-floor-alarm.js — 12-03 e: 영어 보기([한 | EN] 단추 · 영어 탭 단위 빼기 · 글 바꾸기) · 11-28 b: 띠가 머리 줄 아래 한 줄 · 서버가 닫은 알람 바로 빼기 · 판 받아 오기
+JS_PIN = "20270101c"  # foms-floor-alarm.js — 12-03 f: 영어 보기 현장 알람(단추 · 안내 글 · 띠 표지, test_production_lang_alarm)
+PIN = "20270101c"  # floor-alarm.css · (12-03 e 까지) foms-floor-alarm.js — 12-03 e: 영어 보기([한 | EN] 단추 · 영어 탭 단위 빼기 · 글 바꾸기) · 11-28 b: 띠가 머리 줄 아래 한 줄 · 서버가 닫은 알람 바로 빼기 · 판 받아 오기
 #: 긴급 창 공용 자산 핀 — 11-28 b: foms-urgent-alert.js dismiss(서버가 닫은 생산 알람을 같은 창에서 바로 뺌),
 #: 11-29 a: urgent-sound.js 생산 알람이 누르기 전에도 소리 장치를 만들어 봄(test_floor_alarm_sound_wake_1129), CSS 는 그대로
 #: 12-02 a: urgent-sound.js 소리 단추가 실제 소리 상태를 따라감 · 생산 화면을 열 때 장치를 미리 만듦(test_floor_sound_honest_state_1202)
 #: 12-09 a: urgent-sound.js 멈춤 알람 소리 = 긴급 호출 사이렌(생산 크기, 사장님 "삐비빅 말고 사이렌")
 URGENT_PINS = {"css/components/foms-urgent-alert.css": "20261228a", "js/foms/urgent-sound.js": "20261210a",
-               "js/foms/foms-urgent-alert.js": "20261228a"}
+               "js/foms/foms-urgent-alert.js": "20270101c"}
 
 
 def _env() -> Environment:
