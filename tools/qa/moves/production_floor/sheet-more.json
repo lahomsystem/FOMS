@@ -29,7 +29,7 @@
     },
     "frontend/production_floor/sheet-more/date.ts": {
       "from": [
-        "static/js/production/foms-production-sheet-date.js:idemKey as newKey",
+        "static/js/production/foms-production-sheet-date.js:newKey",
         "static/js/production/foms-production-sheet-date.js:bind as startSheetDate"
       ]
     }

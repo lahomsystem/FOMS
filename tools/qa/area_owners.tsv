@@ -653,6 +653,7 @@ foms/services/files/list_thumb.py	공용 틀 · 로그인	core	함수로 갈림.
 foms/services/files/list_thumb_schedule.py	파일 · 공유 링크	files	
 foms/services/files/part_thumb.py	파일 · 공유 링크	files	
 foms/services/files/part_thumb_schedule.py	파일 · 공유 링크	files	
+foms/services/files/part_view.py	파일 · 공유 링크	files	
 foms/services/files/purge_policy.py	파일 · 공유 링크	attachments	
 foms/services/files/storage_paths.py	공용 틀 · 로그인	core	저장소와 파일 길. 거의 모든 구역이 쓴다
 foms/services/files/upload_authz.py	파일 · 공유 링크	attachments	

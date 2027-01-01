@@ -105,7 +105,7 @@
   "foms/services/estimate_service.py": ["4a242493cb5f9fd4", "f0fe971a1cdb508c"],
   "foms/services/feature_flags.py": ["a33b705f1b3d5f65", "", "*"],
   "foms/services/files/cpu_offload.py": ["ad6d02ea8565a955", "9934f4a34d680d81"],
-  "foms/services/files/list_thumb.py": ["2fac4c7cef9192c7", "225af203dde2186f"],
+  "foms/services/files/list_thumb.py": ["008769065a3cfa74", "fa1fe95d36131d59"],
   "foms/services/files/storage_paths.py": ["e5467bb7cc94747c", "9d6919f5a880d10d"],
   "foms/services/foms_split_view.py": ["97bbde60b96ebb5d", "", "*"],
   "foms/services/geocode_candidates.py": ["4cc3a9160b012d9d", "38c7b745a22e303a"],
@@ -122,8 +122,8 @@
   "foms/services/install_checklist/views.py": ["cc5b230390a28882", "a789099ca96aec2f"],
   "foms/services/integrations/__init__.py": ["a0390f5e03920603", "e3b0c44298fc1c14"],
   "foms/services/jobs/__init__.py": ["f6f84546e3935a70", "b0885248b91b2b61"],
-  "foms/services/jobs/queue.py": ["b9786043f568feb2", "", "*"],
-  "foms/services/jobs/tasks.py": ["5ff1636607337a5e", "e31def5bab1d8c2c"],
+  "foms/services/jobs/queue.py": ["c4a3011167e8b0ac", "", "*"],
+  "foms/services/jobs/tasks.py": ["787db48069b89db8", "aeefa69c82a20e05"],
   "foms/services/loop_heartbeat.py": ["edda46ff406fde35", "", "*"],
   "foms/services/menu_config.py": ["6cacba816d3c348b", "90a9b5f0b476e0c1"],
   "foms/services/notifications/realtime_notifications.py": ["14ee1b11768f7d00", "e92c6702a826c5d4"],
@@ -407,7 +407,7 @@
     "foms/platform/area_switch.py": "7c98bc19a4bdba7e",
     "foms/services/erp_mobile_order_display.py": "e0a86d4188a74b85",
     "foms/services/erp_template_filters.py": "94a6909021687842",
-    "foms/services/files/list_thumb.py": "2fac4c7cef9192c7",
+    "foms/services/files/list_thumb.py": "008769065a3cfa74",
     "foms/services/measurement_time.py": "c6d3a6d337526e29",
     "foms/services/orders/as_cancel_policy.py": "91ed4947c3e08800",
     "foms/services/orders/as_no_visit_policy.py": "9bd4f79a2353bdba",
@@ -417,7 +417,7 @@
     "foms/services/orders/partner_push_marks.py": "fedf1a00a2d487ed",
     "foms/services/production/factory_chip.py": "42c7012353d23693",
     "foms/services/shipment/packing_entry.py": "022b2f50571ea438",
-    "foms/services/shipment/packing_factory.py": "c9a437940d2c9efe"
+    "foms/services/shipment/packing_factory.py": "6c8292de9614b6f9"
    },
    "rest": {},
    "text": "c82d7342fc5d66b3"
@@ -1268,10 +1268,10 @@
     "frontend/frame/shell/seeds.ts": "fae488a85931822c",
     "frontend/frame/shell/traffic.ts": "46abcb09358790c3",
     "frontend/frame/shell/who.ts": "aecc451c05e285e8",
-    "static/js/runtime/erp-shell.js": "e74d6170512837ff"
+    "static/js/runtime/erp-shell.js": "93c5a0ade0d4e786"
    },
    "rest": {
-    "static/js/runtime/erp-shell.js": "97ecc159a698bc5f"
+    "static/js/runtime/erp-shell.js": "05c7af8a7e0c1e8c"
    },
    "text": "4b63ca30c84e49f4"
   },
@@ -1317,10 +1317,10 @@
     "frontend/frame/shell/scripts.ts": "30d83b4c4338a991",
     "frontend/frame/shell/stylesheets.ts": "773020c49d577681",
     "frontend/frame/shell/swap.ts": "9f3e828d8a8f3c8e",
-    "static/js/runtime/erp-shell.js": "e74d6170512837ff"
+    "static/js/runtime/erp-shell.js": "93c5a0ade0d4e786"
    },
    "rest": {
-    "static/js/runtime/erp-shell.js": "97ecc159a698bc5f"
+    "static/js/runtime/erp-shell.js": "05c7af8a7e0c1e8c"
    },
    "text": "31d1df3b95b4281b"
   },
@@ -1335,12 +1335,12 @@
     "static/js/runtime/erp-shell.js:REPEAT_TAP_WINDOW_MS → frontend/frame/shell/navigate.ts:REPEAT_TAP_WINDOW_MS": {"old": "2bcebb59e12ebeb4", "new": "74f66e5a7fc443f5", "verdict": "선언만 다름"},
     "static/js/runtime/erp-shell.js:drawerShellTargets → frontend/frame/shell/prefetch.ts:drawerShellTargets": {"old": "2ed982a1bbf95258", "new": "406aa958f7165c30", "verdict": "다름"},
     "static/js/runtime/erp-shell.js:drawnWithOtherSwitches → frontend/frame/shell/fetch.ts:drawnWithOtherSwitches": {"old": "878d36c888ad9e88", "new": "cc5e9c7b85ed4dce", "verdict": "다름"},
-    "static/js/runtime/erp-shell.js:fetchFragment → frontend/frame/shell/fetch.ts:fetchFragment": {"old": "262e787b801c5d16", "new": "d8b9e316a7c2a1b2", "verdict": "다름"},
+    "static/js/runtime/erp-shell.js:fetchFragment → frontend/frame/shell/fetch.ts:fetchFragment": {"old": "9cf9fa5ea7adf143", "new": "35c4a6b704425207", "verdict": "다름"},
     "static/js/runtime/erp-shell.js:hoverTimer → frontend/frame/shell/anchors.ts:hoverTimer": {"old": "6241b1949fb3d0bb", "new": "6a42ae79cc30655a", "verdict": "다름"},
     "static/js/runtime/erp-shell.js:inflightFetches → frontend/frame/shell/fetch.ts:inflight": {"old": "575a3ee67c39e42e", "new": "5b71b09667f9c9a5", "verdict": "다름"},
     "static/js/runtime/erp-shell.js:navAbortController → frontend/frame/shell/navigate.ts:navAbortController": {"old": "c2512760bb89da9d", "new": "c2512760bb89da9d", "verdict": "선언만 다름"},
     "static/js/runtime/erp-shell.js:navGeneration → frontend/frame/shell/navigate.ts:navGeneration": {"old": "c103f0bc896645cb", "new": "c103f0bc896645cb", "verdict": "선언만 다름"},
-    "static/js/runtime/erp-shell.js:navigateByShell → frontend/frame/shell/navigate.ts:navigateByShell": {"old": "611103bb6aba80fb", "new": "0f5a174d5e662068", "verdict": "다름", "calls": {"getCacheKey → sameTrip": ""}},
+    "static/js/runtime/erp-shell.js:navigateByShell → frontend/frame/shell/navigate.ts:navigateByShell": {"old": "e2f9e9bdd50705ca", "new": "1ce9acc8e8958cb7", "verdict": "다름", "calls": {"getCacheKey → sameTrip": ""}},
     "static/js/runtime/erp-shell.js:noteServerRelease → frontend/frame/shell/fetch.ts:noteServerRelease": {"old": "b7c836154c81849f", "new": "d06eb25a6c35fac6", "verdict": "다름"},
     "static/js/runtime/erp-shell.js:onAnchorHoverFocus → frontend/frame/shell/anchors.ts:onAnchorHoverFocus": {"old": "02aa6d9a8a117443", "new": "ac60bd4451f8ab14", "verdict": "다름"},
     "static/js/runtime/erp-shell.js:onAnchorPressPrefetch → frontend/frame/shell/anchors.ts:onAnchorPressPrefetch": {"old": "08f6d256e209a247", "new": "bd183990569d95a9", "verdict": "다름"},
@@ -1354,14 +1354,14 @@
     "static/js/runtime/erp-shell.js:visibleBottomNavTargets → frontend/frame/shell/prefetch.ts:visibleBottomNavTargets": {"old": "3cb75f54cbb2142c", "new": "2ddd9b5689ab0cdb", "verdict": "다름"}
    },
    "reads": {
-    "frontend/frame/shell/anchors.ts": "49593a821966c366",
-    "frontend/frame/shell/fetch.ts": "48a90d9054dc41c4",
-    "frontend/frame/shell/navigate.ts": "18bb66751a90fa6b",
+    "frontend/frame/shell/anchors.ts": "92e33d7c7d30c5ba",
+    "frontend/frame/shell/fetch.ts": "bcd51cd2abdb6f02",
+    "frontend/frame/shell/navigate.ts": "3c41a88dd99a7514",
     "frontend/frame/shell/prefetch.ts": "ac842d8cdc444264",
-    "static/js/runtime/erp-shell.js": "e74d6170512837ff"
+    "static/js/runtime/erp-shell.js": "93c5a0ade0d4e786"
    },
    "rest": {
-    "static/js/runtime/erp-shell.js": "97ecc159a698bc5f"
+    "static/js/runtime/erp-shell.js": "05c7af8a7e0c1e8c"
    },
    "text": "a0ca6e2ac355a542"
   },
@@ -1412,12 +1412,12 @@
     "frontend/frame/shell/phone-shell.ts": "41ab0b9104e78791",
     "static/js/foms/fragment-loader.js": "d9a156582ad68edc",
     "static/js/runtime/erp-mobile-shell.js": "2eb1ef05ec9c953d",
-    "static/js/runtime/erp-shell.js": "e74d6170512837ff"
+    "static/js/runtime/erp-shell.js": "93c5a0ade0d4e786"
    },
    "rest": {
     "static/js/foms/fragment-loader.js": "19345873b27b2596",
     "static/js/runtime/erp-mobile-shell.js": "e9a66e61945d8ed6",
-    "static/js/runtime/erp-shell.js": "97ecc159a698bc5f"
+    "static/js/runtime/erp-shell.js": "05c7af8a7e0c1e8c"
    },
    "text": "d2598f6ebf49d57b"
   },

@@ -55,7 +55,7 @@
         "static/js/production/foms-production-parts-finish.js:offer as offerFinish",
         "static/js/production/foms-production-parts-finish.js:daySheet",
         "static/js/production/foms-production-parts-finish.js:askFinish",
-        "static/js/production/foms-production-parts-finish.js:@159 as extendComplete"
+        "static/js/production/foms-production-parts-finish.js:@167 as extendComplete"
       ]
     },
     "frontend/production_floor/board/finish-date.ts": {
@@ -66,8 +66,8 @@
     "frontend/production_floor/board/finish.ts": {
       "from": [
         "static/js/production/foms-production-parts-finish.js:@106 as onWritten",
-        "static/js/production/foms-production-parts-finish.js:@142 as catchDate",
-        "static/js/production/foms-production-parts-finish.js:@151 as rememberChoice"
+        "static/js/production/foms-production-parts-finish.js:@150 as catchDate",
+        "static/js/production/foms-production-parts-finish.js:@159 as rememberChoice"
       ]
     }
   }
