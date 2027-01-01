@@ -251,7 +251,7 @@
   "static/js/production/foms-production-sheet-rework.js": ["bed9a5c18ebbd870", "cb8f396c1c675de3"],
   "static/js/production/foms-production-sheet-swipe.js": ["ab1d250b2bfe2c7c", "7ba8f441a7797c3b"],
   "static/js/production/foms-production-stylus-tap.js": ["4e4b44e893b62ada", "11fe578f86c43d78"],
-  "static/js/shipment/foms-packing-factory-view.js": ["752231cf7d43b162", "7bf14455fda94c75"],
+  "static/js/shipment/foms-packing-factory-view.js": ["6e3d567a070f72ec", "fcd148e0c25df103"],
   "static/js/shipment/foms-packing-factory.js": ["369d451cd4226d4a", "cb6a3d776c2408fc"],
   "static/js/shipment/foms-packing.js": ["678681de0bc74720", "9a33cd0ef3e144fd"],
   "static/js/shipment/shipment-remake.js": ["186a4ad9b9522b3a", "c77b95c46e8c55b2"],
@@ -300,7 +300,7 @@
   "templates/production/sheet.html": ["052d99036d5d4a21", "7c507743711e117e"],
   "templates/shipment/partials/packing_factory_assets.html": ["4677896355747c85", "5b5a2bee9f367ebe"],
   "templates/shipment/partials/packing_prod_entry.html": ["fe46ab0dcbc1040f", "0c91a55bace00e6a"],
-  "templates/shipment/partials/packing_sheet.html": ["a07f982c4f57db6d", "907bc5a8d664be09"],
+  "templates/shipment/partials/packing_sheet.html": ["61f12227d04e7688", "da34b6e8230ae29b"],
   "templates/shipment/partials/remake_board.html": ["d8745476f038fbe0", "cb682bba5460a75b"]
  },
  "tables": {

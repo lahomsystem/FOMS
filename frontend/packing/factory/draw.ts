@@ -80,6 +80,8 @@ function factoryPick(groups: FactoryGroup[]): HTMLSelectElement {
 /** 체크할 수 있는 공장이 둘이면 어느 공장 항목인지 고르는 칸도 넣는다. */
 export function addForm(d: FactoryData): HTMLFormElement {
   const form = attr(attr(el('form', 'foms-packing-add foms-pf__add'), 'data-pf-add'), 'autocomplete', 'off');
+  // 이 표시가 없으면 셸이 찾기 폼으로 보고 화면을 옮겨 창이 닫힌다.
+  form.setAttribute('data-foms-erp-no-shell', '1');
   const label = attr(attr(el('input', 'form-control foms-packing-add__label'), 'placeholder', '항목 추가 (예: 상판 유리)'), 'aria-label', '추가 항목 이름');
   label.name = 'label';
   form.appendChild(label);
