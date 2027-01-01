@@ -374,14 +374,15 @@ def test_packing_js_opens_each_sheet_as_unknown(packing_js: str):
     """창을 열 때마다 "아직 모름" — 쓰기 칸(줄 더하기 · 누락 신고 · 체크칸 · 출발 보고)은 응답이 쓰기 가능이라고 한 뒤에만 켠다.
 
     GET 이 실패하면 쓰기 칸 없이 오류 글만. 이어 연 주문에 앞 주문 합계 · 응답이 비치지 않는다(늦게 온 앞 주문 응답은 버림)."""
-    assert "canCheck: false };" in packing_js  # 처음 값도 '아직 모름'
+    assert "canCheck: false," in packing_js  # 처음 값도 '아직 모름'
     open_block = packing_js.split("function openSheet(trigger)")[1].split("loadPacking(orderId);")[0]
-    assert "setCanCheck(el, false);" in open_block and "renderSummary(el, 0, 0);" in open_block
+    assert "setCanCheck(el, false);" in open_block and "state.counts = null;" in open_block
+    assert open_block.index("state.counts = null;") < open_block.index("drawCounts(el);")  # 합계 0 으로 그린다
     assert open_block.index("setCanCheck(el, false);") < open_block.index("instance.show()")  # 보이기 전에 끈다
     load_block = packing_js.split("async function loadPacking(orderId)")[1].split("async function postPacking")[0]
-    assert "if (orderId === state.orderId) applyData(el, data);" in load_block
-    assert "if (orderId === state.orderId) setError(el," in load_block
+    assert load_block.index("if (!isShowing(url)) return;") < load_block.index("applyData(el, data);")
+    assert "if (isShowing(url)) setError(el," in load_block
     catch_block = load_block.split("} catch (error) {")[1].split("} finally {")[0]
     assert "setCanCheck" not in catch_block and "applyData" not in catch_block  # 실패 = 쓰기 칸 그대로 꺼짐
     post_block = packing_js.split("async function postPacking")[1].split("function openSheet")[0]
-    assert "if (orderId === state.orderId) applyData(el, data);" in post_block
+    assert post_block.index("if (isShowing(url)) {") < post_block.index("applyData(el, data);")

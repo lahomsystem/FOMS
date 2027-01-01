@@ -223,7 +223,8 @@ def api_shipment_packing_save(order_id: int):
     idempotency receipt + OrderEvent 를 **한 transaction** 에 묶는다. 같은 ``Idempotency-Key``
     재요청은 replay(중복 제출 0)로 수렴한다.
 
-    Body: ``{updates?, add?, departed?, loaded?}``(``loaded`` = 공장 상차 완료 1 · 2, 공장 꼴 주문만 — add 에 ``factory`` 선택).
+    Body: ``{updates?, add?, departed?, loaded?, order_id?}``(``loaded`` = 공장 상차 완료 1 · 2, 공장 꼴 주문만 — add 에 ``factory`` 선택 ·
+    ``order_id`` = 화면이 보고 누른 줄의 주문). 이 주문의 것이 아닌 줄은 아무것도 쓰지 않고 409 ``PACKING_ROW_NOT_HERE``.
     optional 헤더 ``If-Match``·``Idempotency-Key``. 남의 공장 줄 · 1공장 줄(2공장 생산팀 계정)은 403 ``PACKING_FACTORY_FORBIDDEN``.
     반환: ``{success, data:{...packing payload, mutation_receipt}}`` + ``Cache-Control: no-store``.
     """
@@ -278,6 +279,11 @@ def api_shipment_packing_save(order_id: int):
         if add_qty <= 0:
             add_qty = 1
 
+    # 화면이 보고 누른 줄의 주문(order_id)이 이 주소의 주문과 다르면 받지 않는다 — '철물' 같은 줄은 열쇠가 주문마다 같아 열쇠로는 못 가린다.
+    # 배포 전에 연 화면은 이 칸을 보내지 않는다(그대로 받는다).
+    if str(payload.get("order_id") or order_id) != str(order_id):
+        return jsonify({"success": False, "data": {"code": pf.ROW_NOT_HERE}, "error": pf.ROW_NOT_HERE_MESSAGE, "code": pf.ROW_NOT_HERE}), 409
+
     order = db.query(Order).filter(Order.id == order_id, Order.active_filter()).first()
     if not order:
         return jsonify({"success": False, "error": "주문을 찾을 수 없습니다."}), 404
@@ -324,7 +330,7 @@ def api_shipment_packing_save(order_id: int):
                 continue
             row = by_key.get(upd.get("key"))
             if row is None:
-                continue
+                raise pf.row_not_here()
             # checked 와 issue 는 독립 필드 — 있는 키만 갱신(부분 업데이트로 서로 덮어쓰지 않음).
             if "checked" in upd:
                 checked = bool(upd.get("checked"))
