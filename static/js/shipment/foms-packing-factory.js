@@ -46,19 +46,21 @@
     st.id = null; st.trigger = null; st.data = null;
   }
 
+  // 읽은 자료에는 어느 주문의 것인지(order_id)를 적어 둔다. 저장할 때 함께 보내 서버도 견준다('철물' 줄의 열쇠는 주문이 달라도 같다).
   async function call(method, body) {
+    var id = st.id;
     var write = method !== 'GET';
     var doFetch = (write && window.fomsWriteFetch) ? window.fomsWriteFetch : fetch;
     var opts = { method: method, credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } };
     if (write) {
       opts.headers['Content-Type'] = 'application/json';
-      opts.body = JSON.stringify(body || {});
+      opts.body = JSON.stringify(Object.assign({ order_id: st.data && st.data.order_id }, body));
     }
-    var res = await doFetch('/api/erp/shipment/packing/' + encodeURIComponent(st.id), opts)
+    var res = await doFetch('/api/erp/shipment/packing/' + encodeURIComponent(id), opts)
       .catch(function () { throw new Error('연결이 끊겼어요. 다시 연결되면 한 번 더 눌러 주세요.'); });
     var data = await res.json().catch(function () { return {}; });
     if (!res.ok || !data.success) throw new Error(data.error || data.message || '요청에 실패했습니다.');
-    return data.data || {};
+    return Object.assign({}, data.data, { order_id: id });
   }
 
   function showError(message) {
@@ -86,7 +88,9 @@
     showError('');
     var id = st.id;
     try {
-      st.data = await call('POST', body);
+      var saved = await call('POST', body);
+      if (id !== st.id) return true;  // 그새 다른 주문을 열었으면 앞 주문의 줄을 그리지 않는다
+      st.data = saved;
       var typing = body.add ? null : addDraft();  // 체크하는 사이 적던 '항목 추가' 글은 남긴다
       render(function () { if (typing) addDraft(typing); });
       return true;
