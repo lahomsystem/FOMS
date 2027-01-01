@@ -75,10 +75,13 @@ def cancel_order(session: Session, client: Any, *, link_id: int, reason: str,
     done: list[str] = []
     if todo:
         done, failures = _send(client, todo, link_id=link_id, reason=code, detail=detail)
-        failures = _record(session, client, todo, done, failures, link_id=link_id, stamp=stamp,
+        failures = _record(client, todo, done, failures, link_id=link_id, stamp=stamp,
                            sent={"canceled_at": stamp.isoformat(), "canceled_by": actor_user_id,
                                  "cancel_reason": code, "cancel_detail": (detail or "")[:500],
                                  "cancel_scope": scope_name})
+        # 먼저 적으면 네이버가 답하는 동안 이 집의 줄을 잡고 있게 된다.
+        mark_failures({str(row.external_id): row for row in links}, held, action="cancel", stamp=stamp)
+        session.flush()
         _raise_failures({**failures, **held}, link_id=link_id)
         logger.info("[NAVER] 취소 완료 link=%s 건수=%d scope=%s", link_id, len(done), scope_name)
     return {"canceled": done,
@@ -146,7 +149,7 @@ def _cancel_scope(session: Session, links: list[ExternalOrderLink], *, plan: dic
     """취소를 보낼 줄을 정하고, 보내면 안 되는 집이면 막는다.
 
     사람이 고른 것 가운데 하나라도 보낼 수 없으면 한 건도 보내지 않는다. 집 전체를 취소할 때는 막힌 줄을
-    빼고 나머지를 보내되, 뺀 줄은 실패로 센다.
+    빼고 나머지를 보내되, 뺀 줄은 부른 쪽이 까닭을 적고 실패로 센다.
 
     Returns:
         ``(보낼 줄, {뺀 상품주문번호: 까닭})``. 보낼 줄은 네이버를 부를 차례대로다.
@@ -165,8 +168,6 @@ def _cancel_scope(session: Session, links: list[ExternalOrderLink], *, plan: dic
         refuse_rows(session, blocked, plan["message"] if partial else CANCEL_BLOCKED_TEXT,
                      action="cancel", stamp=stamp)
     held = {str(row.external_id): CANCEL_BLOCKED_TEXT for row in blocked}
-    mark_failures({str(row.external_id): row for row in blocked}, held, action="cancel", stamp=stamp)
-    session.flush()
     if todo:
         _refuse_missing_addons(session, links, todo, stamp=stamp)
         # 보낼 줄만 본다. 집 전체를 보면 이미 취소가 끝난 형제 때문에 남은 상품주문도 취소하지 못한다.
@@ -188,8 +189,8 @@ def _refuse_dispatched_for_cancel(session: Session, links: list[ExternalOrderLin
                      "(판매자센터).", action="cancel", stamp=stamp)
 
 
-def _refuse_missing_addons(session: Session, links: list[ExternalOrderLink],
-                           todo: list[ExternalOrderLink], *, stamp: datetime) -> None:
+def _refuse_missing_addons(session: Session, links: list[ExternalOrderLink], todo: list[ExternalOrderLink],
+                           *, stamp: datetime) -> None:
     """본품과 함께 취소해야 하는 추가구성상품이 빠졌으면 막는다.
 
     그대로 보내면 네이버가 본품만 거절하고, 함께 보낸 추가구성상품은 취소되어 되돌릴 수 없다.
@@ -223,18 +224,17 @@ def _send(client: Any, todo: list[ExternalOrderLink], *, link_id: int, reason: s
     return done, failures
 
 
-def _record(session: Session, client: Any, todo: list[ExternalOrderLink], done: list[str],
-            failures: dict[str, str], *, link_id: int, stamp: datetime,
-            sent: dict[str, Any]) -> dict[str, str]:
+def _record(client: Any, todo: list[ExternalOrderLink], done: list[str], failures: dict[str, str], *,
+            link_id: int, stamp: datetime, sent: dict[str, Any]) -> dict[str, str]:
     """취소된 줄에는 ``sent`` 를, 실패한 줄에는 까닭을 적고 실패로 남은 것을 준다.
 
     고객이 먼저 취소를 요청했으면 네이버가 우리 취소를 거절한다. 이때는 승인만 하면 되므로 실패로 세지 않는다.
     우리가 취소한 것도 아니어서 취소 요청 기록에만 적는다.
     """
     by_id = {str(row.external_id): row for row in todo}
+    superseded = buyer_claim_superseded(client, failures)
     for pid in done:
         write_link_state(by_id[pid], {**sent, "last_error": "", "last_error_at": "", "last_error_action": ""})
-    superseded = buyer_claim_superseded(client, failures)
     for pid, status in superseded.items():
         write_cancel_axis_state(by_id[pid], {
             "superseded_at": stamp.isoformat(),
@@ -244,7 +244,6 @@ def _record(session: Session, client: Any, todo: list[ExternalOrderLink], done: 
         })
     left = {pid: why for pid, why in failures.items() if pid not in superseded}
     mark_failures(by_id, left, action="cancel", stamp=stamp)
-    session.flush()
     if superseded:
         logger.info("[NAVER] 취소 호출이 고객 클레임에 밀렸다 link=%s 건수=%d (승인이 남았다)",
                     link_id, len(superseded))

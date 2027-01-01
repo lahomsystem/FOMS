@@ -17,6 +17,7 @@ from foms.areas.drawing_detail.service.blueprint import (
 from foms.core.auth import get_user_by_id, log_access, login_required
 from foms.core.db import get_db
 from foms.core.files import get_storage
+from foms.core.order_doc import lock_order_row
 from foms.services.audit_message_display import describe_order_action
 from foms.services.error_logging import log_handled_exception
 from foms.services.orders.audit_order_context import order_audit_context
@@ -123,7 +124,8 @@ def api_blueprint_complete(order_id):
             db.rollback()
             return _err("대상 주문과 일치하지 않는 ticket입니다.", 400)
 
-        order = find_order(db, order_id)
+        # 같은 완료 요청이 다시 오면 올리기 표만 잠긴 채 여기 온다. 주문도 잠그고 읽어야 남의 저장이 남는다.
+        order = lock_order_row(db, order_id)
         current = set_current_blueprint(
             db, order, attachment=attachment, actor_user_id=getattr(user, "id", None))
         context = order_audit_context(order)

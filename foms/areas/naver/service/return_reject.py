@@ -8,7 +8,7 @@ from typing import Any, Optional
 
 from sqlalchemy.orm import Session
 
-from foms.areas.naver.service.claim_calls import drop_stale, said, send_each
+from foms.areas.naver.service.claim_calls import mark_stale, said, send_each
 from foms.areas.naver.service.claim_guard import mark_failures
 from foms.areas.naver.service.claim_phase import extract_claim, extract_claim_holdback
 from foms.areas.naver.service.claim_state import return_state, write_return_state
@@ -176,11 +176,12 @@ def reject_return(session: Session, client: Any, *, link_id: int, reason: str,
             "거부할 반품 요청이 없습니다 — 이미 처리됐거나, 네이버가 보류를 걸어 둔 "
             "건입니다(보류는 판매자센터에서 처리하세요).")
 
-    by_id = {str(row.external_id): row for row in todo}
-    stale = stale_scope_guard(client, by_id, RETURN_REJECTABLE_STATUSES, what="반품 거부")
-    by_id = drop_stale(session, by_id, stale, action="return-reject", stamp=stamp)
+    rows = {str(row.external_id): row for row in todo}
+    stale = stale_scope_guard(client, rows, RETURN_REJECTABLE_STATUSES, what="반품 거부")
+    by_id = {pid: row for pid, row in rows.items() if pid not in stale}
     ok_ids, refused = send_each(by_id, lambda pid: client.reject_return_product_order(pid, reason=text),
                                 what="반품 거부", link_id=link_id)
+    mark_stale(session, rows, stale, action="return-reject", stamp=stamp)
     failures = {**stale, **refused}
     for pid in ok_ids:
         # 분쟁이 나면 무엇을 보냈는지 확인해야 하므로 문장을 그대로 남긴다.

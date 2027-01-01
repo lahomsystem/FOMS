@@ -41,10 +41,10 @@ def delete_order(order_id: int) -> ResponseReturnValue:
             flash("주문을 찾을 수 없거나 이미 삭제되었습니다.", "error")
             return redirect(url_for("order_pages.index"))
         flash("주문이 휴지통으로 이동되었습니다.", "success")
-    except Exception as exc:  # noqa: BLE001 — 무엇이 나든 되감고 그 글을 화면에 알린다
+    except Exception:  # noqa: BLE001 — 무엇이 나든 되감고 직원 말로 알린다. 컴퓨터 글은 기록에만 남긴다
         log_handled_exception("주문을 휴지통으로 보내다가 실패했다")
         db.rollback()
-        flash(f"주문 삭제 중 오류가 발생했습니다: {str(exc)}", "error")
+        flash("주문을 삭제하지 못했습니다. 잠시 뒤 다시 해 주세요.", "error")
 
     redirect_args = get_preserved_filter_args(request.args)
     return redirect(url_for("order_pages.index", **redirect_args))
@@ -91,8 +91,8 @@ def restore_orders() -> ResponseReturnValue:
     db = get_db()
     try:
         order_ids = [int(order_id) for order_id in selected_ids]
-    except ValueError as exc:  # 번호가 아닌 값을 보낸 요청은 거절이라 고장으로 적지 않는다
-        return _restore_failed(db, exc)
+    except ValueError:  # 번호가 아닌 값을 보낸 요청은 거절이라 고장으로 적지 않는다
+        return _restore_failed(db)
     try:
         orders = find_trashed_orders(db, order_ids)
         actor_user_id = session.get("user_id")
@@ -118,14 +118,14 @@ def restore_orders() -> ResponseReturnValue:
         db.commit()
         invalidate_dashboard_caches_after_delete("order_restore")
         _flash_restore_result(len(restored_ids), rejected_draft_ids)
-    except Exception as exc:  # noqa: BLE001 — 무엇이 나든 되감고 그 글을 화면에 알린다
+    except Exception:  # noqa: BLE001 — 무엇이 나든 되감고 직원 말로 알린다. 컴퓨터 글은 기록에만 남긴다
         log_handled_exception("휴지통의 주문을 되살리다가 실패했다")
-        return _restore_failed(db, exc)
+        return _restore_failed(db)
     return redirect(url_for("order_trash.trash"))
 
 
-def _restore_failed(db: Any, error: Exception) -> ResponseReturnValue:
-    """되살리기를 되감고 까닭을 휴지통 화면에 띄운다."""
+def _restore_failed(db: Any) -> ResponseReturnValue:
+    """되살리기를 되감고 못 했다는 것을 휴지통 화면에 띄운다."""
     db.rollback()
-    flash(f"주문 복원 중 오류가 발생했습니다: {str(error)}", "error")
+    flash("주문을 복원하지 못했습니다. 잠시 뒤 다시 해 주세요.", "error")
     return redirect(url_for("order_trash.trash"))

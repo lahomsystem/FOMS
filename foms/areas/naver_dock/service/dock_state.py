@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-import copy
 from typing import Any, Optional
 
+from foms.areas.naver.service.link_state import marks_to_change
 from foms.areas.naver_dock.queries.dock_links import item_nos_of_order, naver_link
 from foms.areas.naver_dock.schemas.option_copy import ASSIGN_COMMON
 from foms.services.datetime_kst import now_utc_naive
@@ -32,7 +32,7 @@ def next_state(db: Any, link: ExternalOrderLink, body: Any, *, user_id: Any) -> 
     Raises:
         DockStateError: 보낸 값을 저장할 수 없을 때.
     """
-    state = copy.deepcopy(link.triage_state) if isinstance(link.triage_state, dict) else {}
+    state = marks_to_change(link)
     now_str = now_utc_naive().strftime("%Y-%m-%d %H:%M:%S")
     if "checked" in body:
         if not isinstance(body["checked"], bool):

@@ -128,8 +128,8 @@ def test_delete_crash_is_told(both: one.Both, name: str) -> None:
         return press(desk, "delete_order", desk.order("PRODUCTION"), user=desk.user(), url="/?page=3", data=WHY)
 
     (_, where, flashes, _), rows, emptied, logged = both(story)
-    assert not one.was_there_before(logged[-1]) and "일부러 낸 실패" in logged[-1][3]
-    assert flashes == [("error", "주문 삭제 중 오류가 발생했습니다: 일부러 낸 실패")] and "page=3" in str(where)
+    assert logged[-1][0] == "foms.error" and "일부러 낸 실패" in logged[-1][3]
+    assert flashes == [("error", "주문을 삭제하지 못했습니다. 잠시 뒤 다시 해 주세요.")] and "page=3" in str(where)
     assert ("'deleted_at': None" in rows["orders"][0]) == (name != "log_access") == (not emptied)
 
 
@@ -203,7 +203,7 @@ def test_restore_crash_is_undone(both: one.Both) -> None:
         return press(desk, "restore_orders", user=desk.user(), data={"selected_order": chosen})
 
     (_, _, flashes, _), rows, emptied, logged = both(story)
-    assert not one.was_there_before(logged[-1]) and "일부러 낸 실패" in logged[-1][3]
+    assert logged[-1][0] == "foms.error" and "일부러 낸 실패" in logged[-1][3]
     assert flashes[0][0] == "error" and not emptied and "security_logs" not in rows
     assert not any("'deleted_at': None" in row for row in rows["orders"])
 

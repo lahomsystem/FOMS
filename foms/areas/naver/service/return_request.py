@@ -80,17 +80,18 @@ def request_return(session: Session, client: Any, *, link_id: int, reason: str, 
              "auto_added": plan["auto_added"]}
     if not todo:
         return {"returned": [], "skipped": [row.external_id for row in links], **scope}
-    _refuse_addon_gap(session, links, todo, stamp)
+    _refuse_addon_gap(session, links, todo, blocked, stamp)
     claim_guard(session, links, action="return", stamp=stamp, scope=todo)  # 앞에서 걸렀어도 부르기 앞에 다시 본다
 
     by_id = {str(row.external_id): row for row in todo}
     ok_ids, refused = send_each(by_id, lambda pid: client.request_return_product_order(
         pid, reason=code, collect_method=RETURN_COLLECT_METHOD, detail=detail), what="반품 접수", link_id=link_id)
     failures = {**blocked, **refused}
-    _record_requested(session, by_id, ok_ids, failures, code=code, actor_user_id=actor_user_id, stamp=stamp)
     approved: list[str] = []
     if approve and ok_ids:
         approved = approve_returns(client, by_id, ok_ids, stamp=stamp, actor_user_id=actor_user_id, link_id=link_id)
+    _mark_blocked(links, blocked, stamp)
+    _record_requested(session, by_id, ok_ids, failures, code=code, actor_user_id=actor_user_id, stamp=stamp)
     unapproved = mark_unapproved(by_id, ok_ids if approve else [], approved, stamp=stamp)
     session.flush()
     _raise_unfinished(failures, unapproved)
@@ -112,7 +113,7 @@ def _return_household_scope(session: Session, links: list[ExternalOrderLink], *,
                             stamp: datetime) -> tuple[list[ExternalOrderLink], dict[str, str]]:
     """집 전체를 접수할 때 보낼 줄을 고른다. 이미 보낸 물건만, 추가구성상품부터 접수한다.
 
-    클레임이 걸린 줄은 까닭을 적고 뺀다. 뺀 줄도 부른 쪽이 실패로 알려야 사람이 놓치지 않는다.
+    클레임이 걸린 줄은 뺀다. 뺀 줄도 부른 쪽이 까닭을 적고 실패로 알려야 사람이 놓치지 않는다.
 
     Returns:
         ``(보낼 줄, {뺀 상품주문번호: 까닭})``. 접수할 것이 없으면 둘 다 비어 있다.
@@ -127,18 +128,21 @@ def _return_household_scope(session: Session, links: list[ExternalOrderLink], *,
     if household_exchange_in_flight(links):
         refuse_rows(session, pending, EXCHANGE_REFUSAL_TEXT["return"], action="return", stamp=stamp)
     todo = [row for row in pending if return_sendable(row)]
-    blocked = {str(row.external_id): row for row in pending if row not in todo}
-    if not blocked:
-        return todo, {}
     reason = ("이미 취소·반품·교환이 걸린 상품주문입니다 — 반품 접수를 보내지 "
               "않았습니다. 판매자센터에서 상태를 확인하세요.")
-    failures = dict.fromkeys(blocked, reason)
-    mark_failures(blocked, failures, action="return", stamp=stamp)
-    mark_return_failures(blocked, failures, stamp=stamp)
-    session.flush()
     if not todo:
-        raise FulfillmentError(reason)
-    return todo, failures
+        refuse_rows(session, pending, reason, action="return", stamp=stamp, return_axis=True)
+    return todo, {str(row.external_id): reason for row in pending if row not in todo}
+
+
+def _mark_blocked(links: list[ExternalOrderLink], blocked: dict[str, str], stamp: datetime) -> None:
+    """뺀 줄의 까닭을 적는다.
+
+    먼저 적으면 네이버가 답하는 동안 이 집의 줄을 잡고 있게 되므로, 더 물을 것이 없을 때 부른다.
+    """
+    rows = {str(row.external_id): row for row in links}
+    mark_failures(rows, blocked, action="return", stamp=stamp)
+    mark_return_failures(rows, blocked, stamp=stamp)
 
 
 def _return_scope(session: Session, links: list[ExternalOrderLink], *, plan: dict[str, Any],
@@ -162,8 +166,8 @@ def _return_scope(session: Session, links: list[ExternalOrderLink], *, plan: dic
 
 
 def _refuse_addon_gap(session: Session, links: list[ExternalOrderLink], todo: list[ExternalOrderLink],
-                      stamp: datetime) -> None:
-    """본품과 함께 반품해야 할 추가구성상품이 빠졌으면 한 건도 보내지 않는다.
+                      blocked: dict[str, str], stamp: datetime) -> None:
+    """본품과 함께 반품해야 할 추가구성상품이 빠졌으면 한 건도 보내지 않는다. 이미 뺀 줄의 까닭(``blocked``)도 적는다.
 
     그대로 보내면 다른 줄은 접수되고 본품만 거절되어 되돌릴 수 없다.
     """
@@ -171,6 +175,7 @@ def _refuse_addon_gap(session: Session, links: list[ExternalOrderLink], todo: li
     if not gap:
         return
     gap_ids = ", ".join(str(row.external_id) for row in gap)
+    _mark_blocked(links, blocked, stamp)
     refuse_rows(session, todo,
                  ("함께 반품해야 하는 추가구성상품 "
                   f"{len(gap)}건이 대상에서 빠졌습니다({gap_ids}) — 네이버는 본상품보다 "
@@ -243,23 +248,24 @@ def approve_returns(client: Any, by_id: dict[str, ExternalOrderLink],
 
     by_pid = {extract_external_id(d): d for d in (details or []) if isinstance(d, dict)}
     done = {"approved_at": stamp.isoformat(), "approved_by": actor_user_id, "approve_skipped_reason": ""}
-    approved: list[str] = []
+    marks: list[tuple[str, dict[str, Any]]] = []  # 다 묻고 나서 적는다
     for row in claim_call_order([by_id[pid] for pid in pids]):
         pid = str(row.external_id)
-        approved.extend(_approve_one(client, by_id, pid, by_pid.get(pid), done=done, link_id=link_id))
-    return approved
+        marks.extend(_approve_one(client, by_id, pid, by_pid.get(pid), done=done, link_id=link_id))
+    for pid, patch in marks:
+        write_return_state(by_id[pid], patch)
+    return [pid for pid, patch in marks if patch is done]
 
 
 def _approve_one(client: Any, by_id: dict[str, ExternalOrderLink], pid: str, detail: Optional[dict[str, Any]], *,
-                 done: dict[str, Any], link_id: int) -> list[str]:
-    """한 건을 승인하고 결과를 적는다. 승인되면 그 번호를, 아니면 빈 목록을 준다."""
+                 done: dict[str, Any], link_id: int) -> list[tuple[str, dict[str, Any]]]:
+    """한 건을 승인하고 반품 칸에 적을 것을 ``(상품주문번호, 적을 것)`` 으로 준다. 승인되면 적을 것은 ``done`` 이다."""
     held = _approval_hold(detail)
     if held:
-        write_return_state(by_id[pid], held)
         if "holdback_status" in held:
             logger.warning("[NAVER] 보류 걸린 건이라 승인 안 함 link=%s pid=%s status=%s",
                            link_id, pid, held["holdback_status"])
-        return []
+        return [(pid, held)]
     status = extract_claim(detail).get("status")
     if status in RETURN_APPROVABLE_STATUSES_OBSERVED:
         # 문서에 없는 상태에서도 승인이 되는지 나중에 확인할 수 있게 남긴다.
@@ -267,16 +273,12 @@ def _approve_one(client: Any, by_id: dict[str, ExternalOrderLink], pid: str, det
     try:
         response = client.approve_return_product_order(pid)
     except Exception as exc:  # noqa: BLE001 — 까닭을 사람에게 그대로 보여 주고 다음 건을 보낸다
-        write_return_state(by_id[pid], {"approve_skipped_reason": f"승인 실패: {exc}"[:500]})
         logger.error("[NAVER] 반품 승인 실패 link=%s pid=%s: %s", link_id, pid, exc, exc_info=True)
-        return []
+        return [(pid, {"approve_skipped_reason": f"승인 실패: {exc}"[:500]})]
     # 우리 주문에 없는 번호의 거절로 멈추면 앞에서 환불된 제품의 승인 기록까지 사라진다.
     ok, refused = split_result(response, [pid], known=by_id)
-    if ok:
-        write_return_state(by_id[pid], done)
-    for refused_pid, why in refused.items():
-        write_return_state(by_id[refused_pid], {"approve_skipped_reason": f"승인 실패: {why}"[:500]})
-    return ok
+    return [*((done_pid, done) for done_pid in ok),
+            *((refused_pid, {"approve_skipped_reason": f"승인 실패: {why}"[:500]}) for refused_pid, why in refused.items())]
 
 
 def _approval_hold(detail: Optional[dict[str, Any]]) -> dict[str, Any]:

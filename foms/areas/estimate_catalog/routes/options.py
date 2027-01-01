@@ -5,6 +5,7 @@ from flask import Response, jsonify, request
 
 from foms.areas.estimate_catalog.queries.settings import (
     load_additional_option_categories,
+    lock_catalog,
     save_additional_option_categories,
 )
 from foms.areas.estimate_catalog.routes.answers import catalog_change, record_change, refused, saved
@@ -24,6 +25,7 @@ def api_wdcalculator_get_categories() -> Response:
 @catalog_change
 def api_wdcalculator_save_category() -> Response:
     """옵션 묶음을 고치거나 더한다. 고쳤을 때만 고친 묶음을 함께 돌려준다."""
+    lock_catalog()
     sent, categories = request.get_json(), load_additional_option_categories()
     put_category(categories, sent)
     categories, category_id = clean_categories_data(categories), sent.get("id")
@@ -38,6 +40,7 @@ def api_wdcalculator_save_category() -> Response:
 @catalog_change
 def api_wdcalculator_delete_category(category_id: int) -> Response:
     """옵션 묶음을 지운다."""
+    lock_catalog()
     if not save_additional_option_categories([c for c in load_additional_option_categories() if c["id"] != category_id]):
         return refused("카테고리 삭제에 실패했습니다.")
     record_change("category", deleted=True, item_id=category_id)
@@ -48,6 +51,7 @@ def api_wdcalculator_delete_category(category_id: int) -> Response:
 @catalog_change
 def api_wdcalculator_save_option(category_id: int) -> Response:
     """묶음 안의 옵션을 고치거나 더한다."""
+    lock_catalog()
     sent, categories = request.get_json(), load_additional_option_categories()
     put_option(categories, category_id, sent)
     if not save_additional_option_categories(categories):
@@ -60,6 +64,7 @@ def api_wdcalculator_save_option(category_id: int) -> Response:
 @catalog_change
 def api_wdcalculator_delete_option(category_id: int, option_id: int) -> Response:
     """묶음 안의 옵션을 지운다."""
+    lock_catalog()
     categories = load_additional_option_categories()
     drop_option(categories, category_id, option_id)
     if not save_additional_option_categories(categories):

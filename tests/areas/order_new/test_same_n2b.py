@@ -272,6 +272,9 @@ def test_unreadable_sheet_is_logged_and_refused(both: Both, caplog: pytest.LogCa
     assert [(name, level, has_trace) for name, level, _, has_trace in logged] == [("app", "WARNING", True)] * 2
 
 
+NOT_SAVED = "주문을 등록하지 못했습니다. 잠시 뒤 다시 해 주세요."
+
+
 @pytest.mark.parametrize("sheet", [
     {**SHEET, "workflow": "접수"}, {**SHEET, "workflow": None}, {**SHEET, "schedule": []}, {**SHEET, "schedule": {"measurement": None}}, {**SHEET, "flags": 1},
     {**SHEET, "assignments": "CS"}, {**SHEET, "parties": ["손님"]}, {**SHEET, "parties": {"customer": {"name": 5}}}, {**SHEET, "site": "서울"},
@@ -279,7 +282,7 @@ def test_unreadable_sheet_is_logged_and_refused(both: Both, caplog: pytest.LogCa
 def test_oddly_shaped_sheet(both: Both, sheet: dict[str, Any]) -> None:
     form = erp(sheet, erp_measurement_date="2026-02-01", erp_urgent="1", erp_owner_team="CS")
     (where, flashed), rows = both(lambda desk: desk.save(form))
-    assert where == ADD and flashed[0][1].startswith("오류가 발생했습니다: ") and len(rows["orders"]) == 1
+    assert where == ADD and flashed[0][1].startswith(("오류가 발생했습니다: ", "주문을 등록하지 못했습니다.")) and len(rows["orders"]) == 1
 
 
 @pytest.mark.parametrize("form", [PLAIN, erp()])
@@ -306,7 +309,7 @@ def test_crash_while_saving_is_rolled_back(both: Both, form: dict[str, str], bro
         return desk.save(form)
 
     answer, rows = both(story)
-    assert answer == failed("오류가 발생했습니다: 저장하다 끊김") and len(rows["orders"]) == 1
+    assert answer == failed(NOT_SAVED) and len(rows["orders"]) == 1
 
 
 def test_database_refuses_the_row(both: Both) -> None:
@@ -314,7 +317,7 @@ def test_database_refuses_the_row(both: Both) -> None:
         return [desk.save({name: PLAIN[name] for name in NEEDED}), desk.save(PLAIN)]
 
     ((where, flashed), after), rows = both(story)
-    assert where == ADD and "orders.received_date" in flashed[0][1] and after[0] == HOME and len(rows["orders"]) == 2
+    assert where == ADD and flashed[0][1] == NOT_SAVED and after[0] == HOME and len(rows["orders"]) == 2
 
 
 def test_no_database_at_all(both: Both) -> None:
@@ -326,7 +329,7 @@ def test_no_database_at_all(both: Both) -> None:
             desk.patch.setattr(module, "get_db", broken)
         return desk.save(PLAIN)
 
-    assert both(story)[0] == failed("오류가 발생했습니다: DB 가 안 열림")
+    assert both(story)[0] == failed(NOT_SAVED)
 
 
 def test_attached_file_is_ignored(both: Both) -> None:

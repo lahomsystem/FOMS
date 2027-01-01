@@ -48,17 +48,17 @@ def _save_posted_form() -> Any:
             return render_template('order_new/add_order.html', **_now_for_page())
         return redirect(url_for('order_pages.index' if result.saved else 'order_pages.add_order'))
     except OrderCreateError as e:  # 담당자 지정 거절은 고장이 아니라 기록하지 않는다
-        return _undo_and_show(db, e)
-    except Exception as e:  # noqa: BLE001 — 무엇이 잘못돼도 저장을 되감고 까닭을 등록 화면에 띄운다
+        return _undo_and_show(db, f'오류가 발생했습니다: {str(e)}')
+    except Exception:  # noqa: BLE001 — 무엇이 나든 되감고 직원 말로 알린다. 컴퓨터 글은 기록에만 남긴다
         log_handled_exception("주문 등록 화면에서 저장하다가 실패했다")
-        return _undo_and_show(db, e)
+        return _undo_and_show(db, '주문을 등록하지 못했습니다. 잠시 뒤 다시 해 주세요.')
 
 
-def _undo_and_show(db: Any, error: Exception) -> Any:
-    """저장을 되감고 까닭을 등록 화면에 띄운다."""
+def _undo_and_show(db: Any, message: str) -> Any:
+    """저장을 되감고 ``message`` 를 등록 화면에 띄운다."""
     if db is not None:
         db.rollback()
-    flash(f'오류가 발생했습니다: {str(error)}', 'error')
+    flash(message, 'error')
     return redirect(url_for('order_pages.add_order'))
 
 

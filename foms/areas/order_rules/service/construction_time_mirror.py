@@ -5,7 +5,7 @@ from __future__ import annotations
 import copy
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import inspect, select
 
 
 def _times(sd: Any) -> tuple[str, str]:
@@ -53,10 +53,15 @@ def mirror_construction_time(order: Any, session: Any = None) -> bool:
     order_id = getattr(order, "id", None)
     if order_id is not None and session is not None:
         table = type(order).__table__
-        row = session.connection().execute(
-            select(table.c.structured_data).where(table.c.id == order_id)
-        ).first()
-        old_sd = row[0] if row else {}
+        stored = select(table.c.structured_data).where(table.c.id == order_id)
+        if inspect(order).attrs.structured_data.history.has_changes():
+            row = session.connection().execute(stored).first()
+            old_sd = row[0] if row else {}
+        else:
+            # 문서를 고치지 않은 저장은 읽은 지 오래된 문서를 들고 있을 수 있다. 그사이 저장된 것을
+            # 되돌리지 않도록, 잠그고 다시 읽은 문서 위에서 두 칸만 맞춘다.
+            row = session.connection().execute(stored.with_for_update()).first()
+            old_sd = new_sd = row[0] if row else {}
     decision = mirrored_construction_time(old_sd, new_sd)
     if decision is None:
         return False

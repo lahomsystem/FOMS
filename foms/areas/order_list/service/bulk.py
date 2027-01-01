@@ -7,7 +7,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any, Optional
 
-from foms.areas.order_list.queries.chosen_orders import orders_by_number
+from foms.areas.order_list.queries.chosen_orders import lock_orders_by_number, orders_by_number
 from foms.areas.order_list.service.copy import OrderCopyError, copy_orders_batch
 from foms.areas.order_new.service.page_form import form_owner_user_id
 from foms.areas.order_rules.service.items_construction_gate import (
@@ -134,7 +134,7 @@ def _change_status(db: Any, chosen: Chosen, notes: list[Note]) -> Optional[Count
     if new_status not in STATUS:
         notes.append((f"'{new_status}'는 유효하지 않은 상태입니다.", 'error'))
         return None
-    orders = orders_by_number(db, [int(order_id) for order_id in chosen.order_ids])
+    orders = lock_orders_by_number(db, [int(order_id) for order_id in chosen.order_ids])
     done = failed = 0
     left: dict[str, list[int]] = {"as": [], "items": [], "held": [], "same": []}
     for order_id in chosen.order_ids:
@@ -184,6 +184,7 @@ def _write_status(db: Any, order: Order, order_id: str, change: tuple[str, str],
     log_access(
         message + " (일괄 작업)",
         user_id,
+        auto_commit=False,  # 한 건마다 저장하면 잠금이 풀린다. 끝에서 한꺼번에 저장한다
         action="ORDER_STATUS_CHANGED", target_type="order", target_id=int(order_id),
         detail={"field": "status", "before": old_status, "after": new_status, "bulk": True, **context},
     )

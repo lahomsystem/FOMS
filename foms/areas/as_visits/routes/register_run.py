@@ -10,6 +10,7 @@ from flask import Response, jsonify
 from sqlalchemy.orm.attributes import flag_modified
 
 from foms.api.erp_orders_structured import _finalize_draft_state
+from foms.core.order_doc import lock_order_row
 from foms.areas.as_visits.routes.answers import (
     read_idempotency_key,
     load_active_order,
@@ -104,6 +105,9 @@ def register_as_from_payload(order_id, data, user_id, *, drawing_round=None,
         Flask 응답. 주소 함수가 그대로 돌려준다.
     """
     db = get_db()
+    # 임시 주문은 아래에서 문서를 직접 고친다. 먼저 잠그고 읽어야 그사이 남이 저장한 값이 돌아가지 않는다.
+    db.flush()
+    lock_order_row(db, order_id)
     order, err = load_active_order(db, order_id)
     if err:
         return err

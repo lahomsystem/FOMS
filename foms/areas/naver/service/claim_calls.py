@@ -50,14 +50,13 @@ def said(failures: dict[str, str]) -> str:
     return "; ".join(f"{pid}: {why}" for pid, why in failures.items())
 
 
-def drop_stale(session: Session, by_id: dict[str, ExternalOrderLink], stale: dict[str, str], *,
-               action: str, stamp: datetime) -> dict[str, ExternalOrderLink]:
-    """그사이 상태가 바뀐 줄에 까닭을 적고, 그 줄을 뺀 나머지를 준다. 남는 줄이 없으면 오류를 낸다."""
-    if not stale:
-        return by_id
-    mark_failures(by_id, stale, action=action, stamp=stamp)
-    session.flush()
-    rest = {pid: row for pid, row in by_id.items() if pid not in stale}
-    if not rest:
+def mark_stale(session: Session, rows: dict[str, ExternalOrderLink], stale: dict[str, str], *,
+               action: str, stamp: datetime) -> None:
+    """그사이 상태가 바뀌어 보내지 않은 줄에 까닭을 적는다. 모두 그런 줄이라 보낸 것이 없으면 오류를 낸다.
+
+    먼저 적으면 네이버가 답하는 동안 이 집의 줄을 잡고 있게 되므로, 나머지를 다 보낸 뒤에 부른다.
+    """
+    mark_failures(rows, stale, action=action, stamp=stamp)
+    if len(stale) == len(rows):
+        session.flush()
         raise FulfillmentError("; ".join(sorted(set(stale.values()))))
-    return rest

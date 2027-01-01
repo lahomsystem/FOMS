@@ -134,15 +134,6 @@ Seen = tuple[Any, dict[str, list[str]], list[Any], list[tuple[str, str, str]]]
 Both = Callable[[Callable[[Desk], Any]], Seen]
 
 
-#: 옛 코드가 말없이 삼키던 오류를 새 코드가 적는 글. 견줄 때는 새 코드에서 이 줄만 뺀다.
-ADDED = ("주문을 휴지통으로 보내다가 실패했다", "휴지통의 주문을 되살리다가 실패했다")
-
-
-def was_there_before(line: tuple[str, str, str, str]) -> bool:
-    """옛 코드도 남기던 기록인지."""
-    return line[0] != "foms.error" or not any(words in line[2] for words in ADDED)
-
-
 @pytest.fixture
 def both(app: Flask, caplog: pytest.LogCaptureFixture) -> Iterator[Both]:
     """이야기를 옛 코드 · 새 코드로 돌려 답 · 모든 표의 줄 · 비운 자료 · 운영 기록 · SQL 차례를 견준다."""
@@ -160,8 +151,7 @@ def both(app: Flask, caplog: pytest.LogCaptureFixture) -> Iterator[Both]:
             logged = [(r.name, r.levelname, r.getMessage(), repr(r.exc_info[1]) if r.exc_info else "")
                       for r in caplog.records]
             seen.append((answers, desk.rows(), desk.emptied, logged, desk.log))
-        compared = [*seen[1][:3], [line for line in seen[1][3] if was_there_before(line)], seen[1][4]]
-        for was, now in zip(seen[0], compared, strict=True):
+        for was, now in zip(seen[0], seen[1], strict=True):
             assert plain(now) == plain(was)
         return seen[1][:4]
 

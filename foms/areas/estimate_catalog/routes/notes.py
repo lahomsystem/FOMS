@@ -3,7 +3,11 @@ from __future__ import annotations
 
 from flask import Response, jsonify, request
 
-from foms.areas.estimate_catalog.queries.settings import load_notes_categories, save_notes_categories
+from foms.areas.estimate_catalog.queries.settings import (
+    load_notes_categories,
+    lock_catalog,
+    save_notes_categories,
+)
 from foms.areas.estimate_catalog.routes.answers import catalog_change, record_change, refused, saved
 from foms.areas.estimate_catalog.service.save_notes import drop_note, put_note, put_notes_category
 from foms.core.auth import login_required
@@ -19,6 +23,7 @@ def api_wdcalculator_get_notes_categories() -> Response:
 @catalog_change
 def api_wdcalculator_save_notes_category() -> Response:
     """비고 묶음을 고치거나 더한다. 옛 코드가 기록을 남기지 않던 자리라 그대로 남기지 않는다."""
+    lock_catalog()
     categories = load_notes_categories()
     category = put_notes_category(categories, request.get_json())
     if not save_notes_categories(categories):
@@ -31,6 +36,7 @@ def api_wdcalculator_save_notes_category() -> Response:
 @catalog_change
 def api_wdcalculator_delete_notes_category(category_id: int) -> Response:
     """비고 묶음을 지운다."""
+    lock_catalog()
     if not save_notes_categories([c for c in load_notes_categories() if c["id"] != category_id]):
         return refused("비고 카테고리 삭제에 실패했습니다.")
     record_change("notes_category", deleted=True, item_id=category_id)
@@ -41,6 +47,7 @@ def api_wdcalculator_delete_notes_category(category_id: int) -> Response:
 @catalog_change
 def api_wdcalculator_save_notes_option(category_id: int) -> Response:
     """묶음 안의 비고를 고치거나 더한다."""
+    lock_catalog()
     categories = load_notes_categories()
     note = put_note(categories, category_id, request.get_json())
     if not save_notes_categories(categories):
@@ -53,6 +60,7 @@ def api_wdcalculator_save_notes_option(category_id: int) -> Response:
 @catalog_change
 def api_wdcalculator_delete_notes_option(category_id: int, option_id: int) -> Response:
     """묶음 안의 비고를 지운다."""
+    lock_catalog()
     categories = load_notes_categories()
     drop_note(categories, category_id, option_id)
     if not save_notes_categories(categories):

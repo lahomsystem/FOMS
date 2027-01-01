@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import copy
 from datetime import datetime
 from typing import Any
 
@@ -18,7 +17,7 @@ from foms.areas.naver.service.claim_phase import (
     extract_claim,
 )
 from foms.areas.naver.service.claim_reasons import CANCEL_SCOPE_PARTIAL
-from foms.areas.naver.service.link_state import is_addon_link, naver_dispatched_at, triage_of
+from foms.areas.naver.service.link_state import is_addon_link, marks_to_change, naver_dispatched_at, triage_of
 from models import ExternalOrderLink
 
 
@@ -45,7 +44,7 @@ def write_return_state(link: ExternalOrderLink, patch: dict[str, Any]) -> None:
         link: 연결 줄.
         patch: 더할 칸과 값.
     """
-    state = copy.deepcopy(link.triage_state or {})
+    state = marks_to_change(link)
     bucket = state.get("return")
     if not isinstance(bucket, dict):
         bucket = {}

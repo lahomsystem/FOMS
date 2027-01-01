@@ -8,6 +8,7 @@ from typing import Any, Optional
 
 from sqlalchemy.orm import Session
 
+from foms.areas.naver.queries.link_marks import locked_marks
 from foms.areas.naver.service.claim_phase import extract_claim
 from foms.areas.naver.service.constants import CHANNEL
 from foms.areas.naver.service.detail import NaverMappingError
@@ -83,7 +84,7 @@ def apply_paid_amount_as_deposit(structured: dict) -> int:
 
 
 def _link_to_promote(session: Session, link_id: int) -> ExternalOrderLink:
-    """주문으로 만들 연결 줄을 잠그고 읽는다.
+    """주문으로 만들 연결 줄을, 같은 네이버 주문의 줄과 함께 잠그고 읽는다.
 
     Raises:
         PromotionError: 연결 줄이 없을 때.
@@ -91,11 +92,13 @@ def _link_to_promote(session: Session, link_id: int) -> ExternalOrderLink:
     link = (
         session.query(ExternalOrderLink)
         .filter(ExternalOrderLink.id == link_id, ExternalOrderLink.channel == CHANNEL)
-        .with_for_update()
         .first()
     )
     if link is None:
         raise PromotionError(f"수집 기록을 찾을 수 없습니다 (link {link_id}).")
+    # 누른 줄만 먼저 잠그면, 번호 차례로 잠그는 취소 · 수집과 서로 기다리다 한쪽이 실패한다.
+    locked_marks(session, link)
+    session.refresh(link)
     return link
 
 

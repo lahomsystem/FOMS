@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.orm.attributes import flag_modified
 
 from foms.areas.naver.queries.claim_watch import links_by_external_ids
+from foms.areas.naver.queries.link_marks import lock_links
 from foms.areas.naver.service.claim_notify import (
     STATE_KEY,
     notify_claim,
@@ -58,6 +59,9 @@ def refresh_claims(
 
     by_id = {str(link.external_id): link for link in links}
     details = client.get_product_orders(list(by_id.keys()))
+    # 네이버의 답을 받은 뒤에 잠그고 다시 읽는다. 그사이 적힌 발송 · 체크 표시를 지우지 않고,
+    # 다른 곳에서 겹쳐 읽어 이미 알린 취소를 또 알리지 않는다.
+    lock_links(session, links)
     syncs, pending = _refresh_links(by_id, details, stamp=stamp, result=result)
     if not notify and pending:
         logger.info("[NAVER] 클레임 알림 억제(백필) — 대상 링크 %d건", len(pending))

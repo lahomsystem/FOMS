@@ -108,6 +108,9 @@ def sync_naver_orders(
     result = SyncResult()
     changed = client.get_last_changed_statuses(start, end)
     result.changed = len(changed)
+    fresh_ids, quiet_ids = _pick_fresh(session, result, changed, collect_all=collect_all)
+    # 네이버에 묻는 일을 모두 마친 뒤에 적는다. 줄을 잠근 채 기다리면 그 주문을 저장하는 사람이 함께 멈춘다.
+    details = client.get_product_orders(fresh_ids) if fresh_ids else []
     if not dry_run:
         # 이미 모은 주문에 뒤늦게 생긴 취소·반품을 같은 변경 목록으로 반영한다.
         claim_stats = refresh_claims(session, client=client, changed=changed, now=now,
@@ -115,12 +118,9 @@ def sync_naver_orders(
         result.claims_refreshed = claim_stats["refreshed"]
         result.claims_flagged = claim_stats["claimed"]
         result.claims_notified = claim_stats["notified"]
-
-    fresh_ids, quiet_ids = _pick_fresh(session, result, changed, collect_all=collect_all)
     if not fresh_ids:
         return result
 
-    details = client.get_product_orders(fresh_ids)
     result.fetched = len(details)
     if dry_run:
         logger.info("[NAVER] dry-run — 상세 %d건 조회, 저장 없음", len(details))

@@ -7,8 +7,10 @@ import logging
 from datetime import datetime, timezone
 from typing import Any
 
+from sqlalchemy import inspect
 from sqlalchemy.orm.attributes import flag_modified
 
+from foms.areas.naver.queries.link_marks import locked_marks
 from foms.areas.naver.service.axes import extract_delivery
 from foms.areas.naver.service.claim_reasons import KST, STATE_KEY
 from foms.areas.naver.service.order_fields import group_key, is_addon_detail
@@ -63,9 +65,24 @@ def triage_of(link: ExternalOrderLink) -> dict[str, Any]:
     return dict(value) if isinstance(value, dict) else {}
 
 
+def marks_to_change(link: ExternalOrderLink) -> dict[str, Any]:
+    """줄을 잠그고 지금 적혀 있는 표시(``triage_state``)의 사본을 준다. 고친 사본은 부르는 쪽이 줄에 다시 적는다.
+
+    발송 · 취소 · 반품 표시와 수집이 읽어 온 클레임, 화면의 체크가 이 한 칸에 함께 들어 있고, 적을 때는 통째로 적는다.
+    미리 읽어 둔 것 위에 적으면 그사이 다른 쪽이 적은 것이 사라진다. 같은 네이버 주문의 줄도 함께 잠근다. 잠금은 커밋할
+    때 풀리므로, 네이버에 물을 것이 남았으면 다 묻고 나서 부른다. 이 거래에서 고치고 아직 데이터베이스에 적지 않은 표시가 있으면 손에 든 것이 가장 새것이다.
+    """
+    row = inspect(link)
+    if row.persistent and not row.attrs.triage_state.history.has_changes():
+        marks = locked_marks(row.session, link)[link.id]
+    else:
+        marks = link.triage_state
+    return copy.deepcopy(marks) if isinstance(marks, dict) else {}
+
+
 def write_link_state(link: ExternalOrderLink, patch: dict[str, Any]) -> None:
     """처리 상태에 ``patch`` 를 더해 적는다. ``triage_state`` 의 다른 칸은 건드리지 않는다."""
-    state = copy.deepcopy(link.triage_state) if isinstance(link.triage_state, dict) else {}
+    state = marks_to_change(link)
     current = dict(state.get(STATE_KEY) or {})
     current.update(patch)
     state[STATE_KEY] = current
@@ -131,7 +148,7 @@ def write_cancel_axis_state(link: ExternalOrderLink, patch: dict[str, Any]) -> N
         link: 연결 줄.
         patch: 더할 칸과 값.
     """
-    state = copy.deepcopy(link.triage_state or {})
+    state = marks_to_change(link)
     bucket = state.get(CANCEL_STATE_KEY)
     if not isinstance(bucket, dict):
         bucket = {}

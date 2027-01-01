@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from flask import Response, jsonify, request
 
-from foms.areas.estimate_catalog.queries.settings import load_products, save_products
+from foms.areas.estimate_catalog.queries.settings import load_products, lock_catalog, save_products
 from foms.areas.estimate_catalog.routes.answers import catalog_change, record_change, refused, saved
 from foms.core.auth import login_required
 
@@ -18,6 +18,7 @@ def api_wdcalculator_get_products() -> Response:
 @catalog_change
 def api_wdcalculator_save_product() -> Response:
     """번호가 있으면 그 제품을 보낸 값으로 바꾸고, 없으면 새로 더한다."""
+    lock_catalog()
     sent, products = request.get_json(), load_products()
     product_id = sent.get("id")
     if product_id:
@@ -37,6 +38,7 @@ def api_wdcalculator_save_product() -> Response:
 @catalog_change
 def api_wdcalculator_delete_product(product_id: int) -> Response:
     """제품을 지운다. 없는 번호여도 지웠다고 답한다."""
+    lock_catalog()
     if not save_products([product for product in load_products() if product["id"] != product_id]):
         return refused("제품 삭제에 실패했습니다.")
     record_change("product", deleted=True, item_id=product_id)

@@ -8,7 +8,7 @@ from typing import Any, Optional
 
 from sqlalchemy.orm import Session
 
-from foms.areas.naver.service.claim_calls import drop_stale, said, send_each
+from foms.areas.naver.service.claim_calls import mark_stale, said, send_each
 from foms.areas.naver.service.claim_guard import mark_failures
 from foms.areas.naver.service.claim_phase import extract_claim, extract_claim_holdback
 from foms.areas.naver.service.claim_state import return_state
@@ -82,12 +82,13 @@ def approve_cancel(session: Session, client: Any, *, link_id: int,
             "승인할 취소 요청이 없습니다 — 이미 승인됐거나, 네이버가 보류를 걸어 둔 "
             "건입니다(보류는 판매자센터에서 처리하세요).")
 
-    by_id = {str(row.external_id): row for row in todo}
-    stale = stale_scope_guard(client, by_id, CANCEL_APPROVABLE_STATUSES, what="취소 승인")
-    for pid, why in stale.items():
-        write_cancel_axis_state(by_id[pid], {"approve_skipped_reason": why[:500]})
-    by_id = drop_stale(session, by_id, stale, action="cancel-approve", stamp=stamp)
+    rows = {str(row.external_id): row for row in todo}
+    stale = stale_scope_guard(client, rows, CANCEL_APPROVABLE_STATUSES, what="취소 승인")
+    by_id = {pid: row for pid, row in rows.items() if pid not in stale}
     ok_ids, refused = send_each(by_id, client.approve_cancel_product_order, what="취소 승인", link_id=link_id, known=by_id)
+    for pid, why in stale.items():
+        write_cancel_axis_state(rows[pid], {"approve_skipped_reason": why[:500]})
+    mark_stale(session, rows, stale, action="cancel-approve", stamp=stamp)
     failures = {**stale, **refused}
     cleared_link_ids = _record_cancel_approved(by_id, ok_ids, failures, actor_user_id=actor_user_id, stamp=stamp)
     session.flush()
@@ -105,7 +106,7 @@ def _record_cancel_approved(by_id: dict[str, ExternalOrderLink], ok_ids: list[st
                                               "approve_skipped_reason": ""})
     cleared = clear_settled_failures([by_id[pid] for pid in ok_ids], approve_action="cancel-approve", stamp=stamp)
     for pid, why in failures.items():
-        # 그사이 상태가 바뀐 줄은 앞에서 까닭을 적고 뺐다. 여기서 멈추면 이미 환불된 줄의 승인 기록까지 사라진다.
+        # 그사이 상태가 바뀐 줄은 보내지 않아 여기 없다. 멈추면 이미 환불된 줄의 승인 기록까지 사라진다.
         if pid in by_id:
             write_cancel_axis_state(by_id[pid], {"approve_skipped_reason": f"승인 실패: {why}"[:500]})
     # 화면의 실패 알림은 처리 상태 칸만 읽으므로 그 칸에도 적는다.

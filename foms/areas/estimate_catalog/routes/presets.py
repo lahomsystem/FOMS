@@ -3,7 +3,11 @@ from __future__ import annotations
 
 from flask import Response, jsonify, request
 
-from foms.areas.estimate_catalog.queries.settings import load_spec_field_presets, save_spec_field_presets
+from foms.areas.estimate_catalog.queries.settings import (
+    load_spec_field_presets,
+    lock_catalog,
+    save_spec_field_presets,
+)
 from foms.areas.estimate_catalog.routes.answers import catalog_change, record_change, refused, saved
 from foms.areas.estimate_catalog.service.save_presets import known_field, put_preset, replace_presets
 from foms.core.auth import login_required
@@ -23,6 +27,7 @@ def api_wdcalculator_get_spec_field_presets() -> Response:
 def api_wdcalculator_save_spec_field_preset() -> Response:
     """`values` 목록을 보내면 그 칸을 통째로 바꾸고, 아니면 값 하나를 고치거나 더한다."""
     sent = request.get_json() or {}
+    lock_catalog()
     field, presets = known_field(sent.get("field")), load_spec_field_presets()
     if isinstance(sent.get("values"), list):
         replace_presets(presets, field, sent["values"])
@@ -43,6 +48,7 @@ def api_wdcalculator_save_spec_field_preset() -> Response:
 @catalog_change
 def api_wdcalculator_delete_spec_field_preset(field: str, preset_id: int) -> Response:
     """값 하나를 지운다."""
+    lock_catalog()
     name, presets = known_field(field), load_spec_field_presets()
     presets[name] = [row for row in presets[name] if row["id"] != preset_id]
     if not save_spec_field_presets(presets):

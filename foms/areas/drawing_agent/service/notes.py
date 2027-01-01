@@ -14,7 +14,7 @@ from foms.areas.drawing_agent.queries import memory
 from foms.areas.drawing_agent.queries.notice import add_note_notice
 from foms.areas.drawing_agent.service.account import AGENT_NAME, ensure_agent_user
 from foms.areas.drawing_wizard.service.part_memory import real_orders
-from foms.core.settings import saved_setting, write_setting
+from foms.core.settings import SavedSetting, locked_setting, saved_setting, write_setting
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.notifications.recipients import fan_out_new_notification
 from models import DrawingPartMemory
@@ -67,7 +67,18 @@ def week_title(start_utc: datetime) -> str:
 
 
 def load_book(db) -> dict[str, Any]:
-    saved = saved_setting(db, SETTING_KEY)
+    return _book(saved_setting(db, SETTING_KEY))
+
+
+def _book_for_writing(db) -> dict[str, Any]:
+    """고쳐서 통째로 다시 쓸 노트. 읽을 때부터 잠그고 새로 읽는다. 커밋하거나 되돌리면 풀린다.
+
+    줄이 아직 없어도 이름으로 잠겨, 둘이 함께 첫 줄을 만들지 않는다.
+    """
+    return _book(locked_setting(db, SETTING_KEY))
+
+
+def _book(saved: SavedSetting) -> dict[str, Any]:
     value = saved.value if isinstance(saved.value, dict) else {}
     notes = value.get('notes') if isinstance(value.get('notes'), list) else []
     asked = value.get('asked') if isinstance(value.get('asked'), list) else []
@@ -211,7 +222,8 @@ def summary_line(note: dict[str, Any]) -> str:
 
 def create_weekly_note(db, now: datetime) -> dict[str, Any] | None:
     """이번 주 노트가 없으면 만들고 도면팀에 알린다(커밋은 부르는 쪽). 이미 있으면 None."""
-    book = load_book(db)
+    # 잠그고 읽어야 겹쳐 돈 작업이 같은 주 노트를 두 번 만들고 알리지 않는다.
+    book = _book_for_writing(db)
     if any(n.get('id') == week_id(now) for n in book['notes']):
         return None
     note = build_note(db, now, book)
@@ -229,7 +241,7 @@ def answer(db, note_id: str, qid: str, choice: str, user) -> dict[str, Any]:
     """질문에 답한다(커밋은 부르는 쪽). 이미 답한 질문은 새 답으로 바꾸고 기억 이름표도 다시 맞춘다."""
     if choice not in CHOICES:
         raise NoteError('고를 수 있는 답은 a · b · both 입니다.')
-    book = load_book(db)
+    book = _book_for_writing(db)
     note = next((n for n in book['notes'] if n.get('id') == note_id), None)
     question = next((q for q in (note or {}).get('questions') or [] if q.get('id') == qid), None)
     if question is None:

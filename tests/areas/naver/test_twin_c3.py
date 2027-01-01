@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import copy
 import datetime as dt
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from typing import Any
 
 import pytest
 import requests
+from sqlalchemy import event
 
 from db import db_session
 from models import ExternalOrderLink, SystemSetting, User
@@ -174,7 +175,9 @@ def test_failure_keeps_the_watermark(twin, pages, details, error, before):
     assert state["last_error"] and state["last_run_at"] == HERE.isoformat() and not _rows()
 
 
-def test_failure_midway_undoes_what_was_changed(twin):
+@pytest.mark.parametrize(("broken", "asked"), [("E2", 2), ("P-E1-1", 4)])
+def test_refused_answer_changes_nothing(twin, broken, asked):
+    """새 주문과 취소 난 주문 가운데 어느 쪽 상세를 못 받아도 아무것도 적지 않고, 다음에 같은 구간을 다시 훑는다."""
     link(None, "E1", 1)
     db_session.commit()
     _save(MARK, {"last_success_to": _ago(3)})
@@ -186,11 +189,36 @@ def test_failure_midway_undoes_what_was_changed(twin):
         if FEED in path:
             return {"data": {"lastChangeStatuses": [_event("P-E1-1", "CANCELED"), _event("E2")]}}
         calls.append(1)
-        if "'E2'" in repr(sent):
+        if f"'{broken}'" in repr(sent):
             return 400, "잘못"
-        return {"data": [_full("P-E1-1", "CANCEL_DONE", "CANCELED")]}
+        return {"data": [_full("E2") if "'E2'" in repr(sent) else _full("P-E1-1", "CANCEL_DONE", "CANCELED")]}
     twin.same("ingest:run_sweep", DB, client=CLIENT, now=HERE, wire=answer, error="NaverCommerceHTTPError")
-    assert len(calls) == 4
+    assert len(calls) == asked
+    rows = _rows()
+    assert set(rows) == {"P-E1-1"} and rows["P-E1-1"].raw_snapshot["productOrder"].get("claimStatus") is None
+    assert _setting(MARK).setting_value["last_success_to"] == _ago(3)
+
+
+@pytest.fixture(name="new_rows_refused")
+def _new_rows_refused() -> Iterator[None]:
+    """새 주문의 줄을 넣는 순간 오류가 난다."""
+    def refuse(_mapper: Any, _connection: Any, row: ExternalOrderLink) -> None:
+        if row.external_id == "E2":
+            raise OSError("자리가 없음")
+    event.listen(ExternalOrderLink, "before_insert", refuse)
+    yield
+    event.remove(ExternalOrderLink, "before_insert", refuse)
+
+
+@pytest.mark.usefixtures("new_rows_refused")
+def test_failure_while_saving_undoes_what_was_written(twin):
+    """취소를 적은 뒤 새 주문을 넣다가 멈추면 적은 취소도 되돌린다."""
+    link(None, "E1", 1)
+    db_session.commit()
+    _save(MARK, {"last_success_to": _ago(3)})
+    wire = _shop([[_event("P-E1-1", "CANCELED"), _event("E2")]],
+                 {"P-E1-1": _full("P-E1-1", "CANCEL_DONE", "CANCELED"), "E2": _full("E2")})
+    twin.same("ingest:run_sweep", DB, client=CLIENT, now=HERE, wire=wire, error="OSError")
     rows = _rows()
     assert set(rows) == {"P-E1-1"} and rows["P-E1-1"].raw_snapshot["productOrder"].get("claimStatus") is None
     assert _setting(MARK).setting_value["last_success_to"] == _ago(3)

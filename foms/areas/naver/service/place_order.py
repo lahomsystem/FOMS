@@ -62,12 +62,16 @@ def confirm_place_order(session: Session, client: Any, *, link_id: int,
     # 판매자센터에서 이미 확인한 것도 뺀다. 다시 보내면 네이버가 실패로 답한다.
     todo = dispatch_call_order([row for row in links
                                 if is_place_pending(row) and row not in excluded])
-    _clear_stale_failures(session, [row for row in links if row not in todo])
+    settled = [row for row in links if row not in todo]
     done: list[str] = []
     if todo:
-        response = _send(session, client, todo, link_id=link_id, stamp=stamp)
+        response = _send(session, client, todo, settled, link_id=link_id, stamp=stamp)
+        _clear_stale_failures(settled)
         done = _record(session, todo, response, link_id=link_id, stamp=stamp, actor_user_id=actor_user_id)
-    return {"confirmed": done, "skipped": [row.external_id for row in links if row not in todo]}
+    else:
+        _clear_stale_failures(settled)
+        session.flush()
+    return {"confirmed": done, "skipped": [row.external_id for row in settled]}
 
 
 def _refuse_locked(session: Session, links: list[ExternalOrderLink], *,
@@ -83,22 +87,24 @@ def _refuse_locked(session: Session, links: list[ExternalOrderLink], *,
     return excluded
 
 
-def _clear_stale_failures(session: Session, rows: list[ExternalOrderLink]) -> None:
-    """보낼 것이 없는 줄에 남은 실패를 지운다. 다시 보낼 일이 없어 여기서 지우지 않으면 계속 화면에 뜬다."""
-    stale = [row for row in rows if str(triage_of(row).get("last_error") or "").strip()]
-    for row in stale:
-        write_link_state(row, _NO_FAILURE)
-    if stale:
-        session.flush()
+def _clear_stale_failures(rows: list[ExternalOrderLink]) -> None:
+    """보낼 것이 없는 줄에 남은 실패를 지운다. 다시 보낼 일이 없어 여기서 지우지 않으면 계속 화면에 뜬다.
+
+    먼저 지우면 네이버가 답하는 동안 이 집의 줄을 잡고 있게 되므로, 답을 받은 뒤에 부른다.
+    """
+    for row in rows:
+        if str(triage_of(row).get("last_error") or "").strip():
+            write_link_state(row, _NO_FAILURE)
 
 
-def _send(session: Session, client: Any, todo: list[ExternalOrderLink], *, link_id: int,
-          stamp: datetime) -> Any:
+def _send(session: Session, client: Any, todo: list[ExternalOrderLink],
+          settled: list[ExternalOrderLink], *, link_id: int, stamp: datetime) -> Any:
     """발주 확인을 보내고 네이버의 답을 준다. 부르다가 실패하면 줄마다 까닭을 적고 오류를 낸다."""
     ids = [str(row.external_id) for row in todo]
     try:
         return client.confirm_place_orders(ids)
     except Exception as exc:  # noqa: BLE001 — 어떤 오류든 까닭을 남겨야 화면이 실패를 알린다
+        _clear_stale_failures(settled)
         mark_failures({str(row.external_id): row for row in todo},
                        {pid: str(exc)[:500] for pid in ids}, action="confirm", stamp=stamp)
         session.flush()

@@ -6,10 +6,12 @@ import logging
 from dataclasses import dataclass
 from typing import Any, Callable
 
+from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 
 from foms.areas.estimate_catalog.queries.seed import seed_notes, seed_options, seed_products, seed_spec_field_presets
 from foms.areas.estimate_catalog.schemas.catalog import clean_categories_data, normalize_spec_field_presets
+from foms.core.cache import cache_name
 from foms.core.db import get_estimate_db
 from wdcalculator_models import WDCalculatorProductSettings
 
@@ -78,6 +80,20 @@ def load_spec_field_presets() -> dict[str, list[dict[str, Any]]]:
 def save_spec_field_presets(presets: dict[str, Any] | None) -> bool:
     """규격 값을 통째로 저장한다. 저장하지 못하면 거짓이다."""
     return _save(_PRESETS, presets)
+
+
+def lock_catalog() -> None:
+    """설정 줄을 잠그고 새로 읽는다. 목록을 읽어 한 건만 고쳐 통째로 다시 쓰는 요청이 읽기 전에 부른다.
+
+    커밋하거나 요청이 끝나면 풀린다. 줄이 아직 없으면 이름으로 잠그고, 기다리는 사이에 생겼는지 다시 본다.
+    """
+    session = get_estimate_db()
+    row = session.query(WDCalculatorProductSettings).filter(
+        WDCalculatorProductSettings.id == _ROW_ID).populate_existing().with_for_update()
+    if row.first() is None and session.get_bind().dialect.name == "postgresql":
+        # 옛 코드와 같은 이름이라 옛 · 새 코드가 섞여 돌아도 서로 기다린다.
+        session.execute(text("SELECT pg_advisory_xact_lock(hashtext(:k))"), {"k": cache_name("wdc", "product_settings")})
+        row.first()
 
 
 def _load(column: _Column) -> Any:
