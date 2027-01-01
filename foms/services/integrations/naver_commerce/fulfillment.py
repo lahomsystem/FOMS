@@ -19,7 +19,6 @@ web 은 :func:`foms.services.jobs.queue.enqueue_naver_fulfillment` 로 enqueue �
 
 from __future__ import annotations
 
-import copy
 import logging
 from collections.abc import Container
 from datetime import datetime, timedelta, timezone
@@ -30,6 +29,7 @@ from sqlalchemy.orm import Session
 
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.integrations.naver_commerce.constants import CHANNEL
+from foms.services.integrations.naver_commerce.link_marks import marks_to_change
 from foms.services.integrations.naver_commerce.mapping import CONFIRMED_PLACE_STATUSES
 from models import ExternalOrderLink
 
@@ -716,7 +716,7 @@ def _state(link: ExternalOrderLink) -> dict[str, Any]:
 
 def _write_state(link: ExternalOrderLink, patch: dict[str, Any]) -> None:
     """fulfillment 상태를 병합 저장한다(다른 축은 건드리지 않는다)."""
-    state = copy.deepcopy(link.triage_state) if isinstance(link.triage_state, dict) else {}
+    state = marks_to_change(link)
     current = dict(state.get(STATE_KEY) or {})
     current.update(patch)
     state[STATE_KEY] = current
@@ -831,6 +831,17 @@ def _mark_failures(rows: dict[str, ExternalOrderLink], failures: dict[str, str],
                            "last_error_action": action})
 
 
+def _clear_old_failures(rows: list[ExternalOrderLink]) -> None:
+    """이미 발주확인이 끝난 건에 남은 낡은 실패 사유를 지운다.
+
+    판매자센터에서 손으로 처리한 집은 우리 재전송이 성공할 일이 없어, 안 지우면 빨간 띠가 영구히 남는다
+    (예전에는 재전송 성공이 지워 주던 자가치유 경로다).
+    """
+    for row in rows:
+        if str(_state(row).get("last_error") or "").strip():
+            _write_state(row, {"last_error": "", "last_error_at": "", "last_error_action": ""})
+
+
 def confirm_place_order(session: Session, client: Any, *, link_id: int,
                         actor_user_id: Optional[int] = None,
                         now: Optional[datetime] = None) -> dict[str, Any]:
@@ -866,19 +877,10 @@ def confirm_place_order(session: Session, client: Any, *, link_id: int,
     # 순서 그대로 나가므로 호출 순서가 결정되는 자리는 여기다.
     todo = dispatch_call_order([row for row in links
                                 if is_place_pending(row) and row not in excluded])
-    # 이미 발주확인이 끝난 건에 낡은 실패 사유가 남아 있으면 지운다. 판매자센터에서 손으로
-    # 처리한 집은 우리 재전송이 성공할 일이 없어, 안 지우면 빨간 띠가 영구히 남는다
-    # (예전에는 재전송 성공이 지워 주던 자가치유 경로다).
-    healed = False
-    for row in links:
-        if row in todo:
-            continue
-        if str(_state(row).get("last_error") or "").strip():
-            _write_state(row, {"last_error": "", "last_error_at": "", "last_error_action": ""})
-            healed = True
-    if healed:
-        session.flush()
+    settled = [row for row in links if row not in todo]
     if not todo:
+        _clear_old_failures(settled)
+        session.flush()
         return {"confirmed": [], "skipped": [row.external_id for row in links]}
 
     ids = [str(row.external_id) for row in todo]
@@ -886,6 +888,7 @@ def confirm_place_order(session: Session, client: Any, *, link_id: int,
     try:
         response = client.confirm_place_orders(ids)
     except Exception as exc:  # noqa: BLE001 - 사유를 상태에 남기고 그대로 올린다
+        _clear_old_failures(settled)
         _mark_failures(by_id, {pid: str(exc)[:500] for pid in ids},
                        action="confirm", stamp=stamp)
         session.flush()
@@ -893,6 +896,7 @@ def confirm_place_order(session: Session, client: Any, *, link_id: int,
         raise FulfillmentError(f"발주확인에 실패했습니다: {exc}") from exc
 
     ok_ids, failures = _split_result(response, ids)
+    _clear_old_failures(settled)
     _mark_failures(by_id, failures, action="confirm", stamp=stamp)
     for pid in ok_ids:
         row = by_id[pid]
@@ -1429,7 +1433,8 @@ def _cancel_scope(session: Session, links: list[ExternalOrderLink], *, plan: dic
         stamp: 기록 시각.
 
     Returns:
-        ``(보낼 행 — claim_call_order 순, 미리 실패로 센 라인 {id: 사유})``.
+        ``(보낼 행 — claim_call_order 순, 미리 실패로 센 라인 {id: 사유})``. 미리 센 라인의 사유는
+        호출자가 나머지를 다 보낸 뒤에 적는다 — 먼저 적으면 네이버가 답하는 동안 이 집의 줄을 잡고 있게 된다.
 
     Raises:
         FulfillmentError: 발송된 집(키 부재)·교환 중·막힌 라인(목록 경로 또는 보낼 것이 없을 때)·
@@ -1446,17 +1451,12 @@ def _cancel_scope(session: Session, links: list[ExternalOrderLink], *, plan: dic
     if household_exchange_in_flight(links):
         _refuse_rows(session, todo + blocked, _EXCHANGE_REFUSAL_TEXT["cancel"],
                      action="cancel", stamp=stamp)
-    blocked_failures: dict[str, str] = {}
-    if blocked:
-        text = plan["message"] if partial else CANCEL_BLOCKED_TEXT
-        blocked_failures = {str(row.external_id): text for row in blocked}
-        _mark_failures({str(row.external_id): row for row in blocked}, blocked_failures,
-                       action="cancel", stamp=stamp)
-        session.flush()
-        if partial or not todo:
-            raise FulfillmentError(text)
+    if blocked and (partial or not todo):
+        _refuse_rows(session, blocked, plan["message"] if partial else CANCEL_BLOCKED_TEXT,
+                     action="cancel", stamp=stamp)
     if not todo:
         return [], {}
+    blocked_failures = {str(row.external_id): CANCEL_BLOCKED_TEXT for row in blocked}
     # **범위 규격**을 취소 축에도 건다(결정 4, 2026-09-11). 걸리면 한 건도 안 보낸다 — 대상에 든
     # 추가구성상품은 취소에 성공한 뒤 본품만 거절당하고, 그 취소는 되돌릴 수 없다.
     gap = addon_return_gap(links, todo)
@@ -1549,14 +1549,6 @@ def cancel_order(session: Session, client: Any, *, link_id: int, reason: str,
         failures.update(failed)
         ok_ids.extend(succeeded)
 
-    for pid in ok_ids:
-        _write_state(by_id[pid], {"canceled_at": stamp.isoformat(),
-                                  "canceled_by": actor_user_id,
-                                  "cancel_reason": code,
-                                  "cancel_detail": (detail or "")[:500],
-                                  "cancel_scope": scope_name,
-                                  "last_error": "", "last_error_at": "",
-                                  "last_error_action": ""})
     # 실패로 적기 **전에** 한 번 확인한다(2026-09-04). 고객이 우리보다 먼저 취소를 요청하면
     # 네이버는 판매자 취소를 "취소 불가능 주문상태"로 거절하는데, 그건 우리가 원한 방향으로
     # 이미 가 있다는 뜻이지 사람이 판매자센터로 달려갈 일이 아니다(운영 실측 2026-09-04:
@@ -1565,6 +1557,14 @@ def cancel_order(session: Session, client: Any, *, link_id: int, reason: str,
     # 대상이 아니고, ``by_id`` 에도 없다.
     superseded_notes = dict(failures)
     superseded = _buyer_claim_superseded(client, failures) if failures else {}
+    for pid in ok_ids:
+        _write_state(by_id[pid], {"canceled_at": stamp.isoformat(),
+                                  "canceled_by": actor_user_id,
+                                  "cancel_reason": code,
+                                  "cancel_detail": (detail or "")[:500],
+                                  "cancel_scope": scope_name,
+                                  "last_error": "", "last_error_at": "",
+                                  "last_error_action": ""})
     for pid, status in superseded.items():
         failures.pop(pid, None)
         # 취소 축에만 적는다 — `last_error` 에 적으면 빨간 실패 띠가 뜬다. 성공 도장
@@ -1576,8 +1576,10 @@ def cancel_order(session: Session, client: Any, *, link_id: int, reason: str,
             "superseded_our_reason": code,
         })
     _mark_failures(by_id, failures, action="cancel", stamp=stamp)
+    # 미리 뺀 라인도 **실패로 센다**(C4).
+    _mark_failures({str(row.external_id): row for row in links}, blocked_failures,
+                   action="cancel", stamp=stamp)
     session.flush()
-    # 미리 뺀 라인도 **실패로 센다**(C4) — 사유는 이미 찍혔고, 예외 문장에만 합친다.
     failures.update(blocked_failures)
     if superseded:
         logger.info("[NAVER] 취소 호출이 고객 클레임에 밀렸다 link=%s 건수=%d (승인이 남았다)",
@@ -1617,7 +1619,7 @@ def _write_return_state(link: ExternalOrderLink, patch: dict[str, Any]) -> None:
         link: 쓸 링크.
         patch: 병합할 키/값.
     """
-    state = copy.deepcopy(link.triage_state or {})
+    state = marks_to_change(link)
     bucket = state.get("return")
     if not isinstance(bucket, dict):
         bucket = {}
@@ -2252,6 +2254,8 @@ def _approve_returns(client: Any, by_id: dict[str, ExternalOrderLink],
 
     by_pid = {extract_external_id(d): d for d in (details or []) if isinstance(d, dict)}
     approved: list[str] = []
+    done = {"approved_at": stamp.isoformat(), "approved_by": actor_user_id, "approve_skipped_reason": ""}
+    marks: list[tuple[ExternalOrderLink, dict[str, Any]]] = []  # 다 묻고 나서 적는다
     # 승인도 **클레임 승인**이라 추가구성상품 먼저다(:func:`claim_call_order`, #1321).
     # 정렬을 이 함수 **안**에서 하는 이유: 부르는 곳이 둘이라(``request_return(approve=True)``
     # 와 :func:`approve_return`) 한 자리에서 못 박아야 둘 다 고쳐진다. 안정정렬이라 이미
@@ -2261,27 +2265,26 @@ def _approve_returns(client: Any, by_id: dict[str, ExternalOrderLink],
         row = by_id[pid]
         detail = by_pid.get(pid)
         if detail is None:
-            _write_return_state(row, {"approve_skipped_reason": "승인 전 상태를 읽지 못했습니다."})
+            marks.append((row, {"approve_skipped_reason": "승인 전 상태를 읽지 못했습니다."}))
             continue
         holdback = extract_claim_holdback(detail)
         if holdback.get("holdback_status"):
-            _write_return_state(row, {
+            marks.append((row, {
                 "approve_skipped_reason": (
                     f"네이버가 보류를 걸어 둔 건입니다({holdback['holdback_status']}) — "
                     "판매자센터에서 처리하세요. 보류 해제는 FOMS 가 하지 않습니다."),
                 "holdback_status": holdback["holdback_status"],
                 "holdback_block": holdback.get("holdback_block"),
-            })
+            }))
             logger.warning("[NAVER] 보류 걸린 건이라 승인 안 함 link=%s pid=%s status=%s",
                            link_id, pid, holdback["holdback_status"])
             continue
         status = str(extract_claim(detail).get("status") or "")
         if status not in RETURN_APPROVABLE_STATUSES:
-            _write_return_state(row, {
+            marks.append((row, {
                 "approve_skipped_reason": (
                     f"승인할 수 있는 상태가 아닙니다(지금 {status or '알 수 없음'}) — "
-                    "잠시 뒤 다시 승인하세요."),
-            })
+                    "잠시 뒤 다시 승인하세요.")}))
             continue
         if status in RETURN_APPROVABLE_STATUSES_OBSERVED:
             # 문서가 규정하지 않은 상태에서 부르고 있다(감사 F8). 막지 않는다 — 막으면
@@ -2292,19 +2295,18 @@ def _approve_returns(client: Any, by_id: dict[str, ExternalOrderLink],
         try:
             response = client.approve_return_product_order(pid)
         except Exception as exc:  # noqa: BLE001 - 사유를 사람에게 그대로 보여준다
-            _write_return_state(row, {"approve_skipped_reason": f"승인 실패: {exc}"[:500]})
+            marks.append((row, {"approve_skipped_reason": f"승인 실패: {exc}"[:500]}))
             logger.error("[NAVER] 반품 승인 실패 link=%s pid=%s: %s", link_id, pid, exc,
                          exc_info=True)
             continue
         # 우리 주문에 없는 번호의 거절로 멈추면 앞에서 환불된 제품의 승인 기록까지 사라진다.
         ok, fails = _split_result(response, [pid], known=by_id)
-        if ok:
-            _write_return_state(row, {"approved_at": stamp.isoformat(), "approved_by": actor_user_id,
-                                      "approve_skipped_reason": ""})
-            approved.extend(ok)
-        for failed_pid, why in fails.items():
-            _write_return_state(by_id[failed_pid],
-                                {"approve_skipped_reason": f"승인 실패: {why}"[:500]})
+        approved.extend(ok)
+        marks.extend((row, done) for _ in ok)
+        marks.extend((by_id[failed_pid], {"approve_skipped_reason": f"승인 실패: {why}"[:500]})
+                     for failed_pid, why in fails.items())
+    for row, patch in marks:
+        _write_return_state(row, patch)
     return approved
 
 
@@ -2320,7 +2322,8 @@ def _return_household_scope(session: Session, links: list[ExternalOrderLink], *,
 
     Returns:
         ``(보낼 행 — claim_call_order 순, 미리 실패로 센 라인 {id: 사유})``. 보낼 것이 없으면
-        ``([], {})``.
+        ``([], {})``. 미리 센 라인의 사유는 호출자가 나머지를 다 보낸 뒤에 적는다 — 먼저 적으면 네이버가
+        답하는 동안 이 집의 줄을 잡고 있게 된다.
 
     Raises:
         FulfillmentError: 교환이 도는 집이거나, 막힌 라인만 남았을 때.
@@ -2353,25 +2356,25 @@ def _return_household_scope(session: Session, links: list[ExternalOrderLink], *,
     # 클레임이 걸렸다는 이유로 **멀쩡한 라인까지 못 보내면** 담당자는 같은 막다른 길에
     # 다시 선다(화면은 :func:`return_sendable` 로 버튼을 열어 두므로 모순까지 난다).
     #
-    # **조용히 빼는 것이 아니다.** 뺀 라인마다 사유를 남기고, 아래 ``if failures:`` 가
+    # **조용히 빼는 것이 아니다.** 뺀 라인마다 사유를 돌려주고, :func:`request_return` 이
     # 그것까지 세어 예외를 올린다 — 실패 띠가 어느 상품주문이 왜 빠졌는지 말한다.
     # 조용한 축소는 빈 ``todo`` 를 ``{"returned": []}`` 성공으로 만들고, 그것이 이번
     # 사고의 결함 그 자체다.
     blocked = [row for row in todo if not return_sendable(row)]
-    blocked_failures: dict[str, str] = {}
-    if blocked:
-        todo = [row for row in todo if return_sendable(row)]
-        blocked_reason = ("이미 취소·반품·교환이 걸린 상품주문입니다 — 반품 접수를 보내지 "
-                          "않았습니다. 판매자센터에서 상태를 확인하세요.")
-        blocked_failures = {str(row.external_id): blocked_reason for row in blocked}
-        _mark_failures({str(row.external_id): row for row in blocked}, blocked_failures,
-                       action="return", stamp=stamp)
-        _mark_return_failures({str(row.external_id): row for row in blocked},
-                              blocked_failures, stamp=stamp)
-        session.flush()
-        if not todo:
-            raise FulfillmentError(blocked_reason)
-    return todo, blocked_failures
+    todo = [row for row in todo if return_sendable(row)]
+    blocked_reason = ("이미 취소·반품·교환이 걸린 상품주문입니다 — 반품 접수를 보내지 "
+                      "않았습니다. 판매자센터에서 상태를 확인하세요.")
+    if not todo:
+        _refuse_rows(session, blocked, blocked_reason, action="return", stamp=stamp, return_axis=True)
+    return todo, {str(row.external_id): blocked_reason for row in blocked}
+
+
+def _mark_blocked_returns(links: list[ExternalOrderLink], reasons: dict[str, str], *,
+                          stamp: datetime) -> None:
+    """대상에서 뺀 라인의 사유를 실패 띠와 반품 축에 함께 적는다. 더 보낼 것이 없을 때 부른다."""
+    rows = {str(row.external_id): row for row in links}
+    _mark_failures(rows, reasons, action="return", stamp=stamp)
+    _mark_return_failures(rows, reasons, stamp=stamp)
 
 
 def _return_scope(session: Session, links: list[ExternalOrderLink], *, plan: dict[str, Any],
@@ -2517,14 +2520,8 @@ def request_return(session: Session, client: Any, *, link_id: int, reason: str,
                        f"{len(gap)}건이 대상에서 빠졌습니다({gap_ids}) — 네이버는 본상품보다 "
                        "그 추가구성상품을 먼저 처리하라고 요구합니다. 반품 접수를 보내지 "
                        "않았습니다. 판매자센터에서 처리하세요.")
-        _mark_failures({str(row.external_id): row for row in todo},
-                       {str(row.external_id): reason_text for row in todo},
-                       action="return", stamp=stamp)
-        _mark_return_failures({str(row.external_id): row for row in todo},
-                              {str(row.external_id): reason_text for row in todo},
-                              stamp=stamp)
-        session.flush()
-        raise FulfillmentError(reason_text)
+        _mark_blocked_returns(links, blocked_failures, stamp=stamp)
+        _refuse_rows(session, todo, reason_text, action="return", stamp=stamp, return_axis=True)
 
     # 마지막 문은 그대로 둔다(방어 깊이). 위에서 이미 걸러 통과가 정상이지만, 판정이
     # 한 벌이라 갈릴 일이 없고 비용도 없다.
@@ -2551,6 +2548,11 @@ def request_return(session: Session, client: Any, *, link_id: int, reason: str,
         ok_ids.extend(ok)
         failures.update(fails)
 
+    approved: list[str] = []
+    if approve and ok_ids:
+        # **접수에 성공한 건만** 승인한다. 실패한 건은 네이버에 반품 요청 자체가 없다.
+        approved = _approve_returns(client, by_id, ok_ids, stamp=stamp,
+                                    actor_user_id=actor_user_id, link_id=link_id)
     for pid in ok_ids:
         _write_return_state(by_id[pid], {
             "requested_at": stamp.isoformat(),
@@ -2561,16 +2563,12 @@ def request_return(session: Session, client: Any, *, link_id: int, reason: str,
             # "접수 실패"로 읽힌다.
             "failed_at": "", "failed_reason": "",
         })
+    _mark_blocked_returns(links, blocked_failures, stamp=stamp)
     _mark_return_failures(by_id, failures, stamp=stamp)
     if failures:
         _mark_failures(by_id, failures, action="return", stamp=stamp)
-    session.flush()
 
-    approved: list[str] = []
     if approve and ok_ids:
-        # **접수에 성공한 건만** 승인한다. 실패한 건은 네이버에 반품 요청 자체가 없다.
-        approved = _approve_returns(client, by_id, ok_ids, stamp=stamp,
-                                    actor_user_id=actor_user_id, link_id=link_id)
         # **승인 0건도 실패다**(2026-09-02). 여기가 "부분 실패는 실패다" 를 못 지킨
         # 다섯 번째 자리였다 — 접수가 전건 성공하고 승인이 하나도 안 나가도 성공으로
         # 끝났다. 같은 일을 하는 독립 경로 :func:`approve_return` 은 이미 예외를 올린다
@@ -2586,7 +2584,7 @@ def request_return(session: Session, client: Any, *, link_id: int, reason: str,
                 for pid in missing
             }
             _mark_failures(by_id, approve_failures, action="return-approve", stamp=stamp)
-        session.flush()
+    session.flush()
 
     # **부분 실패는 실패다**(2026-09-02, NVCLAIM-ORDER-01 T3). 예전에는 성공이 한 건이라도
     # 있으면 조용히 성공으로 끝내서, 황민철 집의 본품 1건 실패가 화면 어디에도 안 떴다.
@@ -2865,18 +2863,12 @@ def reject_return(session: Session, client: Any, *, link_id: int, reason: str,
             "거부할 반품 요청이 없습니다 — 이미 처리됐거나, 네이버가 보류를 걸어 둔 "
             "건입니다(보류는 판매자센터에서 처리하세요).")
 
-    by_id = {str(row.external_id): row for row in todo}
+    rows = {str(row.external_id): row for row in todo}
     # **낡은 스냅샷으로 불가역 호출을 결정하지 않는다**(감사 F10). 화면 술어는 수집 시점
     # 값으로 버튼을 열지만, 거부 문장은 구매자에게 그대로 가고 되돌릴 수 없다 — 그사이
     # 구매자가 반품을 철회했거나 네이버가 상태를 넘겼으면 부르면 안 된다.
-    stale = _stale_scope_guard(client, by_id, RETURN_REJECTABLE_STATUSES, what="반품 거부")
-    if stale:
-        # 조용히 빼지 않는다 — 뺀 라인마다 사유를 남기고 실패로 센다.
-        _mark_failures(by_id, stale, action="return-reject", stamp=stamp)
-        session.flush()
-        by_id = {pid: row for pid, row in by_id.items() if pid not in stale}
-        if not by_id:
-            raise FulfillmentError("; ".join(sorted(set(stale.values()))))
+    stale = _stale_scope_guard(client, rows, RETURN_REJECTABLE_STATUSES, what="반품 거부")
+    by_id = {pid: row for pid, row in rows.items() if pid not in stale}
 
     ok_ids: list[str] = []
     failures: dict[str, str] = dict(stale)
@@ -2892,6 +2884,12 @@ def reject_return(session: Session, client: Any, *, link_id: int, reason: str,
         ok_ids.extend(ok)
         failures.update(fails)
 
+    # 조용히 빼지 않는다 — 뺀 라인마다 사유를 남기고 실패로 센다. 나머지를 다 보낸 뒤에 적는다:
+    # 먼저 적으면 네이버가 답하는 동안 이 집의 줄을 잡고 있게 된다.
+    _mark_failures(rows, stale, action="return-reject", stamp=stamp)
+    if not by_id:
+        session.flush()
+        raise FulfillmentError("; ".join(sorted(set(stale.values()))))
     for pid in ok_ids:
         _write_return_state(by_id[pid], {
             "rejected_at": stamp.isoformat(),
@@ -2954,7 +2952,7 @@ def _write_cancel_axis_state(link: ExternalOrderLink, patch: dict[str, Any]) -> 
         link: 쓸 링크.
         patch: 병합할 키/값.
     """
-    state = copy.deepcopy(link.triage_state or {})
+    state = marks_to_change(link)
     bucket = state.get(CANCEL_STATE_KEY)
     if not isinstance(bucket, dict):
         bucket = {}
@@ -3074,19 +3072,12 @@ def approve_cancel(session: Session, client: Any, *, link_id: int,
             "승인할 취소 요청이 없습니다 — 이미 승인됐거나, 네이버가 보류를 걸어 둔 "
             "건입니다(보류는 판매자센터에서 처리하세요).")
 
-    by_id = {str(row.external_id): row for row in todo}
+    rows = {str(row.external_id): row for row in todo}
     # **낡은 스냅샷으로 환불을 확정하지 않는다**(감사 F10). 반품 승인
     # (:func:`_approve_returns`)은 처음부터 재조회를 했는데 이쪽만 안 했다 — 같은 불가역
     # 등급인데 규율이 갈려 있던 자리다. 구매자가 취소를 철회한 뒤면 부르면 안 된다.
-    stale = _stale_scope_guard(client, by_id, CANCEL_APPROVABLE_STATUSES, what="취소 승인")
-    if stale:
-        for pid, why in stale.items():
-            _write_cancel_axis_state(by_id[pid], {"approve_skipped_reason": why[:500]})
-        _mark_failures(by_id, stale, action="cancel-approve", stamp=stamp)
-        session.flush()
-        by_id = {pid: row for pid, row in by_id.items() if pid not in stale}
-        if not by_id:
-            raise FulfillmentError("; ".join(sorted(set(stale.values()))))
+    stale = _stale_scope_guard(client, rows, CANCEL_APPROVABLE_STATUSES, what="취소 승인")
+    by_id = {pid: row for pid, row in rows.items() if pid not in stale}
 
     ok_ids: list[str] = []
     failures: dict[str, str] = dict(stale)
@@ -3102,6 +3093,13 @@ def approve_cancel(session: Session, client: Any, *, link_id: int,
         ok_ids.extend(ok)
         failures.update(fails)
 
+    # 그사이 상태가 바뀐 제품의 까닭도 나머지를 다 보낸 뒤에 적는다. 먼저 적으면 네이버가 답하는 동안 줄을 잡고 있게 된다.
+    for pid, why in stale.items():
+        _write_cancel_axis_state(rows[pid], {"approve_skipped_reason": why[:500]})
+    _mark_failures(rows, stale, action="cancel-approve", stamp=stamp)
+    if not by_id:
+        session.flush()
+        raise FulfillmentError("; ".join(sorted(set(stale.values()))))
     for pid in ok_ids:
         _write_cancel_axis_state(by_id[pid], {
             "approved_at": stamp.isoformat(),
@@ -3114,7 +3112,7 @@ def approve_cancel(session: Session, client: Any, *, link_id: int,
                                                approve_action="cancel-approve", stamp=stamp)
     if failures:
         for pid, why in failures.items():
-            # 그사이 상태가 바뀐 제품은 위에서 까닭을 적고 뺐다. 여기서 멈추면 이미 환불된 제품의 승인 기록까지 사라진다.
+            # 그사이 상태가 바뀐 제품은 보내지 않아 여기 없다. 멈추면 이미 환불된 제품의 승인 기록까지 사라진다.
             if pid in by_id:
                 _write_cancel_axis_state(by_id[pid],
                                          {"approve_skipped_reason": f"승인 실패: {why}"[:500]})

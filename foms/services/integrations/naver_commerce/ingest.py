@@ -427,15 +427,6 @@ def sync_naver_orders(
     changed = client.get_last_changed_statuses(start, end)
     result.changed = len(changed)
 
-    # 수집 **이후** 생긴 취소·반품 반영 (T14-F). 같은 변경 목록을 재사용하므로
-    # 바뀐 게 없으면 추가 호출도 0회다. dry-run 은 읽기만 하는 모드라 건너뛴다.
-    if not dry_run:
-        claim_stats = refresh_claims(session, client=client, changed=changed, now=now,
-                                     notify=notify_claims)
-        result.claims_refreshed = claim_stats["refreshed"]
-        result.claims_flagged = claim_stats["claimed"]
-        result.claims_notified = claim_stats["notified"]
-
     folded = _feed_status_map(changed)
     known = existing_external_ids(session, list(folded.keys()))
     candidate_ids, quiet_ids, dropped = _partition_feed(folded, known, collect_all=collect_all)
@@ -445,10 +436,21 @@ def sync_naver_orders(
     already = {oid for oid in candidate_ids if oid in known}
     result.skipped += len(already)
     fresh_ids = [oid for oid in candidate_ids if oid not in already]
+    # 네이버에 묻는 일을 모두 마친 뒤에 적는다. 줄을 잠근 채 기다리면 그 주문을 저장하는 사람이 함께 멈춘다.
+    details = client.get_product_orders(fresh_ids) if fresh_ids else []
+
+    # 수집 **이후** 생긴 취소·반품 반영 (T14-F). 같은 변경 목록을 재사용하므로
+    # 바뀐 게 없으면 추가 호출도 0회다. dry-run 은 읽기만 하는 모드라 건너뛴다.
+    if not dry_run:
+        claim_stats = refresh_claims(session, client=client, changed=changed, now=now,
+                                     notify=notify_claims)
+        result.claims_refreshed = claim_stats["refreshed"]
+        result.claims_flagged = claim_stats["claimed"]
+        result.claims_notified = claim_stats["notified"]
+
     if not fresh_ids:
         return result
 
-    details = client.get_product_orders(fresh_ids)
     result.fetched = len(details)
     if dry_run:
         logger.info("[NAVER] dry-run — 상세 %d건 조회, 저장 없음", len(details))

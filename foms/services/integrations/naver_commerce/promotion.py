@@ -28,6 +28,7 @@ from foms.services.integrations.naver_commerce.ghost_orders import (
     read_repay_expected,
     stage_label,
 )
+from foms.services.integrations.naver_commerce.link_marks import lock_same_order
 from foms.services.integrations.naver_commerce.mapping import (
     NaverMappingError,
     build_payment_info,
@@ -184,11 +185,13 @@ def promote_link_to_order(
     link = (
         session.query(ExternalOrderLink)
         .filter(ExternalOrderLink.id == link_id, ExternalOrderLink.channel == CHANNEL)
-        .with_for_update()
         .first()
     )
     if link is None:
         raise PromotionError(f"수집 기록을 찾을 수 없습니다 (link {link_id}).")
+    # 누른 줄만 먼저 잠그면, 번호 차례로 잠그는 취소 · 수집과 서로 기다리다 한쪽이 실패한다.
+    lock_same_order(session, link)
+    session.refresh(link)
     if link.order_id:
         # 멱등: 동시 클릭·새로고침 재전송에도 주문은 하나다.
         return (int(link.order_id), False)
