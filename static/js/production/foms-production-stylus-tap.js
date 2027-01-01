@@ -85,16 +85,19 @@
     if (!f || e.type !== 'pointerup' || !(f.win || f.multi)) { return; }
     var moved = Math.max(f.maxd, Math.sqrt(Math.pow(e.clientX - f.x, 2) + Math.pow(e.clientY - f.y, 2)));
     if (now() - f.t > HOLD || moved > MOVE || !f.el.isConnected || f.el.disabled || gapTo(f.el, e.clientX, e.clientY) > NEAR) { return; }
-    hit(f.el, false, e.clientX, e.clientY);
+    hit(f.el, false, e.clientX, e.clientY, true);
   }
-  function hit(el, snapped, x, y) { // 단추를 바로 누르고 뒤따라 올 브라우저 click 을 막을 준비
-    guard = { el: el, snapped: snapped, x: x, y: y, until: now() + GUARD };
+  function hit(el, snapped, x, y, finger) { // 단추를 바로 누르고 뒤따라 올 브라우저 click 을 막을 준비
+    guard = { el: el, snapped: snapped, x: x, y: y, finger: finger, until: now() + GUARD };
     firing = true;
     try { el.click(); } finally { firing = false; }
   }
 
   function onDown(e) {
-    if (e.pointerType === 'touch') { fingerDown(e); return; }
+    if (e.pointerType === 'touch') {
+      if (guard && guard.finger) { guard = null; } // 새 손가락 누름 — 앞 손가락 것의 뒤따라온 click 은 이미 지나갔다([닫기] 뒤 같은 자리 카드)
+      fingerDown(e); return;
+    }
     if (e.pointerType === 'mouse') { guard = null; } // 마우스 누름 — 앞 펜 찍기의 click 막기는 끝(손바닥 touch 는 펜과 같이 올 수 있어 그대로)
     if (e.pointerType !== 'pen') { return; }
     guard = null;
