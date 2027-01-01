@@ -1,4 +1,5 @@
 /** 목록 창과 함께 쓰는 창에 공장마다 나눈 칸을 넣고, 받은 값으로 그리고, 저장한다. */
+import { forgetFocus, keepFocus } from '../lib/focus';
 import { getSheetInstance, q, sheetEl } from '../list/parts';
 import { addForm, departedLine, group } from './draw';
 import { actions, disarm } from './load';
@@ -94,10 +95,7 @@ function groupOf(d: FactoryData, g: FactoryGroup): HTMLElement {
   return group(g, (d.items || []).filter((it) => it.factory === g.factory));
 }
 
-function render(): void {
-  const sh = sheetEl();
-  const root = sh && rootOf(sh);
-  if (!sh || !root) return;
+function draw(sh: Element, root: HTMLElement): void {
   const d = state.data || {};
   disarm();
   root.textContent = '';
@@ -112,6 +110,17 @@ function render(): void {
   (d.groups || []).forEach((g) => root.appendChild(groupOf(d, g)));
   if ((d.can_check || []).length) root.appendChild(addForm(d));
   root.appendChild(actions(d));
+}
+
+/** `after` 는 초점을 되돌리기 전에 한다. 안내를 초점 뒤에 펴면 브라우저가 화면을 밀어 안내가 가려진다. */
+function render(after?: () => void): void {
+  const sh = sheetEl();
+  const root = sh && rootOf(sh);
+  if (!sh || !root) return;
+  keepFocus(sh, () => {
+    draw(sh, root);
+    after?.();
+  });
   badge();
 }
 
@@ -136,14 +145,17 @@ export async function post(change: FactoryChange): Promise<void> {
   const id = state.id;
   try {
     state.data = await call(change);
-    render();
+    // 체크하는 사이 적던 항목은 남긴다.
+    const typing = 'add' in change ? null : readDraft();
+    render(() => restoreDraft(typing));
   } catch (error) {
     const draft = readDraft();
     await reload(id);
     if (id !== state.id) return;
-    render();
-    restoreDraft(draft);
-    showError(errorText(error));
+    render(() => {
+      restoreDraft(draft);
+      showError(errorText(error));
+    });
   }
 }
 
@@ -185,6 +197,7 @@ export function open(trigger: HTMLElement): void {
   const id = trigger.getAttribute('data-order-id');
   if (!sh || !id) return;
   disarm();
+  forgetFocus();
   state.id = id;
   state.trigger = trigger;
   state.data = null;

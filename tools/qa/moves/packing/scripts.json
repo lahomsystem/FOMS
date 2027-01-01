@@ -7,6 +7,14 @@
         "static/js/shipment/foms-packing.js:fmtDepartWhen as whenText"
       ]
     },
+    "frontend/packing/lib/focus.ts": {
+      "from": [
+        "static/js/shipment/foms-packing.js:held",
+        "static/js/shipment/foms-packing.js:sameSpot",
+        "static/js/shipment/foms-packing.js:keepFocus",
+        "static/js/shipment/foms-packing.js:holdFocus"
+      ]
+    },
     "frontend/packing/list/requests.ts": {
       "from": [
         "static/js/shipment/foms-packing.js:state",
@@ -57,9 +65,9 @@
     },
     "frontend/packing/main.ts": {
       "from": [
-        "static/js/shipment/foms-packing.js:@357 as onClick",
-        "static/js/shipment/foms-packing.js:@395 as onChange",
-        "static/js/shipment/foms-packing.js:@408 as onSubmit"
+        "static/js/shipment/foms-packing.js:@404 as onClick",
+        "static/js/shipment/foms-packing.js:@442 as onChange",
+        "static/js/shipment/foms-packing.js:@456 as onSubmit"
       ]
     },
     "frontend/packing/factory/requests.ts": {
@@ -100,15 +108,16 @@
         "static/js/shipment/foms-packing-factory.js:addDraft as readDraft",
         "static/js/shipment/foms-packing-factory.js:post",
         "static/js/shipment/foms-packing-factory.js:badge",
+        "static/js/shipment/foms-packing-factory.js:draw",
         "static/js/shipment/foms-packing-factory.js:render",
         "static/js/shipment/foms-packing-factory.js:open"
       ]
     },
     "frontend/packing/factory/main.ts": {
       "from": [
-        "static/js/shipment/foms-packing-factory.js:@215 as onClick",
-        "static/js/shipment/foms-packing-factory.js:@243 as onChange",
-        "static/js/shipment/foms-packing-factory.js:@252 as onSubmit"
+        "static/js/shipment/foms-packing-factory.js:@231 as onClick",
+        "static/js/shipment/foms-packing-factory.js:@259 as onChange",
+        "static/js/shipment/foms-packing-factory.js:@268 as onSubmit"
       ]
     }
   }

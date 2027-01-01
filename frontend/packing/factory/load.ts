@@ -1,4 +1,6 @@
 /** 공장마다 있는 상차 완료 단추. 한 번 누르면 확인을 묻고, 정해진 시간 안에 또 누르면 보고한다. */
+import { holdFocus } from '../lib/focus';
+import { sheetEl } from '../list/parts';
 import { attr, el, facText, hm } from './nodes';
 import type { FactoryData, FactoryGroup } from './requests';
 
@@ -49,6 +51,7 @@ export function arm(btn: HTMLButtonElement, send: (factory: number) => void): vo
   const isSecond = btn.getAttribute('data-armed') === 'true';
   disarm();
   if (isSecond) {
+    holdFocus(sheetEl(), btn);
     btn.disabled = true;
     btn.textContent = '처리 중...';
     send(Number(btn.getAttribute('data-pf-load')));

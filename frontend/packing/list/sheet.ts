@@ -1,4 +1,5 @@
 /** 창을 열고, 받은 값으로 그리고, 저장한다. */
+import { forgetFocus, holdFocus, keepFocus } from '../lib/focus';
 import { DEPART_LABEL, renderDepart, resetDepartArm, setDepartLabel } from './depart';
 import { getSheetInstance, q, renderSummary, setError, setLoading, sheetEl, updateBadge } from './parts';
 import { request, state } from './requests';
@@ -12,17 +13,19 @@ function setCanCheck(el: Element, on: boolean): void {
   if (addForm) addForm.classList.toggle('d-none', !on);
 }
 
-function applyData(el: Element, data: PackingData): void {
+function applyData(el: HTMLElement, data: PackingData): void {
   setCanCheck(el, !Array.isArray(data.can_check) || data.can_check.length > 0);
   state.items = Array.isArray(data.items) ? data.items : [];
   const total = typeof data.total === 'number' ? data.total : state.items.length;
   const checked = typeof data.checked_count === 'number'
     ? data.checked_count
     : state.items.filter((it) => it.checked).length;
-  renderRows(el, state.items);
-  renderSummary(el, checked, total);
-  updateBadge(state.trigger, checked, total);
-  renderDepart(el, checked, total, data.departed_at, data.departed_by_name);
+  keepFocus(el, () => {
+    renderRows(el, state.items);
+    renderSummary(el, checked, total);
+    updateBadge(state.trigger, checked, total);
+    renderDepart(el, checked, total, data.departed_at, data.departed_by_name);
+  });
 }
 
 function errorText(error: unknown): string {
@@ -67,14 +70,17 @@ export async function postPacking(change: PackingChange): Promise<boolean> {
 
 /** 저장하면 단추를 '보고 완료'로 다시 그리고, 못 하면 다시 누를 수 있게 되돌린다. */
 export async function submitDepart(btn: HTMLButtonElement): Promise<void> {
+  const el = sheetEl();
   resetDepartArm(btn);
+  holdFocus(el, btn);
   btn.disabled = true;
   setDepartLabel(btn, '보고 중...');
   const ok = await postPacking({ departed: true });
-  if (!ok) {
+  if (ok || !el) return;
+  keepFocus(el, () => {
     btn.disabled = false;
     setDepartLabel(btn, DEPART_LABEL);
-  }
+  });
 }
 
 /** 앞 주문의 합계 · 출발 보고 · 쓰는 칸이 남아 보이지 않게 비우고 창을 띄운다. */
@@ -96,6 +102,7 @@ export function openSheet(trigger: HTMLElement): void {
   state.orderId = orderId;
   state.date = trigger.dataset.date || '';
   state.trigger = trigger;
+  forgetFocus();
   const el = sheetEl();
   if (el) showEmpty(el, orderId);
   void loadPacking(orderId);

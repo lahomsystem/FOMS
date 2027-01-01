@@ -4,6 +4,8 @@
  */
 import { actOnFirst } from '../lib/clicks';
 import type { ClickTable } from '../lib/clicks';
+import { holdFocus } from '../lib/focus';
+import { sheetEl } from '../list/parts';
 import { arm } from './load';
 import { state } from './requests';
 import { leave, open, post } from './sheet';
@@ -73,6 +75,7 @@ async function addItem(form: HTMLFormElement, fields: AddFields, label: string):
   if (fields.factory) add.factory = Number(fields.factory.value);
   const btn = form.querySelector<HTMLButtonElement>('[type="submit"]');
   form.dataset.submitting = '1';
+  holdFocus(sheetEl(), btn);
   if (btn) btn.disabled = true;
   await post({ add });
   form.dataset.submitting = '';

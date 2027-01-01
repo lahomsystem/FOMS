@@ -4,6 +4,7 @@
  */
 import { actOnFirst } from './lib/clicks';
 import type { ClickTable } from './lib/clicks';
+import { holdFocus, keepFocus } from './lib/focus';
 import { armDepart } from './list/depart';
 import { sheetEl } from './list/parts';
 import { state } from './list/requests';
@@ -57,7 +58,7 @@ function onChange(event: Event): void {
   void postPacking({ updates: [{ key: row.dataset.key, checked: check.checked }] }).then((ok) => {
     const el = sheetEl();
     // 저장하지 못하면 서버가 마지막으로 알려 준 줄로 되돌린다. 그새 다른 주문을 열었으면 그대로 둔다.
-    if (!ok && el && orderId === state.orderId) renderRows(el, state.items);
+    if (!ok && el && orderId === state.orderId) keepFocus(el, () => renderRows(el, state.items));
   });
 }
 
@@ -71,10 +72,12 @@ async function addItem(form: HTMLElement, labelInput: HTMLInputElement, label: s
   const submitBtn = form.querySelector<HTMLButtonElement>('[type="submit"]');
   const qty = quantityOf(qtyInput);
   form.dataset.submitting = '1';
+  const el = sheetEl();
+  holdFocus(el, submitBtn);
   if (submitBtn) submitBtn.disabled = true;
   const ok = await postPacking({ add: { label, qty } });
   form.dataset.submitting = '';
-  if (submitBtn) submitBtn.disabled = false;
+  if (el) keepFocus(el, () => { if (submitBtn) submitBtn.disabled = false; });
   if (!ok) return;
   labelInput.value = '';
   if (qtyInput) qtyInput.value = '1';
