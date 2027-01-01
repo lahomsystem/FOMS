@@ -22,6 +22,7 @@ from tests.support.construction_home_paths import _packing_fields
 from foms.services.datetime_kst import format_datetime_kst
 from foms.services.shipment import packing_factory as pf
 from models import Order, OrderEvent
+from tests.support.graft_char import fresh_tick
 from tests.support.packing_seed import (
     _BODY,
     CASES, URL, _FACTORY, _LIST, _WRONG, _check, _fresh, _keys, _order, _play, _play_steps, _sd, _user,
@@ -150,6 +151,7 @@ def test_uncheck_before_departure_reopens_factory_and_blocks_auto_depart(client)
     f1, f2 = _keys(data, 1), _keys(data, 2)
     _check(client, oid, f1)
     client.post(URL.format(oid), json={"loaded": 1})
+    fresh_tick()  # 체크를 고친 시각이 상차 완료보다 늦어야 풀린다
     after = _check(client, oid, f1[:1], on=False).get_json()["data"]
     assert after["groups"][0]["loaded"] is None and after["groups"][0]["checked"] == 3
     assert "1" in _fresh(oid)["shipment"]["packing"]["factory_loaded"]  # 읽기는 저장값을 안 고친다(기록은 남음)

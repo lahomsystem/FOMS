@@ -20,6 +20,7 @@ from db import db_session
 from foms.services.orders.drawing_factory import factory_made, load_split
 from models import Order, OrderEvent
 from tests.domains.test_packing_factory_api import URL, _check, _fresh, _keys, _order, _sd, _user
+from tests.support.graft_char import fresh_tick
 
 ROOT = Path(__file__).resolve().parents[2]
 NOT_DONE = "PACKING_FACTORY_NOT_DONE"
@@ -111,6 +112,7 @@ def test_factory_done_cancel_after_load_lapses_the_load(client):
     assert two.status_code == 200 and two.get_json()["data"]["departed_at"] is None and _events(oid, "PACKING_DEPARTED") == 0
     again = client.post(URL.format(oid), json={"loaded": 1})
     assert again.status_code == 400 and again.get_json()["data"] == {"code": NOT_DONE, "factory": 1}
+    fresh_tick()
     _set_done(oid, {"1": {**marks["1"], "at": datetime.datetime.now(datetime.timezone.utc).isoformat()}, "2": marks["2"]})  # 다시 제작 완료(상차 기록 뒤)
     groups = client.get(URL.format(oid)).get_json()["data"]["groups"]
     assert groups[0]["made"] is True and groups[0]["loaded"] is None  # 저절로 안 살아남

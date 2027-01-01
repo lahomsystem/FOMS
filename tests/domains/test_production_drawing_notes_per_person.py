@@ -29,6 +29,7 @@ from tests.domains.test_production_drawing_notes_api import (  # noqa: F401 — 
     storage,
     switch_on,
 )
+from tests.support.graft_char import fresh_tick
 
 BLUE = "#1c62d6"
 
@@ -114,6 +115,7 @@ def test_each_sheet_lists_notes_latest_first_and_shows_mine_first(client, storag
         _login(client, person)
         assert put(client, body(order_id, keys[0])).status_code == 200
     _login(client, kim)
+    fresh_tick()  # 앞 저장과 시각이 같으면 누가 가장 늦은지 가릴 수 없다
     assert put(client, body(order_id, keys[0], seen=1)).status_code == 200  # 김재단이 가장 늦게 다시 저장
     index = index_notes(fetch_note_heads(db_session, [order_id]))
     current = set(keys)

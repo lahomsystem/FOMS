@@ -22,11 +22,13 @@ from models import Order
 from tests.domains.test_production_changed_sheet_tag_1201 import _on_board, _tags
 from tests.support import production_words_factory as factory_words, production_words_work as work_words
 from tests.support.drawing_fix_transfer_seed import key, login, make_order, patch, quiet, send, team  # noqa: F401  quiet · team = 준비물
+from tests.support.graft_char import fresh_tick
 
 REVISING, CHANGED, NONE = work_words.REVISING_TAG, factory_words.DRAWING_CHANGED, (False, "")
 
 
 def _fix(client, oid: int, how: str) -> None:
+    fresh_tick()  # 앞 줄과 시각이 같으면 어느 것이 마지막인지 가릴 수 없다
     res = client.post(f"/api/orders/{oid}/drawing/fix/{how}", json={"targets": [{"key": key(oid, "s1")}]})
     assert res.status_code == 200, res.get_json()
 

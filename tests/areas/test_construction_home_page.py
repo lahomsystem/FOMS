@@ -283,7 +283,7 @@ def test_pc_screen_is_the_same(client: Any, people: dict[str, Any]) -> None:
     empty = {name for (who, name), one in seen.items() if who == "admin" and not one.values["orders"]}
     assert empty == {"not_found", "focus_missing", *_TOO_EARLY}
     first = seen["admin", "first"]
-    assert _names(seen["admin", "mine"]) < _names(first), "내 것만 보면 줄어야 한다"
+    assert 0 < seen["admin", "mine"].values["total_orders"] < first.values["total_orders"], "내 것만 보면 줄어야 한다"
     assert _names(seen["installer", "first"]) != _names(seen["as_installer", "first"])
     assert not _names(seen["freelancer", "first"]), "맡은 집이 없는 프리랜서에게는 아무 집도 보이지 않는다"
     assert "시공손님남의집" not in _names(seen["installer", "시공손님남의집"]), "남의 집은 번호로도 열리지 않는다"
