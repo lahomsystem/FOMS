@@ -6,7 +6,7 @@ import type { DrawingFile, ImageViewer } from './types';
 const __drawingGatewayImageGroups: Record<string, DrawingFile[]> = {};
 
 const PICTURE_ENDINGS = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp'];
-const ALREADY_SMALL = /^(thumb_|pthumb720_|sthumb320_|sthumb640_)/;
+const ALREADY_SMALL = /^(thumb_|pthumb720_|pview1920_|sthumb320_|sthumb640_)/;
 
 function gatewayFileName(f: DrawingFile): string {
   return String(f?.filename || '첨부파일');

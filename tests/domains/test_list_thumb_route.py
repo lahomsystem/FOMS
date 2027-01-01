@@ -366,7 +366,9 @@ def test_storage_delete_removes_list_thumb_sibling(monkeypatch):
     row = SimpleNamespace(source_domain="UPLOAD_TICKET", id=1, payload={"object_key": "orders/5/drawing/a.png"})
     handler_mod.handle_storage_delete(row)
     assert store.deleted == ["orders/5/drawing/a.png", "orders/5/drawing/sthumb320_a.png.jpg",
-                             "orders/5/drawing/sthumb640_a.png.jpg"]  # 없어도 성공(640 = SPEC 2026-11-20-mid-size-image)
+                             "orders/5/drawing/sthumb640_a.png.jpg",
+                             "orders/5/drawing/pthumb720_a.png.jpg",
+                             "orders/5/drawing/pview1920_a.png.webp"]  # 없어도 성공(640 = SPEC 2026-11-20-mid-size-image)
 
     store.deleted.clear()
     handler_mod.handle_storage_delete(SimpleNamespace(source_domain="UPLOAD_TICKET", id=2,

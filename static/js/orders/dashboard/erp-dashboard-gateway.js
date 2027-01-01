@@ -16,7 +16,7 @@
           const text = String(key || '').trim();
           if (!text) return '';
           const name = text.split('/').pop().toLowerCase();
-          if (/^(thumb_|pthumb720_|sthumb320_|sthumb640_)/.test(name)) return '';
+          if (/^(thumb_|pthumb720_|pview1920_|sthumb320_|sthumb640_)/.test(name)) return '';
           const exts = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp'];
           const dot = name.lastIndexOf('.');
           const tail = dot >= 0 ? name.slice(dot + 1) : name.split('_').pop();

@@ -4,11 +4,14 @@
 """
 from __future__ import annotations
 
+import datetime as dt
 import io
 
 import pytest
 from PIL import Image
 
+from db import db_session
+from models import OrderAttachment
 from tests.domains.test_production_parts_screen import _files, _order, _thumb, storage  # noqa: F401 — fixture 도 가져온다
 from tests.support.production_floor_paths import swap
 from tests.support.production_orders import worker
@@ -67,3 +70,81 @@ def test_thumb_switch_off_by_default_renders_in_web(client, storage, monkeypatch
     login(client, worker("cut", name="김재단"))
     resp = _thumb(client, order.id, "oa/d0.png")
     assert resp.status_code == 200 and Image.open(io.BytesIO(resp.data)).size == (720, 288)
+
+
+# --------------------------------------------------------------------------- #
+# 크게 보기 그림(긴 변 1,920 WebP, 2027-01-01 사장님 "가로 1,920") — 같은 길에 size=big · note=
+# --------------------------------------------------------------------------- #
+def _big(client, order_id: int, key: str):
+    return client.get(f"/erp/production/parts/thumb/{order_id}?key={key}&size=big")
+
+
+def _note(client, order_id: int, key: str):
+    return client.get(f"/erp/production/parts/thumb/{order_id}?note={key}")
+
+
+def _note_row(order_id: int, key: str, **more) -> OrderAttachment:
+    row = OrderAttachment(**{"order_id": order_id, "filename": "n.png", "file_type": "image", "category": "production",
+                             "file_size": 1, "storage_key": key, **more})
+    db_session.add(row)
+    db_session.commit()
+    return row
+
+
+def test_big_picture_is_1920_webp_cached_for_a_month(client, storage, monkeypatch):
+    monkeypatch.delenv("FOMS_PART_THUMB_WORKER", raising=False)
+    wide = io.BytesIO()
+    Image.new("RGBA", (3508, 2480), (0, 0, 0, 0)).save(wide, "PNG")
+    storage.files["oa/d0.png"] = wide.getvalue()
+    order = _order("한빛", _files("oa", 1))
+    login(client, worker("cut", name="김재단"))
+    resp = _big(client, order.id, "oa/d0.png")
+    assert resp.status_code == 200 and resp.mimetype == "image/webp"
+    assert Image.open(io.BytesIO(resp.data)).size == (1920, 1357)
+    assert "immutable" in resp.headers["Cache-Control"] and "private" in resp.headers["Cache-Control"]
+    assert list(storage.puts) == ["oa/pview1920_d0.png.webp"]
+    storage.reads.clear()
+    assert _big(client, order.id, "oa/d0.png").data == resp.data and storage.reads == ["oa/pview1920_d0.png.webp"]
+    assert _big(client, order.id, "oa/d1.png").status_code == 404  # 지금 확정 도면이 아니면 문지기가 막는다
+
+
+def test_big_picture_waits_for_the_worker_with_the_original(client, storage, worker_switch, monkeypatch):
+    big: list[str] = []
+    swap(monkeypatch, "schedule_part_view", lambda key: big.append(key) or True)
+    order = _order("한빛", _files("oa", 1))
+    login(client, worker("cut", name="김재단"))
+    resp = _big(client, order.id, "oa/d0.png")
+    assert resp.status_code == 302 and resp.headers["Location"] == "https://r2.example/oa/d0.png?sig=1"
+    assert "no-store" in resp.headers["Cache-Control"]
+    assert big == ["oa/d0.png"] and worker_switch == [] and storage.puts == {}
+    storage.puts["oa/pview1920_d0.png.webp"] = b"made"
+    resp = _big(client, order.id, "oa/d0.png")
+    assert resp.data == b"made" and resp.mimetype == "image/webp" and "immutable" in resp.headers["Cache-Control"]
+
+
+def test_big_picture_falls_back_to_the_original_when_it_cannot_be_made(client, storage, monkeypatch):
+    monkeypatch.delenv("FOMS_PART_THUMB_WORKER", raising=False)
+    storage.files["oa/d0.png"] = b"broken"
+    order = _order("한빛", _files("oa", 1))
+    login(client, worker("cut", name="김재단"))
+    resp = _big(client, order.id, "oa/d0.png")
+    assert resp.status_code == 302 and resp.headers["Location"].endswith("/api/files/view/oa/d0.png")
+    assert "no-store" in resp.headers["Cache-Control"]
+    assert _thumb(client, order.id, "oa/d0.png").status_code == 404  # 카드는 예전처럼 파일 표
+
+
+def test_pen_record_picture_opens_only_while_that_order_keeps_it(client, storage, monkeypatch):
+    """이전 기록은 지금 도면이 아니어도 열려야 하고, 지운 기록 · 남의 주문 · 다른 분류 첨부는 막는다."""
+    monkeypatch.delenv("FOMS_PART_THUMB_WORKER", raising=False)
+    for name in ("live", "gone", "as"):
+        storage.files[f"note/{name}.png"] = storage.files["oa/d0.png"]
+    a, b = _order("한빛", _files("oa", 1)), _order("늘봄", _files("ob", 1))
+    _note_row(a.id, "note/live.png")
+    _note_row(a.id, "note/gone.png", deleted_at=dt.datetime(2026, 12, 1))
+    _note_row(a.id, "note/as.png", category="as")
+    login(client, worker("cut", name="김재단"))
+    resp = _note(client, a.id, "note/live.png")
+    assert resp.status_code == 200 and resp.mimetype == "image/webp"
+    assert list(storage.puts) == ["note/pview1920_live.png.webp"]
+    for order_id, key in ((b.id, "note/live.png"), (a.id, "note/gone.png"), (a.id, "note/as.png"), (a.id, "oa/d0.png")):
+        assert _note(client, order_id, key).status_code == 404

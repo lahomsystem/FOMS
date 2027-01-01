@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import logging
 import posixpath
+from collections.abc import Callable
 
 from PIL import Image
 
@@ -25,7 +26,7 @@ PART_THUMB_CACHE_CONTROL = "private, max-age=2592000, immutable"
 PART_THUMB_MAX_PIXELS = 40_000_000
 
 #: 파생 파일 이름 접두 — 작은 그림의 작은 그림은 만들지 않는다.
-_DERIVED_PREFIXES = ("thumb_", "pthumb720_", "sthumb320_", "sthumb640_")
+_DERIVED_PREFIXES = ("thumb_", "pthumb720_", "pview1920_", "sthumb320_", "sthumb640_")
 
 #: :func:`create_part_thumb` 결과(로그 · 시험용).
 RESULT_STORED = "stored"
@@ -85,26 +86,47 @@ def create_part_thumb(storage_key: str, storage=None) -> str:
     Returns:
         ``RESULT_*`` 중 하나. 그림 문제로는 예외를 올리지 않는다(원본이 계속 나간다).
     """
+    def render(raw: bytes) -> bytes:
+        return render_white_jpeg_thumb(raw, PART_THUMB_LONG_EDGE, quality=PART_THUMB_QUALITY,
+                                       max_pixels=PART_THUMB_MAX_PIXELS)
+
+    return create_derived_picture(storage_key, out_key=part_thumb_key, render=render,
+                                  content_type="image/jpeg", storage=storage)
+
+
+def create_derived_picture(storage_key: str, *, out_key: Callable[[str], str], render: Callable[[bytes], bytes],
+                           content_type: str, storage=None) -> str:
+    """원본 한 장에서 파생 그림을 한 번 만들어 둔다(720 작은 그림 · 1,920 큰 그림이 같이 쓴다).
+
+    Args:
+        storage_key: 원본 key.
+        out_key: 원본 key → 저장 key.
+        render: 원본 바이트 → 그림 바이트. 화소 상한을 넘으면 ``ValueError``.
+        content_type: 저장할 형식.
+        storage: 시험용 저장소(없으면 지금 쓰는 저장소).
+
+    Returns:
+        ``RESULT_*`` 중 하나.
+    """
     key = (storage_key or "").strip()
     if not is_part_thumb_source(key):
         return RESULT_NOT_IMAGE
     if storage is None:
         storage = get_storage()
-    thumb_key = part_thumb_key(key)
-    if storage.object_exists(thumb_key):
+    saved_key = out_key(key)
+    if storage.object_exists(saved_key):
         return RESULT_EXISTS
     raw = storage.read_file_bytes(key)
     if not raw:
         return RESULT_MISSING
     try:
-        data = render_white_jpeg_thumb(raw, PART_THUMB_LONG_EDGE, quality=PART_THUMB_QUALITY,
-                                       max_pixels=PART_THUMB_MAX_PIXELS)
+        data = render(raw)
     except ValueError:
         logger.info("[part-thumb] too large — skip key=%s", key)
         return RESULT_TOO_LARGE
     except (OSError, Image.DecompressionBombError):
         logger.info("[part-thumb] unreadable image — skip key=%s", key)
         return RESULT_UNREADABLE
-    if not storage.put_private_bytes(thumb_key, data, "image/jpeg"):
+    if not storage.put_private_bytes(saved_key, data, content_type):
         return RESULT_STORE_FAILED
     return RESULT_STORED

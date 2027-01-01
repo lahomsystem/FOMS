@@ -29,6 +29,23 @@ RESULT_UNREADABLE = "unreadable"
 RESULT_STORE_FAILED = "store_failed"
 
 
+def shrink_on_white(raw: bytes, long_edge: int, *, max_pixels: int | None = None) -> Image.Image:
+    """원본 그림 바이트 → 흰 바탕에 EXIF 회전을 맞춰 긴 변 ``long_edge`` px 로 줄인 PIL 그림. 저장 형식은 부른 쪽이 고른다.
+
+    ``max_pixels`` 와 예외는 :func:`render_white_jpeg_thumb` 와 같다.
+    """
+    with Image.open(io.BytesIO(raw)) as source:
+        if max_pixels is not None and source.size[0] * source.size[1] > max_pixels:
+            raise ValueError(f"too many pixels: {source.size[0]}x{source.size[1]}")
+        if source.format == "JPEG":
+            source.draft("RGB", (long_edge * 2, long_edge * 2))  # 큰 사진은 줄여 읽는다
+        image = ImageOps.exif_transpose(source).convert("RGBA")
+    image.thumbnail((long_edge, long_edge), Image.Resampling.LANCZOS)
+    canvas = Image.new("RGB", image.size, (255, 255, 255))
+    canvas.paste(image, mask=image.getchannel("A"))  # 투명 칸 = 흰색(검정이 되지 않게)
+    return canvas
+
+
 def render_white_jpeg_thumb(raw: bytes, long_edge: int, *, quality: int = LIST_THUMB_QUALITY,
                             max_pixels: int | None = None) -> bytes:
     """원본 그림 바이트 → 흰 바탕 · EXIF 회전 · 긴 변 ``long_edge`` px · JPEG 바이트.
@@ -48,15 +65,7 @@ def render_white_jpeg_thumb(raw: bytes, long_edge: int, *, quality: int = LIST_T
         OSError: 그림으로 읽을 수 없을 때(PIL ``UnidentifiedImageError`` 포함).
         ValueError: ``max_pixels`` 를 넘을 때.
     """
-    with Image.open(io.BytesIO(raw)) as source:
-        if max_pixels is not None and source.size[0] * source.size[1] > max_pixels:
-            raise ValueError(f"too many pixels: {source.size[0]}x{source.size[1]}")
-        if source.format == "JPEG":
-            source.draft("RGB", (long_edge * 2, long_edge * 2))  # 큰 사진은 줄여 읽는다
-        image = ImageOps.exif_transpose(source).convert("RGBA")
-    image.thumbnail((long_edge, long_edge), Image.Resampling.LANCZOS)
-    canvas = Image.new("RGB", image.size, (255, 255, 255))
-    canvas.paste(image, mask=image.getchannel("A"))  # 투명 칸 = 흰색(검정이 되지 않게)
+    canvas = shrink_on_white(raw, long_edge, max_pixels=max_pixels)
     out = io.BytesIO()
     canvas.save(out, "JPEG", quality=quality, optimize=True)
     return out.getvalue()
