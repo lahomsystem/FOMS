@@ -655,9 +655,11 @@ def bulk_action():
                 return redirect(url_for('order_pages.index', **get_preserved_filter_args(request.args)))
             if new_status in STATUS:
                 order_ids = [int(order_id) for order_id in selected_ids]
+                # 고른 주문을 번호 차례로 한꺼번에 잠그고 읽는다. 저장을 마칠 때까지 남의 저장이 끼어들지 못한다.
+                locking = db.query(Order).filter(Order.id.in_(order_ids), Order.active_filter()).order_by(Order.id)
                 orders_by_id = {
                     order.id: order
-                    for order in db.query(Order).filter(Order.id.in_(order_ids), Order.active_filter()).all()  # perf-ok
+                    for order in locking.populate_existing().with_for_update().all()  # perf-ok
                 }
                 as_kept_count = 0
                 items_open_count = 0
@@ -688,6 +690,7 @@ def bulk_action():
                                 after=new_status, has_before=True, **bulk_context,
                             ) + " (일괄 작업)",
                             current_user_id,
+                            auto_commit=False,  # 한 건마다 저장하면 잠금이 풀린다. 끝에서 한꺼번에 저장한다
                             action="ORDER_STATUS_CHANGED", target_type="order", target_id=int(order_id),
                             detail={"field": "status", "before": old_status_val,
                                     "after": new_status, "bulk": True, **bulk_context},

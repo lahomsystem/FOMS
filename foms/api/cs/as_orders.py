@@ -35,6 +35,7 @@ from foms.platform.db_lock_timeout import (
     lock_wait_timeout_payload,
 )
 from foms.services.orders.remake_state import remake_block_body
+from foms.services.orders.revision import lock_order_row
 from foms.services.orders.construction_finish_service import asks_finish_on_as_register, close_before_as_register
 from foms.services.orders.order_action_audit import build_order_action_audit
 from foms.services.orders.structured_put_guards import can_read_ref_order
@@ -726,6 +727,9 @@ def register_as_from_payload(order_id, data, user_id, *, drawing_round=None,
         Flask 응답(라우트가 그대로 돌려준다).
     """
     db = get_db()
+    # 임시 주문은 아래에서 문서를 직접 고친다. 먼저 잠그고 읽어야 그사이 남이 저장한 값이 돌아가지 않는다.
+    db.flush()
+    lock_order_row(db, order_id)
     order, err = _load_active_order(db, order_id)
     if err:
         return err
