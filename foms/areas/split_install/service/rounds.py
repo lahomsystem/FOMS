@@ -27,13 +27,14 @@ class Product(NamedTuple):
 
 
 class Round(NamedTuple):
-    """같은 날 시공을 시작하는 제품들과, 그 제품에만 이어진 도면."""
+    """같은 날 시공을 시작하는 제품들과, 그 제품에만 이어진 도면. ``done_keys`` 는 이어진 제품이 모두 끝난 도면이다."""
 
     no: int
     day: str
     days: frozenset[str]
     products: tuple[Product, ...]
     keys: frozenset[str]
+    done_keys: frozenset[str]
 
     @property
     def label(self) -> str:
@@ -78,10 +79,12 @@ def split_rounds(order: Any) -> tuple[Round, ...]:
     raw, file_refs = doc["items"], _file_refs(doc)
     owner = {ref: day for day, lines in by_day.items() for line in lines for ref in (line.ref, line.uid) if ref}
     days_of = {key: {owner[ref] for ref in refs if ref in owner} for key, refs in file_refs.items()}
+    left = {ref for lines in by_day.values() for line in lines if not (is_over or line.is_done) for ref in (line.ref, line.uid) if ref}
     return tuple(
         Round(no, day, frozenset(one for line in lines for one in line.dates),
               tuple(Product(line.ref, line.name, is_over or line.is_done, not is_no_drawing(raw[line.index])) for line in lines),
-              frozenset(key for key, days in days_of.items() if days == {day}))
+              frozenset(key for key, days in days_of.items() if days == {day}),
+              frozenset(key for key, days in days_of.items() if days == {day} and not file_refs[key] & left))
         for no, (day, lines) in enumerate(by_day.items(), 1))
 
 

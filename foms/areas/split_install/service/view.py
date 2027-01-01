@@ -96,11 +96,11 @@ def split_install(order: Any, day: Optional[str] = None, word: str = "이번 시
     if now is None:
         return None
     outside = outsource_of(order)
-    marks = {key: Mark(one.no, one.label, one.is_done, one is now) for one in rounds for key in one.keys}
+    marks = {key: Mark(one.no, one.label, key in one.done_keys, one is now) for one in rounds for key in one.keys}
     return SplitView(now, rounds, _rows(rounds, now, word, is_office=is_office, outside=outside), marks, outside)
 
 
 def day_words(day: str) -> str:
-    """``2027-01-06`` → ``1월 6일``"""
+    """화면 글에 쓰는 날짜. 달과 날을 우리말로 적는다."""
     date = datetime.date.fromisoformat(day)
     return f"{date.month}월 {date.day}일"

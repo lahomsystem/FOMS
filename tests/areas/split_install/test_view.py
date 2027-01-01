@@ -53,6 +53,12 @@ def test_only_drawings_of_other_items_are_set_aside(client) -> None:
     assert (mark.label, mark.is_done, mark.is_now) == ("1/6", False, True)
 
 
+def test_a_finished_item_marks_its_own_drawing_while_another_item_is_left(client) -> None:
+    oid = split_order(done=(BAR,), hanger=True)
+    marks = split_install(order_of(oid), SECOND).marks
+    assert [marks[drawing(oid, n)].is_done for n in (1, 2, 3)] == [False, True, False]
+
+
 def test_a_drawing_with_an_unknown_item_is_never_set_aside(client) -> None:
     seen = split_install(order_of(split_order(linked=False)), SECOND)
     assert (seen.elsewhere, seen.marks) == (frozenset(), {})
