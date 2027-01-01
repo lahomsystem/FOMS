@@ -5,6 +5,8 @@ import android.app.AlertDialog
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.provider.Settings
 import android.util.TypedValue
@@ -20,17 +22,27 @@ import java.util.concurrent.Executors
 /**
  * 앱 안에서 새 버전으로 바꾸기(사장님 결정 2026-12-11: "알림이 뜨면 한 번 눌러 설치").
  *
- * 흐름: onResume → (30분에 한 번) 서버 tablet-version.json 확인 → 더 높으면 묻기 창
+ * 흐름: 앱으로 돌아올 때(30분에 한 번까지) · 켜 둔 동안 3시간마다 → 서버 tablet-version.json 확인 → 더 높으면 묻기 창
  *      → [지금 설치] → (처음 한 번) 설치 허용 설정 → 내려받기 · sha256 확인 → PackageInstaller.
- * 확인 단계의 실패는 모두 조용히 넘긴다.
+ * 확인 단계의 실패는 모두 조용히 넘긴다. 직원이 쓰는 중이면 묻지 않고 5분 뒤에 다시 본다.
+ *
+ * [askWriting] 은 지금 쓰던 것이 있는지 알아보고 답을 돌려준다(ShellActivity 가 화면에 묻는다).
  */
-class SelfUpdate(private val activity: Activity) {
+class SelfUpdate(private val activity: Activity, private val askWriting: ((Boolean) -> Unit) -> Unit) {
+
+    private val clock = Handler(Looper.getMainLooper())
+    private val tick = Runnable { onTick() }
+    private var inFront = false
+    private var origin = ""
+    private var putOff: UpdateManifest? = null // 쓰는 중이라 아직 묻지 않은 새 버전
 
     private var dialog: AlertDialog? = null
     @Volatile private var cancelled = false
 
     /** ShellActivity.onResume 에서 지금 열린 서버 주소와 함께 부른다. */
     fun onResume(origin: String) {
+        inFront = true
+        this.origin = origin
         val waiting = waitingForPermission
         if (waiting != null) {
             waitingForPermission = null
@@ -39,25 +51,68 @@ class SelfUpdate(private val activity: Activity) {
             } else {
                 toast("설치를 허용하지 않아 이번에는 설치하지 않았습니다")
             }
+            schedule()
             return
         }
+        val m = putOff
+        if (m != null) offerWhenFree(m) else if (UpdateClock.dueOnResume(lastCheckAt, SystemClock.elapsedRealtime())) check()
+        schedule()
+    }
+
+    /** 다른 앱으로 갔다. 안 보이는 동안은 확인하지 않는다. */
+    fun onPause() {
+        inFront = false
+        clock.removeCallbacks(tick)
+    }
+
+    /** 서버를 바꿨다. 앞 서버의 새 버전은 잊는다. */
+    fun onOrigin(origin: String) {
+        this.origin = origin
+        putOff = null
+    }
+
+    private fun onTick() {
+        val m = putOff
+        if (m != null) offerWhenFree(m) else if (UpdateClock.dueWhileOpen(lastCheckAt, SystemClock.elapsedRealtime())) check()
+        schedule()
+    }
+
+    private fun schedule() {
+        clock.removeCallbacks(tick)
+        if (!inFront) return
+        clock.postDelayed(tick, UpdateClock.nextWait(lastCheckAt, SystemClock.elapsedRealtime(), putOff != null || busy))
+    }
+
+    private fun check() {
         if (busy || origin !in ShellConfig.ALLOWED_ORIGINS) return
-        val now = SystemClock.elapsedRealtime()
-        if (lastCheckAt != 0L && now - lastCheckAt < CHECK_INTERVAL_MS) return
-        lastCheckAt = now
+        val asked = origin
+        lastCheckAt = SystemClock.elapsedRealtime()
 
         val installed = installedVersionCode()
         busy = true
         worker.execute {
-            val found = UpdateChecker.fetch(origin, installed)
+            val found = UpdateChecker.fetch(asked, installed)
             activity.runOnUiThread {
                 busy = false
-                if (found != null && alive()) showOffer(found)
+                if (found != null && asked == origin) offerWhenFree(found)
+                schedule()
             }
         }
     }
 
+    /** 쓰는 중이면 미뤄 두고, 아니면 묻는다. */
+    private fun offerWhenFree(m: UpdateManifest) {
+        putOff = m
+        askWriting { writing ->
+            if (writing || !inFront || busy || !alive() || putOff !== m) return@askWriting
+            putOff = null
+            showOffer(m)
+            schedule()
+        }
+    }
+
     fun onDestroy() {
+        onPause()
         cancelled = true
         dialog?.dismiss()
         dialog = null
@@ -71,7 +126,7 @@ class SelfUpdate(private val activity: Activity) {
             .setTitle("새 버전이 나왔습니다")
             .setMessage("${m.name} 으로 바꿉니다. 지금 설치할까요?")
             .setPositiveButton("지금 설치") { _, _ -> onInstallTapped(m) }
-            .setNegativeButton("나중에", null) // 다음 확인 때(30분 뒤) 다시 묻는다
+            .setNegativeButton("나중에", null) // 다음 확인 때 다시 묻는다
             .setOnDismissListener { if (dialog?.isShowing != true) busy = false }
             .show()
     }
@@ -214,9 +269,8 @@ class SelfUpdate(private val activity: Activity) {
 
     companion object {
         const val CACHE_DIR = "update"
-        private const val CHECK_INTERVAL_MS = 30L * 60 * 1000
 
-        // 앱(프로세스) 하나에 하나씩 — 화면이 다시 만들어져도 30분 간격과 진행 중 상태를 지킨다.
+        // 앱(프로세스) 하나에 하나씩 — 화면이 다시 만들어져도 확인 간격과 진행 중 상태를 지킨다.
         private val worker = Executors.newSingleThreadExecutor()
         @Volatile private var lastCheckAt = 0L
         @Volatile private var busy = false

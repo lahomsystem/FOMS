@@ -13,6 +13,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
+import android.os.SystemClock
 import android.print.PrintAttributes
 import android.print.PrintManager
 import android.provider.MediaStore
@@ -23,6 +24,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.webkit.CookieManager
+import android.webkit.JsResult
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.URLUtil
 import android.webkit.ValueCallback
@@ -47,6 +49,9 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.webkit.WebMessageCompat
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
+import androidx.webkit.WebViewRenderProcess
+import androidx.webkit.WebViewRenderProcessClient
+import kr.foms.tablet.diag.DiagQueue
 import kr.foms.tablet.diag.PenGap
 import kr.foms.tablet.diag.WinTouch
 import kr.foms.tablet.diag.noteEvent
@@ -54,6 +59,10 @@ import kr.foms.tablet.diag.noteHover
 import kr.foms.tablet.ink.ShellInk
 import kr.foms.tablet.rec.Rec
 import kr.foms.tablet.save.PageSave
+import kr.foms.tablet.shell.CornerHold
+import kr.foms.tablet.shell.NavError
+import kr.foms.tablet.shell.PageHang
+import kr.foms.tablet.shell.pickedFiles
 import kr.foms.tablet.update.SelfUpdate
 import org.json.JSONObject
 import java.io.File
@@ -61,7 +70,7 @@ import java.io.File
 /**
  * 1단계 "ERP 껍데기" — 런처 화면. WebView 한 장이 화면을 가득 채워 생산 화면(ERP)을 연다.
  *
- * 숨은 설정: 화면 왼쪽 위 모서리를 5번 빠르게 두드리면 작은 메뉴(운영 · 스테이징 · 펜 진단 화면)가 뜬다.
+ * 숨은 설정: 화면 왼쪽 위 모서리를 손가락 하나로 5초 동안 가만히 누르고 있으면 작은 메뉴(운영 · 스테이징 · 펜 진단 화면)가 뜬다.
  * 앱 → 웹 다리: 문서 시작 시점에 `window.FomsTabletApp = {proto:1, app:'<versionName>'}` 를 넣는다(잉크 다리는 ink/ShellInk.kt).
  */
 class ShellActivity : Activity() {
@@ -75,15 +84,18 @@ class ShellActivity : Activity() {
     private lateinit var errorBody: TextView
 
     private var origin: String = ShellConfig.PRODUCTION_ORIGIN
-    private var failedUrl: String? = null
+    private val navError = NavError()
     private var webViewDead = false
+    private val hang = PageHang()
+    private var lastUrl: String? = null // 화면이 죽어 다시 띄울 때 돌아갈 곳
 
     // 사진 · 파일 고르기
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
     private var cameraFile: File? = null
 
-    // 숨은 메뉴: 왼쪽 위 모서리 연속 두드림
-    private val cornerTaps = ArrayList<Long>()
+    // 숨은 메뉴: 왼쪽 위 모서리 길게 누르기
+    private val corner by lazy { CornerHold(dp(CORNER_W_DP).toFloat(), dp(CORNER_H_DP).toFloat(), dp(CORNER_SLOP_DP).toFloat()) }
+    private val cornerDue = Runnable { if (corner.take(SystemClock.uptimeMillis())) openFromCorner() }
 
     // 뒤로 가기(안드로이드 13 이상은 콜백을 달고 뗀다 — 뗀 상태가 "기본 동작")
     private var backCallback: Any? = null
@@ -101,7 +113,7 @@ class ShellActivity : Activity() {
 
         origin = ShellConfig.savedOrigin(this)
         clearOldPhotos()
-        selfUpdate = SelfUpdate(this)
+        selfUpdate = SelfUpdate(this) { answer -> askUnsaved { answer(ink.writing || it != Unsaved.NO) } }
 
         root = FrameLayout(this).apply { setBackgroundColor(Color.WHITE) }
         webView = WebView(this)
@@ -124,7 +136,7 @@ class ShellActivity : Activity() {
 
         setupWebView()
         if (savedInstanceState == null || webView.restoreState(savedInstanceState) == null) {
-            webView.loadUrl(ShellConfig.startUrl(origin))
+            webView.loadUrl(savedInstanceState?.getString(KEY_URL) ?: ShellConfig.startUrl(origin))
         }
     }
 
@@ -143,8 +155,6 @@ class ShellActivity : Activity() {
             setSupportMultipleWindows(false) // target=_blank · window.open 은 같은 화면에서 연다(뒤로 가기로 돌아온다)
             useWideViewPort = true // 크롬과 같은 viewport 해석
             loadWithOverviewMode = false
-            setSupportZoom(true)
-            builtInZoomControls = true
             displayZoomControls = false
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
             userAgentString = userAgentString + " FomsTabletApp/" + appVersion()
@@ -155,13 +165,51 @@ class ShellActivity : Activity() {
             setAcceptThirdPartyCookies(webView, false)
         }
 
+        allowPageZoom(false)
+
         installBridge()
+        watchPageHang()
 
         webView.webViewClient = ShellClient()
         webView.webChromeClient = ShellChromeClient()
         webView.setDownloadListener { url, userAgent, contentDisposition, mimeType, _ ->
             startDownload(url, userAgent, contentDisposition, mimeType)
         }
+    }
+
+    /**
+     * 화면 전체를 두 손가락으로 키우기. ERP 화면에서는 끈다 — 화면째 커지면 펜 자리가 어긋난다.
+     * 도면 확대는 웹 화면이 스스로 하므로 그대로 된다. 앱 안에서 연 그림 한 장에서만 켠다.
+     */
+    private fun allowPageZoom(on: Boolean) {
+        webView.settings.setSupportZoom(on)
+        webView.settings.builtInZoomControls = on
+    }
+
+    /** 화면이 오래 답하지 않으면 그 화면을 끝내고 다시 띄운다. */
+    private fun watchPageHang() {
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_VIEW_RENDERER_CLIENT_BASIC_USAGE)) return
+        WebViewCompat.setWebViewRenderProcessClient(webView, object : WebViewRenderProcessClient() {
+            override fun onRenderProcessUnresponsive(view: WebView, renderer: WebViewRenderProcess?) {
+                // 묻는 창이 떠 있으면 화면이 답을 기다리는 것이지 멈춘 것이 아니다.
+                if (webViewDead || !hang.silent(SystemClock.uptimeMillis(), hasWindowFocus())) return
+                DiagQueue.add(mapOf("ev" to "page_hang"))
+                val ended = WebViewFeature.isFeatureSupported(WebViewFeature.WEB_VIEW_RENDERER_TERMINATE) && renderer?.terminate() == true
+                if (!ended) reopenPage() // 끝냈으면 onRenderProcessGone 이 다시 띄운다
+            }
+
+            override fun onRenderProcessResponsive(view: WebView, renderer: WebViewRenderProcess?) = hang.answered()
+        })
+    }
+
+    /** 이 WebView 는 못 쓰니 활동째 다시 만든다. 1분 안에 또 죽으면 같은 쪽이 원인일 수 있어 첫 화면으로 간다. */
+    private fun reopenPage() {
+        if (webViewDead) return
+        webViewDead = true
+        val now = SystemClock.elapsedRealtime()
+        if (lastDeathAt != 0L && now - lastDeathAt < DEATH_GAP_MS) lastUrl = null
+        lastDeathAt = now
+        root.post { if (!isFinishing && !isDestroyed) recreate() }
     }
 
     /** 문서 시작 스크립트(앱 표식 + window.print 잇기)와 인쇄 다리를 허용 출처 두 곳에만 단다. */
@@ -223,13 +271,15 @@ class ShellActivity : Activity() {
             if (!request.isForMainFrame) return false
             val uri = request.url
             if (ShellConfig.isErpUri(uri)) return false
+            if (request.isRedirect && ShellConfig.isStoredPicture(uri)) return false // 뒤로 가기로 돌아온다
             openOutside(uri)
             return true
         }
 
         override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
-            errorView.visibility = View.GONE
-            failedUrl = null
+            if (navError.started(url)) errorView.visibility = View.GONE
+            hang.answered()
+            allowPageZoom(!ShellConfig.isErpUri(Uri.parse(url)))
             ink.onPageStarted()
             // 문서 시작 스크립트를 못 쓰는 낡은 WebView 만: 페이지가 막 시작될 때 직접 넣는다(허용 출처만).
             if (!documentStartScriptInstalled && ShellConfig.isErpUri(Uri.parse(url))) {
@@ -239,10 +289,12 @@ class ShellActivity : Activity() {
         }
 
         override fun onPageFinished(view: WebView, url: String) {
+            navError.finished(url)
             updateBackCallback()
         }
 
         override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) {
+            if (ShellConfig.isErpUri(Uri.parse(url))) lastUrl = url
             updateBackCallback()
         }
 
@@ -257,15 +309,15 @@ class ShellActivity : Activity() {
         }
 
         override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
-            // 화면 그리는 프로세스가 죽었다(메모리 부족 등). 이 WebView 는 못 쓰니 활동째 다시 만든다.
-            webViewDead = true
-            root.post { recreate() }
+            // 화면 그리는 프로세스가 죽었다(메모리 부족 등). 기록은 다음에 생산 화면이 열릴 때 서버로 간다.
+            DiagQueue.add(mapOf("ev" to "page_gone", "crash" to if (detail.didCrash()) 1 else 0))
+            reopenPage()
             return true
         }
     }
 
     private fun showError(url: String, serverProblem: Boolean) {
-        failedUrl = url
+        navError.failed(url)
         if (serverProblem) {
             errorTitle.text = "서버가 잠시 응답하지 않습니다"
             errorBody.text = "잠시 뒤에 [다시 시도]를 눌러 주세요."
@@ -277,8 +329,9 @@ class ShellActivity : Activity() {
     }
 
     private fun retry() {
+        val target = navError.clear() ?: ShellConfig.startUrl(origin)
         errorView.visibility = View.GONE
-        webView.loadUrl(failedUrl ?: ShellConfig.startUrl(origin))
+        webView.loadUrl(target)
     }
 
     private fun buildErrorView(): View {
@@ -331,7 +384,7 @@ class ShellActivity : Activity() {
         val want = webView.canGoBack()
         if (want == backRegistered) return
         if (want) {
-            val callback = OnBackInvokedCallback { if (webView.canGoBack()) webView.goBack() }
+            val callback = OnBackInvokedCallback { goBackAsking() }
             backCallback = callback
             onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, callback)
         } else {
@@ -343,12 +396,67 @@ class ShellActivity : Activity() {
 
     @Deprecated("안드로이드 12 이하용. 13 이상은 위 콜백이 맡는다.")
     override fun onBackPressed() {
-        if (!webViewDead && webView.canGoBack()) webView.goBack() else super.onBackPressed()
+        if (webViewDead) super.onBackPressed()
+        else if (webView.canGoBack()) goBackAsking()
+        else askBeforeLeaving { super.onBackPressed() }
+    }
+
+    private fun goBackAsking() = askBeforeLeaving { if (!webViewDead && webView.canGoBack()) webView.goBack() }
+
+    private enum class Unsaved { NO, YES, NO_ANSWER }
+
+    /** 저장하지 않은 내용이 있는지 화면에 묻는다. 화면이 멈춰 있으면 [Unsaved.NO_ANSWER]. */
+    private fun askUnsaved(then: (Unsaved) -> Unit) {
+        if (webViewDead || navError.showing || !ShellConfig.isErpUri(Uri.parse(webView.url.orEmpty()))) return then(Unsaved.NO)
+        var told = false
+        fun tell(answer: Unsaved) {
+            if (told) return
+            told = true
+            if (!isFinishing && !isDestroyed) then(answer)
+        }
+        root.postDelayed({ tell(Unsaved.NO_ANSWER) }, UNSAVED_WAIT_MS)
+        webView.evaluateJavascript(UNSAVED_SCRIPT) {
+            // 화면이 아직 이 약속을 모르면(null) 펜 쓰기 화면이 열려 있는지로 대신한다.
+            tell(if (it == "true" || (it == "null" && ink.writing)) Unsaved.YES else Unsaved.NO)
+        }
+    }
+
+    private var leaveDialog: AlertDialog? = null
+
+    /** 쓰던 내용이 있으면 물어본 뒤에 나간다. */
+    private fun askBeforeLeaving(go: () -> Unit) {
+        if (leaveDialog?.isShowing == true) return
+        askUnsaved { unsaved ->
+            if (unsaved == Unsaved.NO) return@askUnsaved go()
+            if (leaveDialog?.isShowing == true) return@askUnsaved
+            val question = if (unsaved == Unsaved.YES) LEAVE_QUESTION else "화면이 멈춘 것 같아요. 나가면 쓰던 내용이 사라질 수 있습니다. 나갈까요?"
+            leaveDialog = AlertDialog.Builder(this)
+                .setMessage(question)
+                .setPositiveButton("나가기") { _, _ ->
+                    // 웹 화면(erp-shell.js)이 같은 것을 또 묻지 않게 방금 답했다고 적어 둔다.
+                    if (!webViewDead) webView.evaluateJavascript(LEAVING_SCRIPT, null)
+                    go()
+                }
+                .setNegativeButton("계속 쓰기", null)
+                .show()
+        }
     }
 
     // ── 사진 · 파일 고르기 ────────────────────────────────────────────────────────
 
     private inner class ShellChromeClient : WebChromeClient() {
+        /** 쓰던 내용이 있는데 다른 쪽으로 넘어가려 할 때. 기본 창의 말이 어려워 우리 말로 묻는다. */
+        override fun onJsBeforeUnload(view: WebView, url: String, message: String?, result: JsResult): Boolean {
+            if (isFinishing || isDestroyed) return false
+            AlertDialog.Builder(this@ShellActivity)
+                .setMessage(LEAVE_QUESTION)
+                .setPositiveButton("나가기") { _, _ -> result.confirm() }
+                .setNegativeButton("계속 쓰기") { _, _ -> result.cancel() }
+                .setOnCancelListener { result.cancel() }
+                .show()
+            return true
+        }
+
         override fun onShowFileChooser(
             view: WebView,
             callback: ValueCallback<Array<Uri>>,
@@ -403,13 +511,20 @@ class ShellActivity : Activity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode != REQ_FILE) return
-        var result: Array<Uri>? = if (resultCode == RESULT_OK) WebChromeClient.FileChooserParams.parseResult(resultCode, data) else null
+        // 여러 장을 고르면 clipData 에 온다. FileChooserParams.parseResult 는 한 장(data)만 읽어 쓰지 않는다.
+        val clip = data?.clipData
+        var result: Array<Uri>? =
+            if (resultCode == RESULT_OK) pickedFiles(List(clip?.itemCount ?: 0) { clip?.getItemAt(it)?.uri }, data?.data).toTypedArray() else null
         val photo = cameraFile
         if (result.isNullOrEmpty() && resultCode == RESULT_OK && photo != null && photo.length() > 0) {
             // 카메라 앱은 돌려주는 값 없이 우리가 정한 파일에만 저장한다.
             result = arrayOf(FileProvider.getUriForFile(this, "$packageName.fileprovider", photo))
         } else if (photo != null && photo.length() == 0L) {
             photo.delete()
+        }
+        if (filePathCallback == null && !result.isNullOrEmpty()) {
+            // 사진을 찍는 사이 기기가 앱을 내렸다가 다시 띄웠다. 받을 화면이 새로 열려 넣을 수 없으니 그렇다고 알린다.
+            Toast.makeText(this, "앱이 다시 열려 사진을 넣지 못했습니다. 한 번 더 찍거나 골라 주세요.", Toast.LENGTH_LONG).show()
         }
         finishFileChooser(result)
     }
@@ -460,10 +575,9 @@ class ShellActivity : Activity() {
 
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
         Rec.touch(ev) // 0.4.2: 펜 점 단위 녹화(꺼져 있으면 불린 하나 읽기뿐). super 가 사건을 바꾸기 전에 적는다
-        val open =ev.actionMasked == MotionEvent.ACTION_DOWN && countCornerTap(ev)
         val handled = super.dispatchTouchEvent(ev)
         WinTouch.noteEvent(ev) // 0.3.9: 손날이 어떤 종류로 오는지 펜 기록에 적는다
-        if (open) showHiddenMenu()
+        watchCorner(ev)
         return handled
     }
 
@@ -473,18 +587,27 @@ class ShellActivity : Activity() {
         return super.dispatchGenericMotionEvent(ev)
     }
 
-    /** 왼쪽 위 모서리 두드림을 센다. 앞 두드림과 1초 넘게 떨어지면 처음부터. 다섯 번째에 true. */
-    private fun countCornerTap(ev: MotionEvent): Boolean {
-        if (ev.rawX > dp(CORNER_W_DP) || ev.rawY > dp(CORNER_H_DP)) {
-            cornerTaps.clear()
-            return false
+    /** 왼쪽 위 모서리를 5초 동안 가만히 누르는지 본다. 쓰는 중에는 보지 않는다(그 자리가 [닫기] 옆이다). */
+    private fun watchCorner(ev: MotionEvent) {
+        when (ev.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                root.removeCallbacks(cornerDue)
+                val finger = ev.getToolType(0) == MotionEvent.TOOL_TYPE_FINGER
+                if (!ink.writing && corner.down(ev.rawX, ev.rawY, finger, ev.eventTime)) root.postDelayed(cornerDue, corner.holdMs + 50)
+            }
+            MotionEvent.ACTION_MOVE -> if (corner.holding) corner.move(ev.rawX, ev.rawY)
+            else -> corner.cancel()
         }
-        val now = ev.eventTime
-        if (cornerTaps.isNotEmpty() && now - cornerTaps.last() > TAP_GAP_MS) cornerTaps.clear()
-        cornerTaps.add(now)
-        if (cornerTaps.size < TAP_COUNT) return false
-        cornerTaps.clear()
-        return true
+    }
+
+    private fun openFromCorner() {
+        if (isFinishing || ink.writing) return
+        // 손을 뗄 때 밑의 단추가 눌리지 않게 화면 쪽 누름을 거둔다.
+        val now = SystemClock.uptimeMillis()
+        val cancel = MotionEvent.obtain(now, now, MotionEvent.ACTION_CANCEL, 0f, 0f, 0)
+        super.dispatchTouchEvent(cancel)
+        cancel.recycle()
+        showHiddenMenu()
     }
 
     private fun showHiddenMenu() {
@@ -508,31 +631,38 @@ class ShellActivity : Activity() {
 
     private fun switchOrigin(target: String) {
         if (target == origin) return
-        origin = target
-        ShellConfig.saveOrigin(this, target)
-        errorView.visibility = View.GONE
-        webView.loadUrl(ShellConfig.startUrl(target))
+        askBeforeLeaving {
+            origin = target
+            ShellConfig.saveOrigin(this, target)
+            selfUpdate.onOrigin(target)
+            navError.clear()
+            errorView.visibility = View.GONE
+            webView.loadUrl(ShellConfig.startUrl(target))
+        }
     }
 
     // ── 수명 ─────────────────────────────────────────────────────────────────────
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        if (!webViewDead) webView.saveState(outState)
+        if (!webViewDead) webView.saveState(outState) else outState.putString(KEY_URL, lastUrl)
     }
 
     override fun onResume() {
         super.onResume()
-        selfUpdate.onResume(origin) // 새 버전 확인(30분에 한 번) · 설치 허용 설정에서 돌아온 뒤 이어서 설치
+        selfUpdate.onResume(origin) // 새 버전 확인(update/UpdateClock.kt) · 설치 허용 설정에서 돌아온 뒤 이어서 설치
     }
 
     override fun onPause() {
         CookieManager.getInstance().flush() // 로그인 쿠키가 앱이 꺼져도 남게
+        selfUpdate.onPause()
         super.onPause()
     }
 
     override fun onDestroy() {
         finishFileChooser(null)
+        root.removeCallbacks(cornerDue)
+        leaveDialog?.dismiss()
         selfUpdate.onDestroy()
         ink.onDestroy()
         pageSave.onDestroy()
@@ -549,8 +679,18 @@ class ShellActivity : Activity() {
         const val PHOTO_DIR = "shell"
         const val CORNER_W_DP = 72
         const val CORNER_H_DP = 96
-        const val TAP_COUNT = 5
-        const val TAP_GAP_MS = 1000L
+        const val CORNER_SLOP_DP = 16
+        const val KEY_URL = "foms_url"
+        const val UNSAVED_WAIT_MS = 1500L
+        const val DEATH_GAP_MS = 60_000L
+        const val LEAVE_QUESTION = "쓰던 내용이 아직 저장되지 않았어요. 나갈까요?"
+
+        /** 화면마다 걸어 둔 window.fomsUnsaved = {이름: function(){return true/false;}} 가운데 하나라도 참인가. */
+        const val UNSAVED_SCRIPT =
+            "(function(){var u=window.fomsUnsaved;if(!u)return null;return Object.keys(u).some(function(k){try{return !!u[k]();}catch(e){return false;}});})()"
+        const val LEAVING_SCRIPT = "window.FomsTabletApp&&(window.FomsTabletApp.leavingAt=Date.now());"
+
+        private var lastDeathAt = 0L // 활동이 다시 만들어져도 남아야 한다
         const val MATCH = ViewGroup.LayoutParams.MATCH_PARENT
         const val WRAP = ViewGroup.LayoutParams.WRAP_CONTENT
     }

@@ -17,6 +17,9 @@ class ShellInk(context: Context, webView: WebView, appVersion: String) {
 
     val view: InkOverlay get() = overlay
 
+    /** 펜으로 쓰는 화면이 열려 있는가. */
+    val writing: Boolean get() = bridge.open
+
     fun onMessage(data: String, sourceOrigin: Uri, isMainFrame: Boolean) {
         if (!isMainFrame || !ShellConfig.isErpUri(sourceOrigin)) return
         bridge.onMessage(data)

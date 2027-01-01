@@ -32,7 +32,7 @@
             </intent-filter>
         </activity>
 
-        <!-- 펜 진단 화면(0단계). 런처에서는 뺐고 ShellActivity 의 숨은 메뉴로만 연다. 화면 돌림에도 기록이 끊기지 않게 다시 만들지 않는다. -->
+        <!-- 펜 진단 화면(0단계). 런처에서는 뺐고 ShellActivity 의 숨은 메뉴(왼쪽 위 모서리 5초 누르기)로만 연다. 화면 돌림에도 기록이 끊기지 않게 다시 만들지 않는다. -->
         <activity
             android:name=".MainActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|density"

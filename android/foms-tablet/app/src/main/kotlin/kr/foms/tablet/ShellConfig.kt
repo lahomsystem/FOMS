@@ -2,6 +2,7 @@ package kr.foms.tablet
 
 import android.content.Context
 import android.net.Uri
+import kr.foms.tablet.shell.isStoredPicture
 
 /**
  * ERP 껍데기가 여는 주소와 고른 서버 기억. 주소 상수는 이 파일 한 곳에만 둔다.
@@ -38,4 +39,7 @@ object ShellConfig {
     /** https 이고 호스트가 ERP 두 주소 중 하나인가(포트가 다르면 아니다). */
     fun isErpUri(uri: Uri): Boolean =
         uri.scheme == "https" && uri.host in ALLOWED_HOSTS && (uri.port == -1 || uri.port == 443)
+
+    /** ERP 가 넘겨준 파일 창고의 그림인가. 이것은 바깥 브라우저가 아니라 앱 안에서 연다. */
+    fun isStoredPicture(uri: Uri): Boolean = isStoredPicture(uri.scheme, uri.host, uri.port, uri.path)
 }
