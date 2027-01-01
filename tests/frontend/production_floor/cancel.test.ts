@@ -22,12 +22,21 @@ const posts = (seen: Parameters<typeof sentOf>[0]): Record<string, unknown>[] =>
 
 /** 시험하는 때에 답하는 서버. */
 const late = (replies: ((answer: unknown) => void)[]) => (log: unknown[][]): void => {
-  vi.stubGlobal('fetch', (url: string) => {
-    log.push(['fetch', url, {}]);
-    return new Promise((resolve) => { replies.push((data) => { resolve(new Response(JSON.stringify({ success: true, data }))); }); });
+  replies.length = 0;
+  vi.stubGlobal('fetch', (url: string, { method, body: sent }: RequestInit = {}) => {
+    log.push(['fetch', url, { method, body: sent }]);
+    return new Promise((resolve) => { if (method !== 'POST') replies.push((data) => { resolve(new Response(JSON.stringify({ success: true, data }))); }); });
   });
 };
-const replyNow = (replies: ((answer: unknown) => void)[]): Step => () => { replies.shift()?.({ run_cancelled: true }); };
+const replyNow = (replies: ((answer: unknown) => void)[], cancelled = true): Step => () => { replies.shift()?.({ run_cancelled: cancelled }); };
+
+/** 창과 카드까지 모두 새것으로 바꾼다. */
+const allNew = {
+  'parts-modal': async () => { (await import('../../../frontend/production_floor/board/modal')).startModal(); },
+  'parts-cancel': async () => { (await import('../../../frontend/production_floor/board/cancel')).startCancel(); },
+  parts: async () => { (await import('../../../frontend/production_floor/board/parts')).startParts(); },
+};
+const READ = '안내가 바뀌었어요. 읽어 보고 다시 눌러 주세요.';
 
 describe('창을 열 때 묻는다', () => {
   it('제작 시작도 취소되면 옛것처럼 한 줄로 알리고, 보였다고 함께 보낸다', async () => {
@@ -109,11 +118,35 @@ describe('답이 늦다', () => {
     expect(body()).toBe('');
   });
 
-  it('답을 기다리는 동안 눌러도 옛것처럼 저장하지 않는다', async () => {
-    const replies: ((answer: unknown) => void)[] = [];
-    const seen = await play({ before: late(replies), steps: [undo, run, replyNow(replies)] });
-    expect(seen.log.filter(([kind]) => String(kind).endsWith('etch'))).toHaveLength(1);
-    expect(body()).toBe(WORK_ONLY);
+  describe.each([['새 창 · 옛 카드', {}], ['모두 새것', { swap: allNew }]])('기다리는 동안 누르면 (%s)', (_name, more) => {
+    it('바로 저장하는 중이라고 보이고, 알릴 것이 없으면 이어서 한 번만 저장한다', async () => {
+      const replies: ((answer: unknown) => void)[] = [];
+      const seen = await play({ ...more, before: late(replies), steps: [undo, run, run, close, replyNow(replies, false)] });
+      expect(seen.shots[2]?.[0].html).toContain('저장하는 중…');
+      expect(seen.shots[4]?.[1].html).toContain('저장하는 중…');
+      expect(posts(seen)).toMatchObject([{ action: 'undo', seen_cancel: false }]);
+    });
+
+    it('새로 알릴 것이 생기면 저장하지 않고, 읽고 다시 누르게 한다', async () => {
+      const replies: ((answer: unknown) => void)[] = [];
+      const seen = await play({ ...more, before: late(replies), steps: [undo, run, replyNow(replies), run] });
+      expect(seen.shots[3]?.[1].html).toContain(WORK_ONLY);
+      expect(seen.shots[3]?.[1].html).toContain(READ);
+      expect(seen.shots[3]?.[1].html).not.toContain('저장하는 중…');
+      expect(posts(seen)).toMatchObject([{ action: 'undo', seen_cancel: true }]);
+    });
+
+    it('답이 없으면 3초 뒤에 이어서 저장한다', async () => {
+      const seen = await play({ ...more, before: late([]), steps: [undo, run, wait(3000)] });
+      expect(seen.shots[3]?.[1].html).toContain('저장하는 중…');
+      expect(posts(seen)).toMatchObject([{ action: 'undo', seen_cancel: false }]);
+    });
+
+    it('고르는 창이면 누른 단추대로 저장한다', async () => {
+      const replies: ((answer: unknown) => void)[] = [];
+      const steps = [press('1/2', 'held'), click('[data-pp-choice="check"]'), replyNow(replies, false)];
+      expect(posts(await play({ ...more, before: late(replies), steps }))).toMatchObject([{ action: 'check' }]);
+    });
   });
 });
 

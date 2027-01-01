@@ -19,6 +19,7 @@ from foms.areas.production_base.service.factory_marks import clear_factory_marks
 from foms.areas.production_base.service.order_write_helpers import (
     hold_active,
     is_rework_completion,
+    replay_from,
     request_hash,
     scope_hash,
     stage_quest_block,
@@ -78,14 +79,18 @@ def write_mark(db: Any, order: Order, user: Any, factory: int, done: bool, body:
 
 
 def final_complete(db: Any, order: Order, user: Any, sd: dict[str, Any], marks: list[Any], body: dict[str, Any],
-                    idem_key: Optional[str], audit: AuditFn) -> Any:
-    """마지막 공장이 끝나 주문 전체를 제작 완료하고 시공 대기로 넘긴다. 승인이나 남은 공정이 막으면 그 답을 돌려준다."""
-    for blocked in (stage_quest_block(sd, "PRODUCTION", "생산"), steps_incomplete_block(sd, marks)):
+                    idem_key: Optional[str], audit: AuditFn, *, again: bool = False) -> Any:
+    """마지막 공장이 끝나 주문 전체를 제작 완료하고 시공 대기로 넘긴다. 승인이나 남은 공정이 막으면 그 답을 돌려준다.
+
+    ``again`` 은 저장은 됐는데 답만 끊겨 같은 키로 다시 온 요청이다. 조건을 다시 보지 않고 첫 저장을 확인해 답한다.
+    """
+    for blocked in () if again else (stage_quest_block(sd, "PRODUCTION", "생산"), steps_incomplete_block(sd, marks)):
         if blocked is not None:
             return blocked
     user_id = getattr(user, "id", None)
     try:
-        result = transition_complete(db, int(order.id), user_id, read_main_stage(order), body, idem_key, None)
+        result = transition_complete(db, int(order.id), user_id, replay_from("PRODUCTION_COMPLETE", read_main_stage(order), again), body,
+                                     idem_key, None)
     except (TransitionError, RevisionError) as exc:
         db.rollback()
         return transition_error_response(exc)
@@ -96,4 +101,4 @@ def final_complete(db: Any, order: Order, user: Any, sd: dict[str, Any], marks: 
     floor_alarm.flush(db)
     sd = read_doc(order.structured_data)
     return {"success": True, "data": {"factory_done": factory_done_payload(sd), "stage": "CONSTRUCTION", "final": True,
-                                              "changed": True}, "error": None}
+                                              "changed": not result.replayed}, "error": None}

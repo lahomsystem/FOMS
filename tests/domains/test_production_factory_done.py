@@ -344,6 +344,8 @@ _SAME_CASES = {
     "두 공장 차례로": ({}, range(3), (), [("insp1", 1, True, "a"), ("insp2", 2, True, "b")], 200, None, True),
     "같은 키 다시": ({}, range(3), (), [("admin", 1, True, "k"), ("admin", 1, False, None), ("admin", 1, True, "k")], 200, None, True),
     "같은 키 다른 내용": ({}, range(3), (), [("admin", 1, True, "k"), ("admin", 1, False, "k")], 409, None, False),
+    "마지막 공장 답이 끊겨 같은 키로 다시": ({}, range(3), (2,), [("insp1", 1, True, "k"), ("insp1", 1, True, "k")], 200, None, True),
+    "마지막 공장 뒤 다른 키": ({}, range(3), (2,), [("insp1", 1, True, "k"), ("insp1", 1, True, "z")], 409, "INVALID_STAGE", True),
     "완료 취소": ({}, range(3), (2,), [("boss2", 2, False, "k")], 200, None, True),
     "취소할 것 없음": ({}, range(3), (), [("boss2", 2, False, None)], 200, None, False),
     "내가 이미 완료": ({}, range(3), (), [("insp2", 2, True, None), ("insp2", 2, True, None)], 200, None, True),

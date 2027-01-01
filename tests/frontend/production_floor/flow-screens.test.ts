@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { cardOf, close, MATE, ME, modalText, press, run, saved } from './board-parts-scene';
+import { whileLoading } from './flow-during';
 import { flow, goAway, heard, pageAnswer, reload, sync, textOf, urls } from './flow-scene';
 import { type Answer, click, refuse, type Step, wait } from './home-screen';
 
@@ -62,7 +63,7 @@ describe('내 공정을 다시 받는다', () => {
   });
 
   it('받는 중에 여러 번 부르면 끝난 뒤 한 번만 더 받는다', async () => {
-    const seen = await flow('mine-cutter', [refuse(), after()], [() => { reload(); reload(); reload(); }]);
+    const seen = await flow('mine-cutter', [refuse(), after()], [reload], { before: whileLoading(() => { reload(); reload(); }) });
     expect(urls(seen)).toEqual([HOME, HOME]);
     expect(seenCards()).toEqual(['6']);
   });
@@ -81,9 +82,10 @@ describe('내 공정을 다시 받는다', () => {
   });
 
   it('기다리거나 받는 사이 화면을 떠나면 바꾸지 않는다', async () => {
-    const seen = await flow('mine-cutter', [after()], [press('14/1', 'done'), reload, goAway, wait(2000)]);
-    expect(urls(seen)).toEqual([HOME]);
-    await flow('mine-cutter', [after()], [() => { reload(); goAway(); }]);
+    const waited = await flow('mine-cutter', [], [press('14/1', 'done'), reload, goAway, wait(2000)]);
+    expect(urls(waited)).toEqual([]);
+    const loading = await flow('mine-cutter', [after()], [reload], { before: whileLoading(goAway) });
+    expect(urls(loading)).toEqual([HOME]);
     expect(document.querySelector('[data-foms-prod-home]')).toBeNull();
   });
 });

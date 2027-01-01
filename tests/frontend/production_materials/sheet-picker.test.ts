@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { doneOrder, materials } from './sheet-data';
-import { ADD, LIST, type Screen, notJson, ok, refuse, sameInBoth } from './sheet-screen';
+import { ADD, LIST, type Screen, later, notJson, ok, refuse, sameInBoth } from './sheet-screen';
 
 const picker = (screen: Screen): boolean => screen.need('[data-mat-picker]').classList.contains('on');
 const listed = (screen: Screen): string[] => screen.texts('[data-pk-names] .chip');
@@ -163,4 +163,37 @@ it('고른 뒤에 목록에서 없어진 자재는 줄도 알림도 만들지 �
   }
   // 옛 창은 여기서 오류를 냈고 화면에는 아무 일도 없었다.
   expect(lost).toHaveLength(1);
+});
+
+const sheetRow = { id: 50, name: '새 시트', category: 'ETC', unit: '장', models: [], pinned: false, active: true };
+
+it('목록에 넣는 답이 20초 동안 없으면 알리고, 다시 눌러 이미 들어가 있으면 그 자재로 줄을 넣는다', async () => {
+  const stage = { get replies() {
+    return { [ADD]: [later(null).reply, refuse(409, '이미 있는 이름이에요')], [LIST]: [ok({ materials: materials() }), ok({ materials: [...materials(), sheetRow] })] };
+  } };
+  await sameInBoth(stage, async (screen) => {
+    await open(screen);
+    await writeForList(screen, '새 시트');
+    await screen.click('[data-pk-ok]');
+    await screen.wait(20_000);
+    expect([screen.text('[data-mat-toast]'), picker(screen)]).toEqual(['응답이 없어요. 와이파이를 확인하고 다시 눌러 주세요.', true]);
+    await screen.click('[data-pk-ok]');
+    expect([names(screen).filter((name) => name === '새 시트').length, last(screen.texts('.mrow .n')), picker(screen)]).toEqual([1, '1', false]);
+  });
+});
+
+it('목록에 넣는 사이에 저장이 끝나도 줄은 보이는 도면에 들어간다', async () => {
+  let slow = later({ material: sheetRow });
+  const stage = { get replies() {
+    slow = later({ material: sheetRow });
+    return { [ADD]: [slow.reply], 'PUT /api/orders/7/production/materials/b2': [ok(doneOrder())] };
+  } };
+  await sameInBoth(stage, async (screen) => {
+    await open(screen);
+    await writeForList(screen, '새 시트');
+    await screen.click('[data-pk-ok]');
+    await screen.click('[data-mat-save]');
+    await slow.send();
+    expect([last(names(screen)), last(screen.texts('.mrow .n'))]).toEqual(['새 시트', '1']);
+  });
 });

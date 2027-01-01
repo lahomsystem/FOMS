@@ -12,6 +12,7 @@ _CODE = {
     "pen_log": ("foms.api.production.pen_log:", f"{_MARKS}.routes.pen_log:"),
     "pen_rec": ("foms.api.production.pen_rec:", f"{_MARKS}.routes.pen_rec:"),
     "drawing_note_write": ("foms.services.production.drawing_note_write:", f"{_MARKS}.service.drawing_note_write:"),
+    "drawing_notes_read": ("foms.services.production.drawing_notes_read:", f"{_BASE}.service.drawing_notes_read:"),
     # 사진을 저장소에 두는 함수와 알림을 보내는 함수를 읽어 쓰는 모듈이다.
     "inspect_photo_write": ("foms.services.production.inspect_photo_write:", f"{_MARKS}.queries.inspect_photo_write:"),
     "drawing_request": ("foms.api.production.drawing_request:", f"{_MARKS}.service.drawing_request_write:"),

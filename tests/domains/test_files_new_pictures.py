@@ -11,9 +11,11 @@ from werkzeug.datastructures import FileStorage
 import foms.areas.files.service.heic as new_heic
 import foms.areas.files.service.list_thumb as new_list
 import foms.areas.files.service.part_thumb as new_part
+import foms.areas.files.service.part_view as new_view
 import foms.services.files.heic_convert as old_heic
 import foms.services.files.list_thumb as old_list
 import foms.services.files.part_thumb as old_part
+import foms.services.files.part_view as old_view
 
 pillow_heif = pytest.importorskip("pillow_heif")
 
@@ -101,6 +103,7 @@ def test_small_picture_is_the_same(name, picture, edge):
     made = new_list.render_white_jpeg_thumb(picture, edge)
     assert made == old_list.render_white_jpeg_thumb(picture, edge)
     assert new_part.render_part_thumb(picture) == old_part.render_part_thumb(picture)
+    assert new_view.render_part_view(picture) == old_view.render_part_view(picture)
     opened = Image.open(io.BytesIO(made))
     assert max(opened.size) == (30 if name == "small" else edge)
     if name == "turned":
@@ -115,3 +118,5 @@ def test_part_picture_source_and_place(key):
     if key:
         assert new_part.part_thumb_key(key) == old_part.part_thumb_key(key)
         assert new_part.part_thumb_job_id(key) == old_part.part_thumb_job_id(key)
+        assert new_view.part_view_key(key) == old_view.part_view_key(key)
+        assert new_view.part_view_job_id(key) == old_view.part_view_job_id(key)

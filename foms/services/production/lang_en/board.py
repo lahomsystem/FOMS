@@ -159,6 +159,7 @@ WORDS: dict[str, object] = {
     "마지막 도면이에요.": "This is the last drawing.",
     "이 주문에서 시작한 도면이 이것뿐이라 제작 시작도 같이 취소돼요.":
         "This is the only started drawing in this order, so the production start is cancelled too.",
+    "안내가 바뀌었어요. 읽어 보고 다시 눌러 주세요.": "The notice changed. Read it and tap again.",
     "이 주문에서 작업한 도면이 이것뿐이라 제작 시작도 같이 취소돼요.":
         "This is the only drawing worked on in this order, so the production start is cancelled too.",
     "완료를 누른 사람은 바꿀 수 없어요.": "You cannot swap someone who tapped done.",

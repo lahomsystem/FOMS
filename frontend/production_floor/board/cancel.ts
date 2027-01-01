@@ -12,18 +12,25 @@ const CANCELS = ['release', 'remove', 'undo'];
 const PREVIEW_URL = '/api/production/part-marks/cancel-preview';
 /** 이만큼 기다려도 답이 없으면 알림 없이 창을 쓰게 한다. */
 const WAIT_MS = 3000;
+const CHANGED = '안내가 바뀌었어요. 읽어 보고 다시 눌러 주세요.';
 /** 창에 보인 것과 실제가 다르다는 거절. */
 const STALE = 'CANCEL_NOTICE_STALE';
 
 type Body = Record<string, unknown>;
 
 /** 창을 열 때 물어본 취소 단추와, 그중 제작 시작도 취소된다고 창에 보인 것. `pending.cancel` 에 둔다. */
-interface Asked {
+export interface Asked {
   choices: readonly Choice[];
   bodyFor: (action: string, target?: number | null) => Body;
   /** 단추를 고르지 않고 바로 취소하는 창. */
   single: boolean;
   shown: Set<string>;
+  /** 지금 창에 보이는 알림. */
+  line: string;
+  /** 서버의 답을 기다리는 중. */
+  waiting: boolean;
+  /** 기다리는 동안 [실행]을 눌렀으면 답이 온 뒤 이어서 할 일. */
+  go?: (() => void) | undefined;
 }
 
 interface Preview {
@@ -56,18 +63,35 @@ function lineOf({ single }: Asked, hits: readonly Choice[]): string {
   return `${hits.map(([, text]) => `[${text}]`).join(' · ')}를 누르면 제작 시작도 같이 취소돼요.`;
 }
 
+/** 기다리는 동안 누른 것을 잇는다. 창의 알림이 바뀌었으면 읽고 다시 누르게 한다. */
+function resume(win: Modal, pending: Pending, asked: Asked, same: boolean): void {
+  const { go } = asked;
+  if (!go) return;
+  asked.go = undefined;
+  pending.busy = false;
+  win.busy(false, pending.run);
+  if (same) go();
+  else win.error(CHANGED);
+}
+
 /** 답이 올 때까지 실행을 막는다. `again` 은 거절된 뒤 다시 묻는 것이라 답이 '아니오'여도 창의 줄을 고친다. */
 function askServer(win: Modal, pending: Pending, asked: Asked, again: boolean): void {
   const turn = win.turn();
-  let waiting = true;
+  let open = true;
   const settle = (hits: readonly Choice[]): void => {
-    if (!waiting || turn !== win.turn()) return;
-    waiting = false;
+    if (!open || turn !== win.turn()) return;
+    open = false;
+    asked.waiting = false;
     pending.locked = false;
     win.runBtn().removeAttribute('aria-disabled');
     asked.shown = new Set(hits.map(([action, , , uid]) => keyOf(action, uid)));
-    if (hits.length || again) win.setText('[data-pp-modal-body]', lineOf(asked, hits));
+    const line = lineOf(asked, hits);
+    const same = line === asked.line;
+    asked.line = line;
+    if (hits.length || again) win.setText('[data-pp-modal-body]', line);
+    resume(win, pending, asked, same);
   };
+  asked.waiting = true;
   pending.locked = true;
   win.runBtn().setAttribute('aria-disabled', 'true');
   window.setTimeout(() => settle([]), WAIT_MS);
@@ -79,7 +103,7 @@ function cancelLine(win: Modal, pending: Pending, plan: ModalPlan, bodyFor: Aske
   const all: readonly Choice[] = plan.choices ?? [[pending.action, '', '', plan.target]];
   const choices = all.filter(([action]) => CANCELS.includes(action));
   if (!choices.length) return;
-  const asked: Asked = { choices, bodyFor, single: !plan.choices, shown: new Set() };
+  const asked: Asked = { choices, bodyFor, single: !plan.choices, shown: new Set(), line: '', waiting: false };
   pending.cancel = asked;
   askServer(win, pending, asked, false);
 }

@@ -7,7 +7,7 @@ import { fill } from '../lib/dom';
 import { T } from '../lib/words';
 import { CATEGORIES, categoryColor, categoryWord } from './categories';
 import { addToList } from './requests';
-import { amountOf, materialOf, stateOf } from './state';
+import { amountOf, materialOf, sheetOf, stateOf } from './state';
 import type { Material, OpenSheet } from './types';
 
 const UNITS = ['장', 'm', '개', '롤', '통'];
@@ -99,7 +99,7 @@ export class Picker {
 
   /** 본사 목록에 넣지 못하면 줄도 넣지 않는다. */
   private async addListed(ctx: OpenSheet, name: string): Promise<boolean> {
-    const s = stateOf(ctx);
+    const { ident } = sheetOf(ctx);
     this.busyRoot = ctx.root;
     const added = await addToList(name, this.unit);
     if (this.busyRoot === ctx.root) this.busyRoot = null;
@@ -107,9 +107,13 @@ export class Picker {
       ctx.toast(added);
       return false;
     }
+    // 기다리는 사이 저장이 끝나면 도면의 상태가 새것으로 바뀐다.
+    const at = ctx.sheets.findIndex((sheet) => sheet.ident === ident);
+    if (at < 0) return false;
+    const s = stateOf(ctx, at);
     if (!materialOf(ctx, added.id)) ctx.mats.push(added);
     if (!s.added.includes(added.id)) s.added.push(added.id);
-    amountOf(ctx, added).n = 1;
+    amountOf(ctx, added, at).n = 1;
     ctx.toast(T('{name} 를 자재 목록에도 넣었어요', { name }));
     s.none = false;
     return true;

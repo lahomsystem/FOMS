@@ -147,13 +147,13 @@ def test_다시_받기_주소는_직접_고른_날만_붙인다(client) -> None:
     assert 'aria-current="true"' in day_button(auto, get_today_kst() + datetime.timedelta(days=3))
     assert _reload_href(auto) == HOME
     assert _reload_href(_home(client, boss, day=first_key)) == f"{HOME}?day={first_key}"
-    assert _reload_href(_home(client, boss, day=today_key)) == HOME  # 오늘 날 줄은 없다(모르는 값)
+    assert _reload_href(_home(client, boss, day=today_key)) == f"{HOME}?day=recent"  # 오늘은 지난 7일 장에 있다(어제 그린 화면의 '내일')
     assert _reload_href(_home(client, boss, day="recent")) == f"{HOME}?day=recent"
     assert _reload_href(_home(client, boss, day="뭐지")) == HOME
     assert _reload_href(_home(client, boss, tab="steps")) == f"{HOME}?tab=steps"
     days = production_home_days([], datetime.date(2026, 11, 11))
     assert days["auto"] and not production_home_days([], datetime.date(2026, 11, 11), "2026-11-12")["auto"]
-    assert production_home_days([], datetime.date(2026, 11, 11), "2026-11-11")["auto"]  # 오늘 열쇠는 장이 아니다
+    assert not production_home_days([], datetime.date(2026, 11, 11), "2026-11-11")["auto"]  # 오늘 열쇠는 지난 7일 장을 고른 것
 
 
 def test_지난_시공일_장은_안_읽은_수가_있으면_없어요를_숨기고_단추에_같이(client, monkeypatch) -> None:

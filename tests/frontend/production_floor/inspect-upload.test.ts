@@ -94,6 +94,75 @@ describe('올리기 창', () => {
   });
 });
 
+const SLOW = '응답이 없어요. 와이파이를 확인하고 다시 눌러 주세요.';
+
+/** `at` 번째 요청에 답하지 않는다. `partly` 면 머리만 오고 본문이 끊긴 답이다. 돌려준 함수로 늦은 답을 보낸다. */
+function silence(at: number, partly: boolean): { before: () => void; late: (answer: unknown) => Step } {
+  let send: (value: Response) => void = () => {};
+  let body: (value: unknown) => void = () => {};
+  const before = (): void => {
+    const real = window.fetch;
+    let turn = 0;
+    vi.stubGlobal('fetch', (url: string, init: RequestInit) => {
+      // 기다리는 동안 카드가 바뀌었는지 묻는 요청은 이 시험의 차례에 넣지 않는다.
+      if (!url.includes('inspect-photos')) return Promise.reject(new TypeError('끊김'));
+      turn += 1;
+      const answer = real(url, init);
+      if (turn !== at) return answer;
+      const slow = { ok: true, status: 200, json: () => new Promise((resolve) => { body = resolve; }) } as unknown as Response;
+      return answer.then(() => (partly ? slow : new Promise<Response>((resolve) => { send = resolve; })));
+    });
+  };
+  const late = (answer: unknown): Step => () => {
+    body(answer);
+    send({ ok: true, status: 200, json: async () => answer } as unknown as Response);
+  };
+  return { before, late };
+}
+
+describe('답이 오지 않을 때', () => {
+  it.each<[string, boolean]>([['답이 아예 없으면', false], ['답이 오다 끊기면', true]])('%s 60초 뒤에 풀고, 다시 누르면 같은 번호로 올린다', async (_name, partly) => {
+    const quiet = silence(2, partly);
+    const seen = await inspected([listed(), uploaded('a'), uploaded('a')], [
+      open, pick('1.jpg'), save, wait(59_000), wait(1_500), quiet.late({ success: true, data: { photo: photo('a') } }), save,
+    ], { before: quiet.before });
+    expect(seen.shots[4]?.[1].html).toContain('저장하는 중…');
+    expect(seen.shots[5]?.[1].html).toContain(SLOW);
+    expect(seen.shots[5]?.[1].html).toContain('사진 1장 저장');
+    expect(seen.shots[6]?.[1].html).toBe(seen.shots[5]?.[1].html);
+    const keys = seen.log.filter(([kind]) => kind === 'fetch').map(([, , init]) => (init as { headers?: Record<string, string> }).headers?.['Idempotency-Key']);
+    expect(keys[1]).toBe(keys[2]);
+    expect(shownPhotos('1/1')).toEqual(['a']);
+  });
+
+  it('사진 지우기는 20초 뒤에 푼다', async () => {
+    const quiet = silence(2, false);
+    const seen = await inspected([listed('old'), ok({})], [open, click(`${UP} [data-pp-insp-rm]`), save, wait(21_000)], {
+      before: () => { seed('1/1', { photos: [photo('old')] }); quiet.before(); },
+    });
+    expect(seen.shots[3]?.[1].html).toContain('저장하는 중…');
+    expect(errorIn(UP)).toBe(SLOW);
+  });
+
+  it('저장을 누른 뒤에 온 목록은 쓰지 않는다', async () => {
+    const quiet = silence(1, false);
+    await inspected([listed(), uploaded('a'), 'cut'], [open, pick('1.jpg', '2.jpg'), save, quiet.late({ success: true, data: { photos: [] } })], { before: quiet.before });
+    expect(document.querySelectorAll(`${UP} .pp-insw__ph`)).toHaveLength(2);
+    expect(shownPhotos('1/1')).toEqual(['a']);
+  });
+});
+
+describe('저장하지 않은 사진이 있는지', () => {
+  it('고른 사진이 있는 동안만 그렇다고 답한다', async () => {
+    const answers: unknown[] = [];
+    const look: Step = () => { answers.push((window as { fomsUnsaved?: { photos?: () => boolean } }).fomsUnsaved?.photos?.()); };
+    const leave: Step = () => { need(document, '[data-foms-prod-home]').remove(); };
+    await inspected([listed(), listed()], [look, open, look, pick('1.jpg'), look, closeUp, look, open, pick('2.jpg'), leave, look]);
+    const once = [false, false, true, false, false];
+    expect(answers).toEqual([...once, ...once]);
+  });
+});
+
 describe('창을 열 때', () => {
   it('다른 태블릿이 올린 사진까지 보인다', async () => {
     await inspected([listed('a', 'b')], [open]);
@@ -101,9 +170,29 @@ describe('창을 열 때', () => {
     expect(shownPhotos('1/1')).toEqual(['a', 'b']);
   });
 
-  it('그사이 사진을 골랐거나 닫았으면 받은 목록을 쓰지 않는다', async () => {
-    await inspected([listed('a')], [together(open, pick('1.jpg'))]);
-    expect(document.querySelectorAll(`${UP} .pp-insw__ph`)).toHaveLength(1);
+  it('그사이 고른 사진과 뺀 사진은 그대로 두고 받은 목록과 합친다', async () => {
+    const out = fire(() => need(document, `${UP} [data-pp-insp-rm]`), () => new MouseEvent('click', { bubbles: true }));
+    const seen = await inspected([listed('old', 'keep', 'other'), uploaded('new'), ok({})], [together(open, out, pick('1.jpg')), save], {
+      before: () => seed('1/1', { photos: [photo('old'), photo('keep')] }),
+    });
+    expect(seen.shots[1]?.[1].html).toContain('올릴 사진 3장');
+    expect(requests(seen).map(([method, url]) => `${method} ${url.split('/').pop()?.split('?')[0]}`)).toEqual(['GET inspect-photos', 'POST inspect-photos', 'DELETE old']);
+    expect(shownPhotos('1/1')).toEqual(['keep', 'other', 'new']);
+  });
+
+  it('카메라를 켠 사이에 목록이 와도 찍은 사진이 들어온다', async () => {
+    let camera: HTMLInputElement | null = null;
+    const turnOn: Step = () => { camera = document.querySelector(`${UP} [data-pp-insp-file="cam"]`); };
+    const shoot = (name: string): Step => () => {
+      Object.defineProperty(camera, 'files', { configurable: true, value: [new File(['x'], name, { type: 'image/jpeg' })] });
+      camera?.dispatchEvent(new Event('change', { bubbles: true }));
+    };
+    await inspected([listed('a')], [together(open, turnOn), shoot('1.jpg'), shoot('2.jpg')]);
+    expect(document.querySelectorAll(`${UP} .pp-insw__ph`)).toHaveLength(3);
+    expect(document.querySelector(`${UP} [data-pp-insp-file="cam"]`)).toBe(camera);
+  });
+
+  it('닫았으면 받은 목록을 쓰지 않는다', async () => {
     await inspected([listed('a')], [together(open, closeUp)]);
     expect(shownPhotos('1/1')).toEqual([]);
   });

@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { find, textOf } from './home-scene';
 import { type Answer, changed, click, key, ok, play, refuse, type Scene, type Seen, sentOf, type Step, wait } from './home-screen';
+import { alertsOf, hangOnce, keysOf, SLOW } from './lost-answer';
 import { PAGE, sheet, STATUS } from './sheet-page-scene';
 
 const start = async (): Promise<void> => { (await import('../../../frontend/production_floor/sheet-more/factory')).startSheetFactory(); };
@@ -85,6 +86,32 @@ describe('저장하지 못했을 때', () => {
     const seen = await factory([answer], [click(TWO), GUARD, YES]);
     expect([textOf(STATUS), find(STATUS).className.includes('is-bad'), find(TWO).matches(':disabled')]).toEqual([text, true, false]);
     expect(reloads(seen)).toBe(0);
+  });
+
+  it.each<[string, Answer]>([['끊기면', 'cut'], ['읽지 못할 답이 오면', [502, '<html>']]])('%s 같은 열쇠로 다시 보낸다', async (_name, lost) => {
+    const press = [click(TWO), GUARD, YES];
+    const [first, again, next] = keysOf(await factory([lost, refuse(), ok({})], [...press, ...press, ...press]));
+    expect(first).toMatch(/^0000-/);
+    expect(again).toBe(first);
+    expect(next).not.toBe(first);
+  });
+
+  it('20초 동안 답이 없으면 끊고 다시 누르게 한다', async () => {
+    const press = [click(TWO), GUARD, YES];
+    const seen = await factory([ok({})], [...press, wait(19_999), wait(1), ...press], { before: hangOnce });
+    expect(seen.shots[4]?.[1].html).toContain('저장하는 중…');
+    expect(seen.shots[5]?.[1].html).toContain(SLOW);
+    expect(new Set(keysOf(seen)).size).toBe(1);
+    expect(reloads(seen)).toBe(1);
+  });
+
+  it.each<[string, unknown]>([
+    ['공장 완료', { success: false, data: { code: 'INVALID_STAGE' }, error: '그사이 윤검수가 제작 완료했어요.' }],
+    ['완료 취소', { success: false, code: 'INVALID_STAGE', message: '그사이 윤검수가 제작 완료했어요.' }],
+  ])('%s의 답이 이미 다음 단계라고 하면 까닭을 보이고 화면을 다시 받는다', async (_name, body) => {
+    const seen = await factory([[409, body]], [click(TWO), GUARD, YES]);
+    expect(alertsOf(seen)).toEqual(['그사이 윤검수가 제작 완료했어요.']);
+    expect(reloads(seen)).toBe(1);
   });
 
   it('까닭이 묶음으로 오면 안의 글만 보인다', async () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { board, cardOf, close, keyOf, mark, MATE, ME, modalHidden, modalText, press, run, saved, statusText } from './board-parts-scene';
+import { board, cardOf, close, countReloads, keyOf, mark, MATE, ME, modalHidden, modalText, press, run, saved, statusText } from './board-parts-scene';
 import { type Answer, changed, click, ok, refuse, type Seen, sentOf, wait } from './home-screen';
 
 const PEOPLE: Answer = ok({ people: [
@@ -21,6 +21,12 @@ describe('남은 도면을 한 번에 기본으로 처리한다', () => {
     expect(unseen()).toBe('0');
     expect(document.querySelector<HTMLElement>('[data-pp-act="bulk"]')?.hidden).toBe(true);
     expect(cardOf('2/2').hasAttribute('data-pp-first')).toBe(false);
+  });
+
+  it('답이 끊긴 사이 이미 처리됐으면 다시 눌렀을 때 처리한 장수를 알린다', async () => {
+    await board('board-cutter', ['cut', ok({ applied: basic(spots, false) })], [bulk, run, run]);
+    expect(statusText()).toBe('4장 기본으로 했어요');
+    expect(unseen()).toBe('0');
   });
 
   it('한 장을 못 했으면 그 까닭을, 여러 장이면 장수를 알린다', async () => {
@@ -111,6 +117,30 @@ describe('도면이 모두 끝나 제작 완료를 묻는다', () => {
     expect(cardOf('1/1').getAttribute('data-pp-block')).toBeTruthy();
   });
 
+  const keys = (seen: Seen): unknown[] => seen.log.filter(([, url]) => String(url).endsWith('/production/complete'))
+    .map(([, , init]) => (init as { headers: Record<string, string> }).headers['Idempotency-Key']);
+
+  it.each<[string, Answer]>([['끊기면', 'cut'], ['답이 JSON 이 아니면', [502, '<html>']]])(
+    '%s 다시 눌러도 같은 열쇠로 보내 한 번만 처리되고, 성공하면 화면을 새로 받는다', async (_name, lost) => {
+      const watch = countReloads();
+      const ready = saved('1/2', 'done', [], { order_ready: true });
+      const seen = await board('board-lead', [ready, counts, lost, ok({}), counts], [watch.first, ...check, ...settled, run]);
+      const [first, second] = keys(seen);
+      expect(first).toBeTruthy();
+      expect(second).toBe(first);
+      expect(statusText()).toBe('제작 완료했어요 — 시공 대기로 넘어갔어요');
+      expect(watch.reloads()).toBe(2);
+    });
+
+  it('서버가 못 한다고 답했으면 다음에는 새 열쇠로 보낸다', async () => {
+    const ready = saved('1/2', 'done', [], { order_ready: true });
+    const seen = await board('board-lead', [ready, counts, refuse('서버가 바빠요.', 500), ok({}), counts], [...check, ...settled, run]);
+    const [first, second] = keys(seen);
+    expect(first).toBeTruthy();
+    expect(second).toBeTruthy();
+    expect(second).not.toBe(first);
+  });
+
   it('나중에 하면 도면만 완료로 남는다', async () => {
     const seen = await board('board-lead', [saved('1/2', 'done', [], { order_ready: true }), counts], [...check, wait(800), close]);
     expect(sentOf(seen)).toHaveLength(2);
@@ -130,7 +160,8 @@ describe('도면이 모두 끝나 제작 완료를 묻는다', () => {
 
   it('제작 완료가 거절되면 카드는 그대로 두고 까닭을 보인다', async () => {
     const answer = [409, { success: false, error: '검수가 남았어요.', data: { mark: mark('1/2', 'none') } }] as Answer;
-    await board('crew-lead', [saved('1/2', 'done', [], { order_ready: true }), counts, answer], [...check, ...settled]);
+    // '작업 중' 화면은 창이 닫힌 뒤에야 새로 받는다.
+    await board('crew-lead', [saved('1/2', 'done', [], { order_ready: true }), answer], [...check, ...settled]);
     expect(cardOf('1/2').getAttribute('data-state')).toBe('done');
     expect(modalText()).toContain('검수가 남았어요.');
   });

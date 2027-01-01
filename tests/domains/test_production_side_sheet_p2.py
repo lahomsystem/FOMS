@@ -63,6 +63,6 @@ def test_레일_렌더에_화면_크기_단추가_들어간다(client, monkeypat
 def test_실패_문구는_한_가지(client) -> None:
     text = "연결이 끊겼어요. 다시 연결되면 한 번 더 눌러 주세요."
     ds = _read("static/js/foms/tablet-domain-sheets.js")
-    assert "처리 중 오류가 발생했습니다." not in ds and ds.count(text) == 4
+    assert "처리 중 오류가 발생했습니다." not in ds and ds.count(text) == 3
     for rel in ("static/js/production/foms-production-sheet-page.js", "static/js/production/foms-production-home.js"):
         assert text in _read(rel), rel

@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest';
-import { doneOrder, order } from './sheet-data';
-import { SHEETS, type Screen, notJson, ok, refuse, sameInBoth } from './sheet-screen';
+import { doneOrder, order, sheets } from './sheet-data';
+import { SHEETS, type Screen, later, notJson, ok, refuse, sameInBoth } from './sheet-screen';
 
 const PUT = 'PUT /api/orders/7/production/materials/a%2F1';
 const ASK = 'confirm: 저장하지 않은 자재가 있어요. 저장하지 않고 넘어갈까요?';
@@ -180,4 +180,105 @@ it('도면 목록이 가로로 넘치면 고른 도면이 보이는 자리로 �
     expect(list.scrollLeft).toBe(290);
   });
   place.mockRestore();
+});
+
+const NO_ANSWER = '응답이 없어요. 와이파이를 확인하고 다시 눌러 주세요.';
+const unsaved = (): unknown => (window as Window & { fomsUnsaved?: { materials?: () => boolean } }).fomsUnsaved?.materials?.();
+/** 첫 도면의 첫 줄 수량만 바꾼 서버 답. */
+const withFirst = (qty: number) => ({
+  ...order(),
+  sheets: sheets().map((sheet, i) => (i ? sheet : { ...sheet, lines: sheet.lines?.map((one, nth) => (nth ? one : { ...one, qty })) })),
+});
+const firstQty = (body: unknown): unknown => (JSON.parse(String(body)) as { lines: { qty: number }[] }).lines[0]?.qty;
+
+it('저장하는 사이에 더 누른 수량은 지키고 한 번 더 저장한 뒤에야 저장했다고 알린다', async () => {
+  let answers: ReturnType<typeof later>[] = [];
+  const stage = { get replies() { answers = [later(withFirst(3)), later(withFirst(4))]; return { [PUT]: answers.map((one) => one.reply) }; } };
+  const seen = await sameInBoth(stage, async (screen) => {
+    await screen.click('#card');
+    await more(screen);
+    await screen.click('[data-mat-save]');
+    await more(screen);
+    await more(screen);
+    await answers[0]?.send();
+    expect([screen.text('.mrow .n'), screen.need('[data-mat-toast]').hidden, screen.need<HTMLButtonElement>('[data-mat-save]').disabled, unsaved()]).toEqual(['4', true, true, true]);
+    await answers[1]?.send();
+    expect([screen.text('.mrow .n'), screen.need<HTMLButtonElement>('[data-mat-save]').disabled, unsaved()]).toEqual(['4', false, false]);
+    expect(toast(screen)).toContain('저장했어요');
+  });
+  expect(seen.sent.filter((one) => one.init.method === 'PUT').map((one) => firstQty(one.init.body))).toEqual([3, 4]);
+});
+
+it('더 누른 수량을 저장하지 못하면 저장했다고 하지 않고 그 수량을 남긴다', async () => {
+  let first = later(withFirst(3));
+  const stage = { get replies() { first = later(withFirst(3)); return { [PUT]: [first.reply, 'cut' as const] }; } };
+  await sameInBoth(stage, async (screen) => {
+    await screen.click('#card');
+    await more(screen);
+    await screen.click('[data-mat-save]');
+    await more(screen);
+    await first.send();
+    expect([screen.text('.mrow .n'), toast(screen), unsaved()]).toEqual(['3.5', '연결이 끊겼어요. 다시 연결되면 한 번 더 눌러 주세요.', true]);
+  });
+});
+
+it('저장하는 사이에 처음 수량으로 되돌려도 되돌린 수량을 저장한다', async () => {
+  let first = later(withFirst(3));
+  const stage = { get replies() { first = later(withFirst(3)); return { [PUT]: [first.reply, ok(withFirst(2.5))] }; } };
+  const seen = await sameInBoth(stage, async (screen) => {
+    await screen.click('#card');
+    await more(screen);
+    await screen.click('[data-mat-save]');
+    await screen.click('.mrow [data-s="-1"]');
+    await first.send();
+    expect(screen.text('.mrow .n')).toBe('2.5');
+  });
+  expect(seen.sent.filter((one) => one.init.method === 'PUT').map((one) => firstQty(one.init.body))).toEqual([3, 2.5]);
+});
+
+it('저장하는 사이에 다른 도면으로 넘어가 고친 것도 지키고, 두고 온 도면은 저장된 값으로 보인다', async () => {
+  let first = later(withFirst(3));
+  const stage = { says: [true], get replies() { first = later(withFirst(3)); return { [PUT]: [first.reply] }; } };
+  const seen = await sameInBoth(stage, async (screen) => {
+    await screen.click('#card');
+    await more(screen);
+    await screen.click('[data-mat-save]');
+    await screen.click('.dwg', 1);
+    await more(screen);
+    await first.send();
+    expect([screen.text('[data-mat-cur]'), screen.text('.mrow .n'), unsaved()]).toEqual(['도면 2', '0.5', true]);
+    expect(screen.texts('[data-bd]')[0]).toBe('넣음 · 판재 4.2장 + 5종');
+  });
+  expect(seen.sent.filter((one) => one.init.method === 'PUT')).toHaveLength(1);
+});
+
+it('20초 동안 답이 없으면 단추를 풀고 알린 뒤 다시 저장할 수 있다', async () => {
+  const stage = { get replies() { return { [PUT]: [later(null).reply, ok(withFirst(3))] }; } };
+  await sameInBoth(stage, async (screen) => {
+    await screen.click('#card');
+    await more(screen);
+    await screen.click('[data-mat-save]');
+    await screen.wait(19_999);
+    expect(screen.need<HTMLButtonElement>('[data-mat-save]').disabled).toBe(true);
+    await screen.wait(1);
+    expect([toast(screen), screen.need<HTMLButtonElement>('[data-mat-save]').disabled, screen.text('.mrow .n')]).toEqual([NO_ANSWER, false, '3']);
+    await screen.click('[data-mat-save]');
+    expect(toast(screen)).toContain('저장했어요');
+  });
+});
+
+it('저장하지 않은 것이 있을 때만 그렇다고 답하고, 화면이 바뀐 뒤에는 없다고 답한다', async () => {
+  await sameInBoth({ says: [true] }, async (screen) => {
+    expect(unsaved()).toBe(false);
+    await screen.click('#card');
+    expect(unsaved()).toBe(false);
+    await more(screen);
+    expect(unsaved()).toBe(true);
+    await screen.click('[data-mat-close]');
+    expect(unsaved()).toBe(false);
+    await screen.click('#card');
+    await more(screen);
+    screen.modal.remove();
+    expect(unsaved()).toBe(false);
+  });
 });

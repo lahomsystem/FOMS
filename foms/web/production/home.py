@@ -67,6 +67,8 @@ from foms.services.production_home_read_model import (
 DAY_VIEW = 'day'
 #: 날짜 한 장 조각 응답 머리글 — 받은 장의 열쇠(JS 가 고른 날과 같은지 본다).
 DAY_PANE_HEADER = 'X-FOMS-HOME-DAY'
+#: 서버의 오늘(KST). 날 조각과 숫자 답에 싣는다 — 화면이 그린 뒤 날이 바뀌었는지 안다(foms-production-home-days.js).
+TODAY_HEADER = 'X-FOMS-HOME-TODAY'
 #: '내 공정' 판 하나 조각(``?tab=steps&view=panel&step=&order=``) — 줄을 누르면 JS 가 그 판만 받아 끼운다(2026-11-22,
 #: 날짜 한 장과 같은 꼴). 응답 머리글 = 받은 판의 주문 번호(JS 가 누른 줄과 같은지 본다).
 PANEL_VIEW = 'panel'
@@ -277,6 +279,7 @@ def _counts_response(db, user, rows: list, partner_org: str, door=None):
     counts = production_home_counts(rows, len(tombstones))
     response = jsonify({'success': True, 'error': None, 'data': {'counts': {  # 태블릿 문 안은 mine · crew 도(같은 키 — 표시 줄 +1)
         'making': counts['making'], 'changed': counts['changed'], **counts_view_flow(db, user, rows, door)}}})
+    response.headers[TODAY_HEADER] = get_today_kst().isoformat()
     response.headers['Cache-Control'] = 'private, no-store'
     return response
 
@@ -397,6 +400,7 @@ def erp_production_home():
         pane_tpl = 'production/partials/home_pc_day_pane.html' if flags['pc_view'] else 'production/partials/home_day_pane.html'
         response = make_response(render_template(pane_tpl, tab=tab, d=pane, **screen, **flags))
         response.headers[DAY_PANE_HEADER] = pane['key']
+        response.headers[TODAY_HEADER] = days['today_key']
         response.headers['Cache-Control'] = 'no-store'
         apply_ept_b7_render_headers(response, route_id='erp_production_home_day',
                                     render_ms=(time.perf_counter() - _t0) * 1000)

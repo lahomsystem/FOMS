@@ -9,7 +9,7 @@ import { listenToDays } from './flow-day';
 import { relabelByCard } from './flow-labels';
 import { isAway, isMine, leave } from './flow-leave';
 import { boardHere, flowTab, isCrewTab, isMineTab, isPickBoard } from './flow-place';
-import { reloadDay, reloadScreen, whenFree } from './flow-reload';
+import { reloadDay, reloadScreen, watchWrites } from './flow-reload';
 
 type Card = HTMLElement;
 
@@ -21,7 +21,7 @@ function takeOff(cards: Card[]): string {
   const board = boardHere();
   const here = cards.filter((card) => card.isConnected);
   // 크게 보기에서 끝내거나 취소한 '내 공정' 카드는 판으로 돌아와야 한다.
-  if (here.some((card) => isAway(card) && !isMine(card))) whenFree(reloadDay);
+  if (here.some((card) => isAway(card) && !isMine(card))) reloadDay();
   const moved = here.filter((card) => !isAway(card) && isMine(card));
   if (board) moved.forEach((card) => leave(card, board));
   return moved.length ? ' · 내 공정에 담았어요' : '';
@@ -54,7 +54,14 @@ function flowReload(): boolean {
   return true;
 }
 
+/** '작업 중'에서 고른 파트인지. 주소에 파트가 없으면 전체다. */
+function isCrewPart(part = ''): boolean {
+  const chosen = new URL(window.location.href).searchParams.get('part') ?? 'all';
+  return chosen === 'all' || chosen === part;
+}
+
 function isMyPart(part = ''): boolean {
+  if (isCrewTab()) return isCrewPart(part);
   const screen = root.querySelector('[data-flow-screen="mine"]');
   return screen ? attr(screen, 'data-flow-parts').split(' ').includes(part) : boardHere()?.cfg.part === part;
 }
@@ -66,10 +73,11 @@ const isElsewhere = ({ order_id, drawing_key }: Mark): boolean => (
 
 const isLeftover = (mark: Mark): boolean => mark.drawing_key === ORDER_KEY && (mark.state || 'none') === 'none';
 
-/** 반장이 나에게 준 도면은 '내 공정'에, 내 것이 아니게 되거나 끝낸 도면은 날짜 판에 나타나야 한다. */
+/** 새로 작업 중이 된 도면은 '작업 중'에, 반장이 나에게 준 도면은 '내 공정'에, 내 것이 아니게 되거나 끝낸 도면은 날짜 판에 나타나야 한다. */
 function flowOrphan(mark: Mark): void {
   if (!isMyPart(mark.part) || isLeftover(mark) || isElsewhere(mark)) return;
   const held = myState(mark) === 'held';
+  if (isCrewTab() && mark.state === 'need') reloadScreen();
   if (isMineTab() && held) reloadScreen();
   if (!isMineTab() && isPickBoard() && !held) reloadDay();
 }
@@ -78,6 +86,7 @@ export function startFlow(): void {
   const added: Hooks = { flowWrote, flowSynced, flowReload, flowOrphan };
   // 앞서 내놓은 묶음을 바꾸지 않고 더한다. 옛 스크립트는 처음 받은 것을 계속 들고 있다.
   offer('__FOMS_PROD_PARTS_BOUND', Object.assign(hooks() ?? {}, added), { forOldScripts: true });
+  watchWrites();
   listenToDays();
   if (isMineTab() || isCrewTab()) relabelByCard();
   void receiveCounts(false);

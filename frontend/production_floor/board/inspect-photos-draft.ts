@@ -4,7 +4,7 @@ import { ask } from '../../shell/hub';
 import { attr, readText } from '../lib/dom';
 import { root } from '../lib/home';
 import { inspectUpload } from './inspect-upload';
-import type { Draft, Photo } from './inspect-upload-draft';
+import type { Draft, Photo, SavedPhoto } from './inspect-upload-draft';
 import { readPhotos, storePhotos } from './inspect-photos-card';
 
 /** 출고 · 시공 화면과 같이 쓰는 사진 크게 보기. */
@@ -44,12 +44,22 @@ export function dropDraft(): void {
   confirmBox?.classList.remove('is-insp');
 }
 
-/** 다른 태블릿이 그사이 올린 사진까지 받는다. 받는 동안 고르기 시작했으면 그대로 둔다. */
+/** 아직 저장하지 않은 사진이 있는지. 화면을 떠나기 전에 묻는 쪽이 부른다. */
+export const hasUnsaved = (): boolean => root.isConnected && !!draft && inspectUpload().dirty(draft);
+
+/** 받은 목록에 그사이 고른 사진을 더하고 뺀 사진을 뺀다. */
+function merge(mine: Draft, photos: SavedPhoto[]): void {
+  const out = new Set(mine.removed.map(({ id }) => id));
+  mine.removed = photos.filter(({ id }) => out.has(id));
+  mine.items = [...photos.filter(({ id }) => !out.has(id)), ...mine.items.filter((photo) => photo.fresh)];
+}
+
+/** 다른 태블릿이 그사이 올린 사진까지 받는다. */
 async function refresh(mine: Draft): Promise<void> {
   try {
     const { photos } = await inspectUpload().list(mine.card);
-    if (draft !== mine || mine.busy || inspectUpload().dirty(mine)) return;
-    mine.items = photos || [];
+    if (draft !== mine || mine.sent) return;
+    merge(mine, photos || []);
     storePhotos(mine.card, photos || []);
     drawDraft();
   } catch (error) {

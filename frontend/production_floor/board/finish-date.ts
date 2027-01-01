@@ -7,8 +7,7 @@ import { OFFLINE } from '../lib/write';
 
 function saveDate({ cards, date }: Pending): Promise<string | null> {
   const id = encodeURIComponent(attr(cards[0] as Element, 'data-order-id'));
-  const key = `date-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
-  return sendPlain(`/api/orders/${id}/production/date-done`, { date, done: true, idempotency_key: key });
+  return sendPlain(`/api/orders/${id}/production/date-done`, { date, done: true });
 }
 
 async function finishDate(job: Pending, dialog: Modal): Promise<void> {

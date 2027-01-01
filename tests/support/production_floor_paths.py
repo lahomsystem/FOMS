@@ -45,6 +45,8 @@ _PATCHES = {
     "BASIC_WORDS": ("foms.services.production.part_constants:BASIC_WORDS", f"{_BASE}.service.part_constants:BASIC_WORDS"),
     "get_storage": (f"{_OLD_THUMB}:get_storage", f"{_FLOOR}.routes.part_thumb:get_storage"),
     "schedule_part_thumb": (f"{_OLD_THUMB}:schedule_part_thumb", f"{_FLOOR}.routes.part_thumb:schedule_part_thumb"),
+    "schedule_part_view": (f"{_OLD_THUMB}:schedule_part_view", f"{_FLOOR}.routes.part_thumb:schedule_part_view"),
+    "render_part_view": (f"{_OLD_THUMB}:render_part_view", f"{_FLOOR}.routes.part_thumb:render_part_view"),
     "render_part_thumb": (f"{_OLD_THUMB}:render_part_thumb", f"{_FLOOR}.routes.part_thumb:render_part_thumb"),
 }
 

@@ -11,20 +11,28 @@ from __future__ import annotations
 
 import io
 import os
+import time
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
 import pytest
 
 from db import db_session
 from models import ProductionPartMark
-from tests.domains.test_production_flow_read import PARTS, _order, cohort  # noqa: F401
+from tests.domains.test_production_flow_read import PARTS, cohort  # noqa: F401
+from tests.domains.test_production_flow_read import _order as seed_order
 from tests.support import production_words_work as work_words
 from tests.support.production_factory_seed import TABLET, set_cookies
 from tests.support.production_part_claim_seed import login, make_user, mark
 
 sync_api = pytest.importorskip("playwright.sync_api")
 HOST = "foms.test"
+
+
+def _order(name: str, n: int):
+    """판은 늦게 만든 주문이 앞이다 — 시계 눈금이 굵은 PC 에서 두 주문이 같은 시각이 되지 않게 잠깐 쉰다."""
+    time.sleep(0.03)
+    return seed_order(name, n)
 
 
 def _png() -> bytes:
@@ -56,7 +64,7 @@ def _open(browser, app, who):
         u = urlparse(req.url)
         if u.netloc != HOST:
             return route.abort()
-        if "/files/" in u.path:
+        if "/files/" in u.path or "/parts/thumb/" in u.path:
             page.pics.append(req.url)
             return route.fulfill(body=png, content_type="image/png")
         path = u.path + (f"?{u.query}" if u.query else "")
@@ -147,27 +155,72 @@ def test_크게_보기에서_그날_도면을_모두_넘긴다(app, cohort, brow
 
 
 def test_다음_앞_도면_그림을_넘기기_전에_미리_받는다(app, cohort, browser):  # noqa: F811
-    """사장님 2026-12-23 "도면 넘길 때 빈 화면 줄이기" — 지금 그림이 뜨면 바로 다음 · 앞 장만 받아 둔다(그날 전체를 받지 않는다).
+    """사장님 2026-12-23 "도면 넘길 때 빈 화면 줄이기" — 지금 그림이 뜨면 가던 쪽 세 장 · 뒤 한 장만 받아 둔다(그날 전체를 받지 않는다).
 
     요청을 가로채는 동안 크롬은 그림 기억을 꺼서, 여기서는 미리 받는 것까지만 본다(곧바로 뜨는지는 시험 서버에서 잰다).
     """
-    a = _order("가람", 5)
+    a = _order("가람", 7)
     page = _open(browser, app, make_user("김재단", part="cut"))
 
-    def got() -> set[str]:
-        page.wait_for_timeout(700)
-        names = {u.rsplit("/", 1)[1] for u in page.pics if "/view/" in u}
+    def got() -> list[str]:
+        page.wait_for_timeout(900)
+        asked = [parse_qs(urlparse(u).query) for u in page.pics]
+        assert not [u for u in page.pics if "/view/" in u]  # 원본은 받지 않는다
         page.pics.clear()
-        return names
+        return [q["key"][0].rsplit("/", 1)[1] for q in asked if q.get("size") == ["big"]]
 
     got()
     _card(page, a).locator("[data-pp-open]").first.click()
-    assert got() == {"d0.png", "d1.png"}
+    assert got() == ["d0.png", "d1.png", "d2.png", "d3.png"]  # 가까운 장부터
     page.locator('[data-pp-v-step="1"]').click()
-    assert "d2.png" in (now := got()) and "d3.png" not in now
+    assert "d4.png" in (now := got()) and "d5.png" not in now
     page.locator('[data-pp-v-step="1"]').click()
-    assert "d3.png" in (now := got()) and "d4.png" not in now
+    assert "d5.png" in (now := got()) and "d6.png" not in now
     assert not page.errors, page.errors
+
+
+def test_잇달아_누르면_누른_만큼_넘어가고_이름과_그림이_같은_장이다(app, cohort, browser):  # noqa: F811
+    """사장님 2027-01-01 "도면을 연속으로 넘기는 버튼을 누르면 … 프리즈" — 미끄러지는 0.15초에 누른 것도 센다."""
+    last, a = _order("구름", 3), _order("가람", 7)
+    page = _open(browser, app, make_user("김재단", part="cut"))
+    _card(page, a).locator("[data-pp-open]").first.click()
+    step = page.locator('[data-pp-v-step="1"]')
+    box = step.bounding_box()
+    for _ in range(8):
+        page.touchscreen.tap(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+        page.wait_for_timeout(60)
+    page.wait_for_timeout(600)
+    at, title = _where(page)
+    src = page.locator("[data-pp-v-img]").get_attribute("src")
+    assert at == "9 / 10" and "구름" in title and f"/thumb/{last.id}?" in src and "d1.png" in src
+    for _ in range(5):  # 끝 장에서는 더 가지 않는다
+        page.keyboard.press("ArrowRight")
+    page.wait_for_timeout(600)
+    assert _where(page)[0] == "10 / 10"
+    img = page.locator("[data-pp-v-img]")
+    assert img.evaluate("n => [n.style.transition, n.style.transform, n.classList.contains('is-wait')]") == ["", "", False]
+    assert not page.errors, page.errors
+
+
+def test_다_넘긴_뒤_키우면_그림이_손가락을_바로_따라온다(app, cohort, browser):  # noqa: F811
+    """넘기기에 쓴 0.15초 전환이 남으면 확대 · 이동이 늦게 따라온다."""
+    a = _order("가람", 3)
+    page = _open(browser, app, make_user("김재단", part="cut"))
+    _card(page, a).locator("[data-pp-open]").first.click()
+    page.locator('[data-pp-v-step="1"]').click()
+    page.wait_for_timeout(600)
+    page.locator("[data-pp-v-big]").click()
+    page.wait_for_timeout(500)
+    box = page.locator("[data-pp-v-zoom]").bounding_box()
+    x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+    page.mouse.move(x, y)
+    page.mouse.down()
+    page.mouse.move(x - 120, y)
+    late = page.evaluate("""() => { const n = document.querySelector('[data-pp-v-img]');
+      const shown = new DOMMatrix(getComputedStyle(n).transform), asked = new DOMMatrix(n.style.transform);
+      return [Math.abs(shown.e - asked.e), shown.a, n.style.transition]; }""")
+    page.mouse.up()
+    assert late[0] < 1 and late[1] == 2.5 and not page.errors, (late, page.errors)
 
 
 # 화면 폭 · 글자 배율마다 이름 칸과 단추에서 넘친 글(px)을 모은다

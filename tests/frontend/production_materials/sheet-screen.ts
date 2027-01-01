@@ -11,7 +11,7 @@ import { DAY, materials, order } from './sheet-data';
 export const LIST = 'GET /api/production/materials';
 export const ADD = 'POST /api/production/materials';
 export const SHEETS = 'GET /api/orders/7/production/materials';
-const GLOBALS = ['FomsMat', 'FomsProdLang', '__fomsMatBound', '__fomsMatHeads'];
+const GLOBALS = ['FomsMat', 'FomsProdLang', '__fomsMatBound', '__fomsMatHeads', 'fomsUnsaved'];
 
 type Side = 'old' | 'new';
 type Reply = { status: number; body: unknown } | 'cut' | Promise<{ status: number; body: unknown }>;
@@ -139,13 +139,27 @@ export class Screen {
   }
 }
 
+/** 진짜 브라우저처럼, 기다리다 그만두면 요청이 끊긴다. */
+function stopped(signal?: AbortSignal | null): Promise<never> {
+  return new Promise((_, reject) => {
+    signal?.addEventListener('abort', () => { reject(new DOMException('그만둠', 'AbortError')); });
+  });
+}
+
+/** 나중에 답을 주는 요청. 시험이 `send` 를 불러야 답이 간다. */
+export function later(data: unknown): { reply: Reply; send: () => Promise<void> } {
+  let give: (reply: { status: number; body: unknown }) => void = () => undefined;
+  const reply = new Promise<{ status: number; body: unknown }>((resolve) => { give = resolve; });
+  return { reply, send: async () => { give({ status: 200, body: { success: true, data } }); await calm(); } };
+}
+
 function serve(screen: Screen, replies: Record<string, Reply[]>): void {
   const waiting = new Map(Object.entries(replies).map(([route, list]) => [route, [...list]]));
   vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
-    screen.seen.sent.push({ url, init: { ...init } });
+    screen.seen.sent.push({ url, init: { ...init, signal: undefined } });
     const list = waiting.get(`${init.method} ${url}`);
     if (!list?.length) throw new Error(`답을 정하지 않은 요청입니다: ${init.method} ${url}`);
-    const reply = await (list.length > 1 ? list.shift() : list[0]);
+    const reply = await Promise.race([list.length > 1 ? list.shift() : list[0], stopped(init.signal)]);
     if (reply === 'cut' || !reply) throw new TypeError('Failed to fetch');
     return {
       status: reply.status,

@@ -4,6 +4,7 @@ import { need } from '../support/screen';
 import { modalText, press } from './board-parts-scene';
 import { both, finButton, finished, inspected, inspector, mine, only, openDone, photos } from './finish-scene';
 import { type Answer, ok, refuse, sentOf, type Step, together, wait } from './home-screen';
+import { alertsOf, hangOnce, keysOf, SLOW } from './lost-answer';
 
 const LOST = '연결이 끊겼어요. 다시 연결되면 한 번 더 눌러 주세요.';
 const URL = '/api/orders/3/production/date-done';
@@ -15,7 +16,7 @@ describe('날짜 몫의 제작 완료', () => {
   it('카드에서 누르면 그날 제품만 묻고, 저장하면 화면을 다시 받는다', async () => {
     const seen = await inspector([ok({})], [...ask(), only]);
     expect(modalText()).toContain('12/16 제품');
-    expect(sentOf(seen)).toEqual([['POST', URL, { date: '2026-12-16', done: true, idempotency_key: expect.stringMatching(/^date-/) }]]);
+    expect(sentOf(seen)).toEqual([['POST', URL, { date: '2026-12-16', done: true }]]);
     expect(reloaded(seen.log)).toBe(true);
   });
 
@@ -38,6 +39,26 @@ describe('날짜 몫의 제작 완료', () => {
     expect(sentOf(seen)).toHaveLength(2);
     expect(reloaded(seen.log)).toBe(true);
     expect(seen.shots[seen.shots.length - 2]?.[1].html).toContain(text);
+  });
+
+  it('끊긴 뒤 다시 누르면 같은 열쇠로 보내고, 거절을 받았으면 다른 열쇠로 보낸다', async () => {
+    const [first, again, next] = keysOf(await inspector(['cut', refuse('보류 중이에요.'), ok({})], [...ask(), only, only, only]));
+    expect(first).toMatch(/\S/);
+    expect(again).toBe(first);
+    expect(next).not.toBe(first);
+  });
+
+  it('20초 동안 답이 없으면 끊고 다시 누르게 한다', async () => {
+    const seen = await inspector([ok({})], [...ask(), only, wait(20_000), only], { before: hangOnce });
+    expect(seen.shots[seen.shots.length - 2]?.[1].html).toContain(SLOW);
+    expect(sentOf(seen)).toHaveLength(2);
+    expect(reloaded(seen.log)).toBe(true);
+  });
+
+  it('이미 다음 단계로 넘어간 주문이면 까닭을 보이고 화면을 다시 받는다', async () => {
+    const seen = await inspector([[409, { success: false, data: { code: 'INVALID_STAGE' }, error: '생산 단계 주문이 아니에요.' }]], [...ask(), only]);
+    expect(alertsOf(seen)).toEqual(['생산 단계 주문이 아니에요.']);
+    expect(reloaded(seen.log)).toBe(true);
   });
 
   it('두 번 잇달아 눌러도 한 번만 보낸다', async () => {

@@ -97,6 +97,58 @@ describe('받지 않을 때', () => {
   });
 });
 
+/** 받는 중에 내가 저장했다고 알린다. 카드는 저장한 것으로 먼저 고쳐 둔다. */
+const wrote = (action: string, data: unknown): Step => () => {
+  document.dispatchEvent(new CustomEvent('foms:prod-parts-written', { detail: { action, data } }));
+};
+const mine = (spot: string): Step => () => { cardOf(spot).dataset.pickedName = '내 이름'; };
+const ask: Step = () => { hooks().syncTick?.(); };
+const held = { kind: 'hold', text: '보류', why: '보류한 주문이에요.' };
+const others = line('cut', '3/1', 'need', { picked_by_name: '이영희', picked_by_user_id: 91 });
+
+describe('받는 중에 내가 저장한 카드', () => {
+  const during = (...steps: Step[]): Step => together(ask, mine('2/1'), ...steps);
+
+  it('옛 답으로 덮지 않고, 다른 카드는 고치고, 다음에 같은 때부터 다시 받는다', async () => {
+    const seen = await floor('board-lead', [synced([taken, others])], [during(wrote('start', { mark: mark('2/1', 'need', [ME]) }))]);
+    expect([cardOf('2/1').dataset.pickedName, cardOf('3/1').dataset.pickedName]).toEqual(['내 이름', '이영희']);
+    expect(arrived(seen)).toBeGreaterThan(0);
+    const again = await floor('board-lead', [synced([taken]), synced([taken]), synced([])], [
+      during(wrote('start', { mark: mark('2/1', 'need', [ME]) })), tick, tick]);
+    expect(sinces(again)).toEqual([FIRST, FIRST, LATER]);
+    expect(cardOf('2/1').dataset.pickedName).toBe('김철수');
+  });
+
+  it.each([['바꾼 카드', 'applied'], ['건너뛴 카드', 'skipped']])('여러 장을 함께 저장했으면 %s도 덮지 않는다', async (_name, list) => {
+    await floor('board-lead', [synced([taken, others])], [during(wrote('bulk', { [list]: [mark('2/1', 'basic')] }))]);
+    expect([cardOf('2/1').dataset.pickedName, cardOf('3/1').dataset.pickedName]).toEqual(['내 이름', '이영희']);
+  });
+
+  it('그 주문이 막혔는지도 옛 답으로 고치지 않는다', async () => {
+    await floor('board-lead', [synced([], { blocks: { 2: { all: held }, 3: { all: held } } })], [during(wrote('start', { mark: mark('2/1', 'need', [ME]) }))]);
+    expect([cardOf('2/1').dataset.ppBlock ?? '', cardOf('3/1').dataset.ppBlock]).toEqual(['', 'hold']);
+  });
+
+  it('제작 완료처럼 어느 주문인지 적히지 않은 저장이면 그 답은 그리지 않는다', async () => {
+    const seen = await floor('board-lead', [synced([taken, others]), ok({}), synced([others])], [during(wrote('complete', {})), tick]); // 가운데 답은 탭 숫자의 것이다.
+    expect(cardOf('2/1').dataset.pickedName).toBe('내 이름');
+    expect(sinces(seen)).toEqual([FIRST, FIRST]);
+    expect(cardOf('3/1').dataset.pickedName).toBe('이영희');
+  });
+
+  it('받기 전에 저장한 것은 받은 대로 그린다', async () => {
+    const seen = await floor('board-lead', [synced([taken]), synced([])], [wrote('start', { mark: mark('2/1', 'need', [ME]) }), ask, tick]);
+    expect(cardOf('2/1').dataset.pickedName).toBe('김철수');
+    expect(sinces(seen)).toEqual([FIRST, LATER]);
+  });
+
+  it('저장을 거절당해 받는 것이면 막힌 것은 바로 그린다', async () => {
+    await floor('board-lead', [synced([], { blocks: { 2: { all: held } } })], [
+      together(() => { hooks().syncTick?.(true); }, wrote('start', { mark: mark('2/1', 'need', [ME]) }))]);
+    expect(cardOf('2/1').dataset.ppBlock).toBe('hold');
+  });
+});
+
 describe('다른 부품이 바로 받게 할 때', () => {
   it('저장이 막혔다는 답을 받으면 확인 창에 걸린 카드도 막힌 것으로 바꾼다', async () => {
     const seen = await floor('board-lead', [

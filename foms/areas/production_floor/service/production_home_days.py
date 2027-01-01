@@ -14,6 +14,7 @@ from foms.areas.production_base.service.ship_dates import (
     PANE_NONE,
     PANE_PAST,
     PANE_RECENT,
+    pane_key,
     pane_slots,
 )
 from foms.areas.production_floor.service.cancel_rows import attach_cancel
@@ -79,6 +80,19 @@ def _first_pane(strip: list[dict[str, Any]], footer: list[dict[str, Any]]) -> st
     return next((b['key'] for b in nearest if b['total']), strip[1]['key'])
 
 
+def _chosen_pane(selected: Any, today: datetime.date) -> str:
+    """주소 ``day=`` 가 가리키는 장 열쇠. 오늘과 지난 7일은 날마다 선 줄이 없고 '지난 7일' 장에 들어 있다.
+
+    어제 그린 화면에서 '내일' 줄을 오늘 누르면 오늘 날짜가 온다. 그 밖의 글자는 그대로 돌려준다.
+    """
+    key = str(selected or '')
+    try:
+        day = datetime.date.fromisoformat(key)
+    except ValueError:
+        return key
+    return PANE_RECENT if pane_key(day, today) == PANE_RECENT else key
+
+
 def production_home_days(
     rows: list[dict[str, Any]], today: datetime.date | None = None, selected: Any = None, *, past_hidden: int = 0,
     focus_order: int | None = None, pre_rows: list[dict[str, Any]] | None = None,
@@ -111,7 +125,7 @@ def production_home_days(
     gone = place_cancels(cancel_rows or [], today)
     for pane in panes:
         attach_cancel(pane, gone.get(pane['key'], []))
-    key = str(selected or '')
+    key = _chosen_pane(selected, today)
     auto = not any(p['key'] == key for p in panes)
     if auto and focus_row is not None:
         key, auto = pane_slots(focus_row, today)[0][0], False

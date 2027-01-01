@@ -9,7 +9,7 @@ import { inspectUpload } from './inspect-upload';
 import type { Draft } from './inspect-upload-draft';
 import { isMade, paint, readPhotos, storePhotos } from './inspect-photos-card';
 import { asked, closeDelete, deleteBox, openPhotos, removePhoto } from './inspect-photos-delete';
-import { beginDraft, confirmBox, draft, drawDraft, dropDraft, openViewer, photoViewer, upBox } from './inspect-photos-draft';
+import { beginDraft, confirmBox, draft, drawDraft, dropDraft, hasUnsaved, openViewer, photoViewer, upBox } from './inspect-photos-draft';
 import { closeUpload, lock, openUpload, saveUpload } from './inspect-photos-window';
 import { setStatus } from './parts-answer';
 
@@ -46,7 +46,8 @@ async function sendThenRun(run: HTMLElement, now: Draft, pending: Pending): Prom
   now.busy = false;
   pending.busy = false;
   dialog?.busy(false, pending.run);
-  drawDraft();
+  lock(now.box, false);
+  if (draft === now) drawDraft();
   if (failed) dialog?.error(failed.message);
   else run.click();
 }
@@ -103,6 +104,8 @@ function onChoose(event: Event): void {
   const input = event.target as HTMLInputElement;
   if (!draft || draft.busy || !input.hasAttribute('data-pp-insp-file')) return;
   for (const file of input.files ?? []) draft.items.push({ file, url: URL.createObjectURL(file), fresh: true });
+  // 칸을 계속 쓰므로 비워야 같은 사진을 다시 고를 수 있다.
+  input.value = '';
   drawDraft();
 }
 
@@ -168,6 +171,8 @@ export function startInspectPhotos(): void {
   watchConfirm();
   document.addEventListener('keydown', onKey, true);
   document.addEventListener(WRITTEN, onWritten);
+  const host = window as { fomsUnsaved?: Record<string, () => boolean> };
+  (host.fomsUnsaved ??= {}).photos = hasUnsaved;
   offer<InspectPhotos>('FomsInspectPhotos', { offer: offerPhotos, paint });
   const watch = new MutationObserver(paint);
   watch.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-state', 'data-pp-block', 'data-pp-insp'] });

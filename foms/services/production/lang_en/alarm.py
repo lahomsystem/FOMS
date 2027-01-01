@@ -73,6 +73,12 @@ WORDS: dict[str, object] = {
     "보낸 사람: {name}": "From: {name}",
     "긴급 알림": "Urgent alert",
     "상세 내용은 알림 패널을 확인하세요.": "See the alert list for details.",
+    "쓰던 내용이 아직 저장되지 않았어요.": "Your work is not saved yet.",
+    "지금 이동하면 쓰던 내용이 사라져요. 알림 온 주문은 나중에 종 모양 알림 목록에서 열 수 있어요.":
+        "If you leave now, you will lose it. You can open this order later from the bell list.",
+    "저장하지 않고 이동": "Leave without saving",
+    "계속 쓰기": "Keep writing",
+    "로그인이 풀렸습니다. 다시 로그인해 주세요.": "You were logged out. Please log in again.",
     "확인 처리에 실패했습니다. 다시 눌러 주세요.": "Could not save OK. Tap again.",
     "확인 처리 중 오류가 났습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.": "Something went wrong. Check the internet and tap again.",
     # 소리 안내(urgent-sound.js — 긴급 창 안 한 줄)

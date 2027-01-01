@@ -53,17 +53,28 @@ function photoGrid(photos: Photo[]): HTMLElement {
   return grid;
 }
 
+/** 카메라가 열려 있는 동안 새로 만들면 찍은 사진이 들어오지 않으므로, 한 번 만든 칸을 계속 쓴다. */
+function pickersIn(box: HTMLElement): HTMLElement {
+  const made = box.querySelector<HTMLElement>('.pp-insw__pick');
+  if (made) return made;
+  const pick = el('div', 'pp-insw__pick');
+  pick.append(picker('cam', CAM, '카메라로 찍기'), picker('gal', PIC, '갤러리에서 고르기'));
+  box.textContent = '';
+  box.appendChild(pick);
+  return pick;
+}
+
 /** `save` 는 올리기 창의 저장 단추다. [검수 완료] 창은 확인 창의 단추를 쓰므로 null 이다. */
 export function drawCells(draft: Draft, save: HTMLElement | null): void {
   const { box, items } = draft;
   const head = el('p', 'pp-insw__h');
-  const pick = el('div', 'pp-insw__pick');
+  const pick = pickersIn(box);
   const fresh = items.filter((photo) => photo.fresh).length;
   head.appendChild(el('span', '', `${draft.fin ? '최종 검수 사진 ' : '올릴 사진 '}${items.length}장`));
   head.appendChild(el('small', '', '시공기사의 출고 · 시공 탭에 보입니다'));
-  pick.append(picker('cam', CAM, '카메라로 찍기'), picker('gal', PIC, '갤러리에서 고르기'));
-  box.textContent = '';
-  box.append(head, pick, photoGrid(items));
+  for (const node of Array.from(box.children)) if (node !== pick) node.remove();
+  pick.before(head);
+  pick.after(photoGrid(items));
   box.hidden = false;
   if (!save) return;
   save.textContent = fresh ? `사진 ${fresh}장 저장` : '저장';

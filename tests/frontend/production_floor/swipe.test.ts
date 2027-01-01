@@ -82,11 +82,28 @@ describe('손으로 밀기', () => {
 });
 
 describe('단추와 화살표 키', () => {
-  it('잇달아 눌러도 한 장만 넘어간다', async () => {
-    await swiped([together(next, next), wait(150), back, wait(150)]);
-    expect(picture().getAttribute('src')).toContain('orders/2/drawing/1.png');
-    await swiped([together(next, next), wait(150)]);
-    expect(picture().getAttribute('src')).toContain('orders/2/drawing/2.png');
+  it('미끄러지는 사이에 잇달아 눌러도 누른 만큼 넘어가고, 끝 장에서 멈춘다', async () => {
+    await swiped([together(next, next, next), wait(500)]);
+    expect(viewer().querySelector('[data-pp-v-page]')?.textContent).toBe('4 / 8');
+    await swiped([next, wait(100), next, wait(100), next, wait(100), back, wait(500)]);
+    expect(viewer().querySelector('[data-pp-v-page]')?.textContent).toBe('3 / 8');
+    await swiped([together(next, back), wait(500)], { nth: 1 });
+    expect(viewer().querySelector('[data-pp-v-page]')?.textContent).toBe('2 / 8');
+    await swiped([together(...Array.from({ length: 12 }, () => next)), wait(500)]);
+    expect(viewer().querySelector('[data-pp-v-page]')?.textContent).toBe('8 / 8');
+    expect(picture().style.transform).toBe('');
+  });
+
+  it('미끄러지는 사이에 손을 대면 그 장을 바로 열고 이어서 민다', async () => {
+    await swiped([next, down, pointer('pointermove', 200), pointer('pointerup', 200), wait(500)]);
+    expect(viewer().querySelector('[data-pp-v-page]')?.textContent).toBe('3 / 8');
+  });
+
+  it('다 미끄러지면 전환 효과를 남기지 않는다', async () => {
+    await swiped([next, wait(150), wait(150)]);
+    expect(picture().style.transition).toBe('');
+    await swiped([down, pointer('pointermove', 360), pointer('pointerdown', 300, 100, { pointerId: 2, isPrimary: false })]);
+    expect([picture().style.transition, picture().style.transform]).toEqual(['', '']);
   });
 
   it('키운 채로는 바로 넘긴다', async () => {
@@ -144,8 +161,12 @@ describe('다음 장 그림', () => {
     const before = (): void => {
       asked.push('|');
       vi.stubGlobal('Image', class {
+        onload: (() => void) | null = null;
         onerror: (() => void) | null = null;
-        set src(value: string) { asked.push(value.slice(-13)); if (value.includes('orders/1/drawing/2')) queueMicrotask(() => this.onerror?.()); }
+        set src(value: string) {
+          asked.push(value.slice(-13));
+          if (value) queueMicrotask(() => (value.includes('orders/1/drawing/2') ? this.onerror?.() : this.onload?.()));
+        }
         decode(): Promise<void> { return Promise.reject(new Error('못 받음')); }
       });
     };

@@ -84,6 +84,11 @@ SCRIPT: dict[str, str | tuple[str, str]] = {
     "방금 받음": "Updated",
     "{n}분 전에 받음": "{n} min ago",  # 위 줄이 한 줄에 들어가도록 짧은 단위를 쓴다
     "연결이 끊겼어요. 다시 연결되면 한 번 더 눌러 주세요.": "Connection lost. Tap again once you are back online.",
+    "응답이 없어요. 와이파이를 확인하고 다시 눌러 주세요.": "No response. Check the Wi-Fi and tap again.",
+    "생산 기록을 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.": "Could not load the production note. Tap again in a moment.",
+    "그림을 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.": "Could not load the picture. Tap again in a moment.",
+    "도면이 바뀌었어요. 새 도면을 불러올게요.": "The drawing changed. Loading the new one.",
+    "도면이 바뀌어서 이전 기록으로 저장했어요.": "The drawing changed, so this was saved as an old note.",
     "처리하지 못했어요": "Could not save. Try again.",
     "방금 도면 바뀜": "Drawing just changed",  # 열려 있던 작업판 카드가 새 도면으로 바뀐 표시
 }

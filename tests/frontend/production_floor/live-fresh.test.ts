@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { cardOf, keyOf } from './board-parts-scene';
-import { click, type Step, wait } from './home-screen';
+import { type Answer, click, type Step, wait } from './home-screen';
 import { floor, leave, line, onlyNew, signal, synced } from './sync-scene';
 
 const STORE = 'foms.prod.drawingFresh.v1';
@@ -13,6 +13,8 @@ const badge = (spot: string): string | undefined => cardOf(spot).querySelector('
 const drawings = (order: number, ...spots: string[]) => synced([], { blocks: { [order]: { dkeys: spots.map(keyOf) } } });
 /** 화면을 다시 받은 횟수. 시험에서는 답을 주지 않아 화면은 그대로다. */
 const reloads = (seen: { log: unknown[][] }): number => seen.log.filter(([kind, url]) => kind === 'fetch' && !String(url).startsWith('/api/')).length;
+/** 화면을 받기는 했지만 바꿀 자리가 없는 답. 못 받으면 다음에 또 받으므로 받은 것으로 해 둔다. */
+const received: Answer = [200, '<p>다른 화면</p>'];
 const later = wait(1000);
 
 describe('받은 도면 목록이 화면과 다를 때', () => {
@@ -23,7 +25,7 @@ describe('받은 도면 목록이 화면과 다를 때', () => {
   });
 
   it('같은 목록으로는 다시 받지 않고, 목록이 또 바뀌면 다시 받는다', async () => {
-    const answers = [drawings(14, '14/2', '14/3'), 'cut' as const, drawings(14, '14/3', '14/2'), drawings(14, '14/2', '14/4'), 'cut' as const];
+    const answers = [drawings(14, '14/2', '14/3'), received, drawings(14, '14/3', '14/2'), drawings(14, '14/2', '14/4'), received];
     const seen = await floor('mine-cutter', answers, [signal(14), later, signal(14), later, signal(14), later]);
     expect(reloads(seen)).toBe(2);
     expect(kept()).toEqual([`14|${keyOf('14/2')}`, `14|${keyOf('14/3')}`, `14|${keyOf('14/4')}`]);

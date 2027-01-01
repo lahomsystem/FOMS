@@ -152,14 +152,14 @@ def test_날짜_탭은_2주_띠와_고른_날_한_장을_그린다(client) -> No
     # 금액 없음(D7) · 작업 시트로 감
     assert "/erp/production/sheet/" in pane
 
-    # ?day= 로 고른 날이 열린다. 모르는 값(오늘 열쇠 포함 — 오늘 날 줄이 없다)이면 내일(조각도 같다 — 머리글이 고른 날과
-    # 달라 JS 가 실패로 본다)
+    # ?day= 로 고른 날이 열린다. 모르는 값이면 내일(조각도 같다 — 머리글이 고른 날과 달라 JS 가 실패로 본다).
+    # 오늘은 날 줄이 없어 오늘이 든 '지난 7일' 장이 열린다
     picked = open_home(client, None, tab=None, day="none", device=None)
     assert 'data-foms-home-daypane="none">' in picked and f'data-foms-home-daypane="{first_key}"' not in picked
     assert f'data-foms-home-daypane="{first_key}">' in open_home(client, None, tab=None, day="뭐지", device=None)
-    for unknown in ("뭐지", today_key):
-        piece = get_home(client, None, tab=None, day=unknown, view="day", device=None)
-        assert piece.headers["X-FOMS-HOME-DAY"] == first_key, unknown
+    for asked, opened in (("뭐지", first_key), (today_key, "recent")):
+        piece = get_home(client, None, tab=None, day=asked, view="day", device=None)
+        assert piece.headers["X-FOMS-HOME-DAY"] == opened, asked
     # 다른 탭에서 view=day 는 조각이 아니라 그 탭 페이지(날짜 · 도면 카드 탭만 날 조각이 있다)
     steps = get_home(client, None, tab="steps", view="day", device=None)
     assert "X-FOMS-HOME-DAY" not in steps.headers and 'data-foms-home-tab="steps"' in steps.get_data(as_text=True)
@@ -289,10 +289,10 @@ def test_날짜_띠_규칙() -> None:
     assert by["none"]["wait_head"] == {"text": "출고일이 없어 마감이 없어요", "state": ""}
     assert by["past"]["title"] == past_ship_days(7) and by["none"]["title"] == NO_SHIP_DAY
     assert by["later"]["wait_head"] is None and by["2026-11-14"]["wait_head"] is None
-    # 고른 날: 아는 열쇠만 — 오늘 열쇠는 이제 장이 아니다
+    # 고른 날: 아는 열쇠만 — 오늘은 오늘이 든 '지난 7일' 장
     assert production_home_days(rows, today, "past")["selected"] == "past"
     assert production_home_days(rows, today, "2026-12-25")["selected"] == "2026-11-12"
-    assert production_home_days(rows, today, "2026-11-11")["selected"] == "2026-11-12"
+    assert production_home_days(rows, today, "2026-11-11")["selected"] == "recent"
     assert production_home_days([], today)["strip"][1]["segs"] == []
     # 내일이 비었으면 일이 있는 가장 가까운 장: 내일 뒤 → 그 뒤 → 지난 7일 → 지난 출고일 → 출고일 없음. 다 비면 내일
     assert production_home_days([], today)["selected"] == "2026-11-12"

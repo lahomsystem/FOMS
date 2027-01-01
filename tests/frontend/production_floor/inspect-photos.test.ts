@@ -67,6 +67,17 @@ describe('[검수 완료] 창', () => {
     expect(modalHidden()).toBe(false);
   });
 
+  it('사진 올리기가 끊긴 뒤에도 사진을 더 고르고 다시 끝낼 수 있다', async () => {
+    const seen = await inspected([listed(), 'cut', uploaded('a'), uploaded('b'), saved('1/1', 'done')], [finishInspect, choose(CONFIRM, '1.jpg'), run, choose(CONFIRM, '2.jpg'), run]);
+    expect(requests(seen)).toHaveLength(5);
+    expect(shownPhotos('1/1')).toEqual(['a', 'b']);
+  });
+
+  it('사진 올리기가 끊기면 사진 고르는 칸을 다시 누를 수 있다', async () => {
+    await inspected([listed(), 'cut'], [finishInspect, choose(CONFIRM, '1.jpg'), run]);
+    expect(Array.from(document.querySelectorAll<HTMLInputElement>(`${CONFIRM} [data-pp-insp-file]`), (input) => input.disabled)).toEqual([false, false]);
+  });
+
   it('올리는 동안 다시 누르거나 닫거나 사진을 빼도 한 번만 올린다', async () => {
     const out = click(`${CONFIRM} [data-pp-insp-rm]`);
     const seen = await inspected([listed(), uploaded('a'), saved('1/1', 'done')], [finishInspect, choose(CONFIRM, '1.jpg'), together(run, run, close, key('Escape'), out)]);

@@ -5,6 +5,7 @@ import { root } from '../lib/home';
 import { OFFLINE } from '../lib/write';
 import { addPane, hasPane, setBusy, showPane } from './days-pane';
 import { followAddress, replaceAddress } from './home-page';
+import { isNewDay, renew, watchDay } from './new-day';
 
 /** 서버가 답은 했지만 그날 목록으로 쓸 수 없을 때의 글. */
 const UNUSABLE = '그날을 받지 못했어요. 잠시 뒤 다시 눌러 주세요.';
@@ -58,6 +59,10 @@ async function receiveDay(day: string, href: string): Promise<void> {
   try {
     const response = await requestDay(href, mine.signal);
     answered = true;
+    if (receiving === mine && isNewDay(response) && renew()) {
+      dropRequest();
+      return;
+    }
     const html = await readDay(response, day);
     if (receiving !== mine) return;
     addPane(day, html);
@@ -98,5 +103,7 @@ function onClick(event: MouseEvent): void {
 
 /** 날짜 탭과 도면 카드 탭에만 고를 날이 있다. */
 export function startDays(): void {
-  if (root.querySelector('[data-foms-home-panes]')) root.addEventListener('click', onClick);
+  if (!root.querySelector('[data-foms-home-panes]')) return;
+  root.addEventListener('click', onClick);
+  watchDay();
 }

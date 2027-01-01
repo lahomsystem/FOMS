@@ -382,7 +382,7 @@ def test_js_run_is_locked_until_the_answer_and_a_late_answer_is_dropped(client, 
     done = _post(client, kim, {**rel0, "seen_cancel": True})
     res = _node(page, {"posts": [stopped, done], "previews": ["__hang", {"__hold": yes}, {"__status": 500, "body": {}}, yes],
                        "steps": [
-        {"do": "click", "key": k[0], "act": "release"}, {"do": "run"},    # 0 1  답이 안 옴 — 눌러도 안 나간다
+        {"do": "click", "key": k[0], "act": "release"}, {"do": "modal"},  # 0 1  답이 안 옴 — 단추가 잠겨 있다
         {"do": "timers"}, {"do": "modal"}, {"do": "close"},               # 2 3 4  3초 뒤 — 줄 없이 열린다
         {"do": "click", "key": k[0], "act": "release"}, {"do": "close"},  # 5 6  답이 오기 전에 닫음
         {"do": "click", "key": k[0], "act": "done"}, {"do": "answer"},    # 7 8  다른 창([재단 완료])에 늦은 답 — 버린다
@@ -390,7 +390,7 @@ def test_js_run_is_locked_until_the_answer_and_a_late_answer_is_dropped(client, 
         {"do": "click", "key": k[0], "act": "release"}, {"do": "modal"}, {"do": "run"},   # 10 11 12  서버 오류 — 줄 없이 열린다 · 누르면 멈춤
         {"do": "run"}]})                                                  # 13  다시 물어 줄이 뜬 뒤 한 번 더 — 같이 취소
     out = res["out"]
-    assert out[0]["modal"]["run"]["locked"] is True and out[1]["sent"] == 0 and out[1]["modal"]["hidden"] is False
+    assert out[0]["modal"]["run"]["locked"] is True and out[1]["modal"]["run"]["locked"] is True and out[1]["modal"]["hidden"] is False
     assert out[3]["modal"]["body"] == "" and out[3]["modal"]["run"]["locked"] is False
     assert out[7]["modal"]["title"] == "재단 완료할까요?" and out[7]["modal"]["run"]["locked"] is False
     assert out[8]["modal"]["body"] == "" and out[8]["modal"]["title"] == "재단 완료할까요?"

@@ -6,19 +6,25 @@ import { pageZoom } from '../../shell/zoom';
 import { root } from '../lib/home';
 import { type Swipe, board, zoom } from '../lib/links';
 import { leaveTo, listOf, sheetsOf } from './swipe-list';
-import { moved, receiveNeighbors } from './swipe-picture';
+import { headTo, moved, receiveNeighbors } from './swipe-picture';
 import { isWriting, picture, viewer } from './viewer-state';
 import { stage } from './zoom-scale';
 
 /** 이보다 많이 밀면 넘긴다. */
 const TURN_PX = 90;
 const SLIDE_MS = 150;
+/** 이 안에 다시 누르면 미끄러지지 않고 바로 연다. */
+const QUICK_MS = 300;
 const EASE = 'transform .15s ease-out';
 
 /** 미는 손가락과 처음 댄 자리, 그때부터 움직인 거리. */
 let drag: { id: number; x: number; y: number; dx: number; dy: number } | null = null;
-let turning = false;
+/** 미끄러지는 동안만 있다. 떠날 장, 가는 방향, 미는 거리. */
+let turning: { card: HTMLElement | null | undefined; direction: number; width: number } | null = null;
 let timer = 0;
+/** 다 미끄러진 뒤 전환 효과를 지운다. */
+let calm = 0;
+let pressedAt = 0;
 /** 옆으로 민 뒤에 따라오는 누르기를 막는다. 그림이 아닌 파일이 새 창으로 열리지 않게 한다. */
 let swallow = false;
 
@@ -28,63 +34,103 @@ const isIdle = (): boolean => !!picture && !viewer?.hidden && !turning && !isWri
 
 const isFree = (): boolean => isIdle() && !isBig();
 
+function stopEase(): void {
+  window.clearTimeout(calm);
+  picture.style.transition = '';
+}
+
+/** 전환 효과가 남아 있으면 확대하거나 밀 때 그림이 손가락보다 늦게 따라온다. */
 function slide(px: number, smooth: boolean): void {
+  window.clearTimeout(calm);
   picture.style.transition = smooth ? EASE : 'none';
   picture.style.transform = px ? `translateX(${px / pageZoom()}px)` : '';
+  if (smooth && !px) calm = window.setTimeout(stopEase, SLIDE_MS);
 }
 
 function rest(): void {
-  picture.style.transition = '';
+  stopEase();
   picture.style.transform = '';
 }
 
+const at = (): { list: HTMLElement[]; index: number } => board()?.at() ?? { list: [], index: 0 };
+
 /** 그 방향으로 넘길 장이 없는지. */
 function isEnd(direction: number): boolean {
-  const { list, index } = board()?.at() ?? { list: [], index: 0 };
+  const { list, index } = at();
   return index + direction < 0 || index + direction >= list.length;
 }
 
-/** 지금 장을 옆으로 밀어내고, 다 밀리면 다음 장을 반대쪽에서 들인다. */
-function turn(direction: number): void {
-  const card = board()?.current();
-  const target = (board()?.at().index ?? 0) + direction;
-  const { width } = stage.getBoundingClientRect();
-  turning = true;
-  slide(-direction * width, true);
-  timer = window.setTimeout(() => {
-    turning = false;
-    // 넘기는 사이에 닫거나 다른 장을 골랐다.
-    if (board()?.current() !== card || !isFree()) {
-      rest();
-      return;
-    }
-    board()?.go(target);
-    slide(direction * width, false);
-    void picture.offsetWidth;
-    slide(0, true);
-  }, SLIDE_MS);
+/** 넘기는 사이에 닫거나 다른 장을 고르거나 쓰기 시작하지 않았는지. */
+const canLand = (card: HTMLElement | null | undefined, direction: number): boolean => (
+  isIdle() && board()?.current() === card && !isEnd(direction));
+
+/** 넘어가던 장을 연다. `smooth` 면 반대쪽에서 미끄러져 들어온다. */
+function land(smooth: boolean): void {
+  if (!turning) return;
+  const { card, direction, width } = turning;
+  window.clearTimeout(timer);
+  turning = null;
+  if (isBig()) {
+    stopEase();
+    return;
+  }
+  rest();
+  if (!canLand(card, direction)) return;
+  board()?.go(at().index + direction);
+  if (!smooth) return;
+  slide(direction * width, false);
+  void picture.offsetWidth;
+  slide(0, true);
 }
 
+/** 지금 장을 옆으로 밀어내고, 다 밀리면 다음 장을 들인다. */
+function turn(direction: number): void {
+  const { width } = stage.getBoundingClientRect();
+  slide(-direction * width, true);
+  turning = { card: board()?.current(), direction, width };
+  timer = window.setTimeout(() => land(true), SLIDE_MS);
+}
+
+/** 미끄러지는 사이에 또 눌렀으면 미끄러짐을 멈추고, 이미 가기로 한 장수를 돌려준다. */
+function takeTurning(): number {
+  if (!turning) return 0;
+  const { card, direction } = turning;
+  window.clearTimeout(timer);
+  turning = null;
+  rest();
+  return board()?.current() === card ? direction : 0;
+}
+
+/** 누른 만큼 넘긴다. 잇달아 누르거나 키운 채로 누르면 미끄러지지 않고 바로 그 장을 연다. */
 function step(direction: number): void {
+  const quick = !!turning || Date.now() - pressedAt < QUICK_MS;
+  const pending = takeTurning();
   if (!isIdle()) return;
-  const end = isEnd(direction);
-  if (!isBig()) {
-    if (end) slide(0, true);
-    else turn(direction);
-  } else if (!end) {
-    // 키운 채로 단추를 누르면 미끄러지지 않고 바로 넘긴다.
-    board()?.go((board()?.at().index ?? 0) + direction);
+  pressedAt = Date.now();
+  const { list, index } = at();
+  const target = Math.max(0, Math.min(index + pending + direction, list.length - 1));
+  if (target === index) {
+    if (!isBig()) slide(0, true);
+    return;
   }
+  headTo(direction);
+  if (!quick && !isBig()) {
+    turn(direction);
+    return;
+  }
+  if (!isBig()) rest();
+  board()?.go(target);
 }
 
 function onPointerDown(event: PointerEvent): void {
   swallow = false;
   if (!event.isPrimary) {
     // 두 번째 손가락이 닿으면 확대다.
-    if (drag) slide(0, true);
+    if (drag) rest();
     drag = null;
     return;
   }
+  if (turning) land(false);
   if (!isFree() || event.button > 0) return;
   drag = { id: event.pointerId, x: event.clientX, y: event.clientY, dx: 0, dy: 0 };
   try {
@@ -169,5 +215,5 @@ export function startSwipe(): void {
   if (picture) listenToPicture();
   offer<Swipe>('FomsPartsSwipe', { list: listOf, sheets: sheetsOf, leaveTo, moved, step, onKey });
   document.addEventListener('keydown', onArrow);
-  stopWhenRemoved(root, [() => document.removeEventListener('keydown', onArrow), () => window.clearTimeout(timer)]);
+  stopWhenRemoved(root, [() => document.removeEventListener('keydown', onArrow), () => window.clearTimeout(timer), () => window.clearTimeout(calm)]);
 }

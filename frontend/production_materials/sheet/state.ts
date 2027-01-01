@@ -30,8 +30,8 @@ export const sheetOf = (ctx: OpenSheet): Sheet => ctx.sheets[ctx.cur] as Sheet;
 export const materialOf = (ctx: OpenSheet, id: number): Material | undefined => ctx.mats.find((p) => p.id === id);
 
 /** 이 도면에 넣은 양. 아직 없으면 첫 모델 번호에 0 으로 만든다. */
-export function amountOf(ctx: OpenSheet, p: Material): Amount {
-  return stateOf(ctx).v[p.id] ??= { model: isEtc(p) ? null : (p.models || [])[0] || '', n: 0 };
+export function amountOf(ctx: OpenSheet, p: Material, i = ctx.cur): Amount {
+  return stateOf(ctx, i).v[p.id] ??= { model: isEtc(p) ? null : (p.models || [])[0] || '', n: 0 };
 }
 
 /** 줄로 보일 자재. 늘 보이는 것 뒤에 이 도면에 더한 것이 온다. */
@@ -83,7 +83,18 @@ export function payload(ctx: OpenSheet, i = ctx.cur): { lines: SentLine[]; none:
 export const signature = (ctx: OpenSheet, i = ctx.cur): string => JSON.stringify(payload(ctx, i));
 
 /** 지금 도면에 저장하지 않은 것이 있는지. */
-export const isDirty = (ctx: OpenSheet): boolean => ctx.base[ctx.cur] !== signature(ctx);
+export const isDirty = (ctx: OpenSheet): boolean => ctx.sheets.length > 0 && ctx.base[ctx.cur] !== signature(ctx);
+
+/** 저장을 보낸 뒤 더 고친 도면. 넘어가며 버린 도면은 고친 것이 아니다. */
+export function editedSince(ctx: OpenSheet, at: number, sent: string): Map<string, SheetState> {
+  const edited = ctx.sheets.flatMap((sheet, i): [string, SheetState][] => {
+    const s = stateOf(ctx, i);
+    const now = signature(ctx, i);
+    const same = now === (i === at ? sent : ctx.base[i]) || (s.back && now === ctx.base[i]);
+    return same ? [] : [[sheet.ident, s]];
+  });
+  return new Map(edited);
+}
 
 export function usedLines(ctx: OpenSheet, i: number): UsedLine[] {
   const s = stateOf(ctx, i);

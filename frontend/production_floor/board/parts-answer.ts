@@ -6,7 +6,7 @@ import { root } from '../lib/home';
 import { hooks, type Mark, near, type Pending, type ReadyFactory, words } from '../lib/links';
 import { applyMark, type Block, setBlock } from './parts-cards';
 import { type Card, findCard, others } from './parts-others';
-import { OFFLINE, type Reply } from './parts-request';
+import { answered, OFFLINE, type Reply, SLOW } from './parts-request';
 import { closeModal, setBusy } from './parts-window';
 
 interface Skipped {
@@ -44,6 +44,9 @@ interface Done {
   bad: boolean;
 }
 
+/** 저장됐는지 답을 받지 못한 일. */
+const unsure = new WeakSet<Pending>();
+
 /** 이렇게 거절되면 그 주문의 카드를 바로 다시 받는다. */
 const STOP_CODES = ['HOLD_ACTIVE', 'DRAWING_REVISING', 'NOT_IN_PRODUCTION', 'CANCEL_NOTICE_STALE'];
 
@@ -66,12 +69,13 @@ function skippedText(skipped: Skipped[]): string {
   return skipped.length ? `${skipped.length}장은 그사이 다른 사람이 바꿨어요` : '';
 }
 
-function applyBulk({ applied, skipped }: Saved): Done {
+/** 답이 끊겨 다시 눌렀으면(again) 앞서 처리된 장도 센다. */
+function applyBulk({ applied, skipped }: Saved, again: boolean): Done {
   const saved = applied ?? [];
   const missed = skipped ?? [];
   for (const mark of saved) findCard(mark.order_id, mark.drawing_key).forEach((card) => applyMark(card, mark));
   for (const { order_id, drawing_key, mark } of missed) findCard(order_id, drawing_key).forEach((card) => applyMark(card, mark));
-  const changed = saved.filter((mark) => mark.changed).length;
+  const changed = saved.filter((mark) => mark.changed || again).length;
   const text = changed ? `${changed}장 ${others.basic.toward} 했어요` : '';
   return { text: [text, skippedText(missed)].filter(Boolean).join(' · '), bad: missed.length > 0 };
 }
@@ -101,7 +105,7 @@ function markStart(data: Saved): string {
 
 function applySaved(job: Pending, data: Saved): Done {
   const finished = job.action === 'complete' || (job.action === 'factory' && Boolean(data.final));
-  const done = job.action === 'bulk' ? applyBulk(data) : { text: doneText(job, finished), bad: false };
+  const done = job.action === 'bulk' ? applyBulk(data, unsure.has(job)) : { text: doneText(job, finished), bad: false };
   if (data.gave && !data.gave.self) done.text = `${data.gave.to.name}에게 줬어요`;
   if (finished) findCard(attr(firstOf(job), 'data-order-id')).forEach((card) => setBlock(card, others.cfg.done_block as Block | undefined));
   if (isFinish(job)) return done;
@@ -127,6 +131,11 @@ function askFinish(job: Pending, data: Saved): boolean {
   return true;
 }
 
+/** 답이 끊겼다가 다시 눌러 저장됐으면 그사이 바뀐 다른 카드까지 새로 받는다. */
+function reload(job: Pending): void {
+  if (unsure.delete(job)) hooks()?.syncTick?.(true);
+}
+
 function accept(job: Pending, data: Saved): void {
   const wasFinish = isFinish(job);
   const done = applySaved(job, data);
@@ -134,9 +143,11 @@ function accept(job: Pending, data: Saved): void {
   setBusy(false);
   if (askFinish(job, data)) {
     setStatus(done.text, false);
+    reload(job);
     return;
   }
   closeModal();
+  reload(job);
   setStatus(done.text + (job.finish && !wasFinish ? ' · 제작 완료는 못 했어요' : ''), done.bad);
   if (data.notice) others.crew?.notice(firstOf(job), data.notice);
 }
@@ -150,7 +161,8 @@ function refuse(job: Pending, { mark, code = '' }: Saved, text: string): void {
   modal.lost(text, modal.nowLine(mark));
 }
 
-export function takeAnswer(job: Pending, { ok, kind, status, message, data: answer }: Reply<SavedBody>): void {
+export function takeAnswer(job: Pending, reply: Reply<SavedBody>): void {
+  const { ok, kind, status, message, data: answer } = reply;
   const { modal } = others;
   const body = answer ?? {};
   const data = body.data ?? {};
@@ -159,8 +171,10 @@ export function takeAnswer(job: Pending, { ok, kind, status, message, data: answ
     return;
   }
   setBusy(false);
+  if (!answered(reply)) unsure.add(job);
   const text = reasonText(body.error) || body.message || message || OFFLINE;
-  if (status === 0 || kind === 'network' || kind === 'timeout') modal.error(OFFLINE);
+  if (kind === 'timeout') modal.error(SLOW);
+  else if (status === 0 || kind === 'network') modal.error(OFFLINE);
   else if (status === 409 || status === 403) refuse(job, data, text);
   else modal.error(text);
 }

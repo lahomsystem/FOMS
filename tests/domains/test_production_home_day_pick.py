@@ -113,6 +113,30 @@ def test_plain_account_and_mouse_pc_get_day_fragment_without_board(client, cohor
     assert "모레집" in frag and "data-pp-card" not in frag and "내일집" not in frag
 
 
+@pytest.mark.parametrize("offset", [0, -2])
+def test_날이_바뀌기_전_화면에서_누른_오늘은_오늘이_든_장으로_열린다(client, cohort, offset):  # noqa: F811
+    """어제 그린 띠의 '내일' 줄이 오늘이다. 오늘과 지난 7일은 '지난 7일' 장에 들어 있으므로 그 장을 준다."""
+    plain_order(1, day=0, started=False, name="오늘집")
+    plain_order(1, day=1, started=False, name="내일집")
+    resp = get_home(client, worker(None, name="생산"), tab=None, day=_day(offset), view="day")
+    frag = resp.get_data(as_text=True)
+    assert resp.headers["X-FOMS-HOME-DAY"] == "recent" and _pane_keys(frag) == ["recent"] and "오늘집" in frag
+    page = open_home(client, None, tab=None, day=_day(offset))
+    assert _pane_keys(page) == ["recent"]
+    # 대조군: 모르는 글자와 한참 지난 날은 지금처럼 처음 여는 장
+    for unknown in ("뭐지", _day(-30)):
+        assert _pane_keys(open_home(client, None, tab=None, day=unknown)) == [_day(1)], unknown
+
+
+def test_날_조각과_숫자_답은_서버의_오늘을_머리글로_알린다(client, cohort):  # noqa: F811
+    """화면이 날이 바뀐 것을 기기 시계가 아니라 서버 날짜로 확인한다."""
+    plain_order(1, day=1, started=False, name="내일집")
+    resp = get_home(client, worker(None, name="생산"), tab=None, day=_day(1), view="day")
+    assert resp.headers["X-FOMS-HOME-TODAY"] == _day(0)
+    counts = get_home(client, None, tab=None, view="counts")
+    assert counts.headers["X-FOMS-HOME-TODAY"] == _day(0) and counts.get_json()["success"] is True
+
+
 # --------------------------------------------------------------------------- #
 # ③ 셸 조각 — 서버
 # --------------------------------------------------------------------------- #
@@ -171,8 +195,11 @@ def _day_js_problems(src: str) -> list[str]:
         problems.append("같은 화면에 두 번 묶을 수 있다")
     if re.search(r"(?<![\w.])(const|let)\s", src):
         problems.append("셸 교체로 다시 실행되면 const/let 이 깨진다 — var 만")
-    if "document.addEventListener(" in src or "window.addEventListener(" in src or "setInterval(" in src:
-        problems.append("화면마다 도는 파일이 전역 리스너 · 타이머를 단다")
+    once = src[src.index("if (!G.once) {"):] if "if (!G.once) {" in src else ""
+    once = once[:once.index("\n  }\n")] if once else ""
+    if "window.addEventListener(" in src or any(
+            src.count(call) != 1 or call not in once for call in ("document.addEventListener(", "setInterval(")):
+        problems.append("전역 리스너 · 타이머를 문서에 한 번만 달지 않는다")
     return problems
 
 
@@ -187,6 +214,7 @@ def test_day_pick_js_keeps_its_promises():
     ("  var DAY_VIEW = 'day';", "  const DAY_VIEW = 'day';", "var 만"),
     ("  if (!root || root.getAttribute('data-foms-home-days-bound') === '1') { return; }\n", "  if (!root) { return; }\n",
      "두 번 묶을"),
+    ("  if (!G.once) {\n", "  if (true) {\n", "문서에 한 번만"),
 ])
 def test_day_pick_js_negative_controls(old, new, expect):
     src = DAYS_JS.read_text(encoding="utf-8")
@@ -209,18 +237,18 @@ def test_home_js_binds_globals_once_and_screen_once():
     assert "n.classList.toggle('is-on', n === navTab)" in src
 
 
-@pytest.mark.parametrize("name, guard", [
-    ("foms-production-parts-viewer.js", "if (bound.viewer === root) { return; }"),
-    ("foms-production-parts.js", "if (bound.write === root || board.root !== root) { return; }"),
-    ("foms-production-parts-sync.js", "if (bound.sync === root) { return; }"),
+@pytest.mark.parametrize("name, guard, doc_once", [
+    ("foms-production-parts-viewer.js", "if (bound.viewer === root) { return; }", "if (!bound.viewerDoc) {"),
+    ("foms-production-parts.js", "if (bound.write === root || board.root !== root) { return; }", None),
+    ("foms-production-parts-sync.js", "if (bound.sync === root) { return; }", "if (!bound.syncDoc) {"),
 ])
-def test_parts_scripts_rebind_on_new_screen_only(name, guard):
+def test_parts_scripts_rebind_on_new_screen_only(name, guard, doc_once):
     """셸 교체로 새 화면이 오면 새 화면에 묶고(옛 '한 번만' 가드는 새 화면을 버렸다), 문서 리스너 · 타이머는 하나."""
     src = (JS_DIR / name).read_text(encoding="utf-8")
     assert guard in src
     assert src.count("document.addEventListener(") <= 2 and "window.addEventListener(" not in src
     if "document.addEventListener(" in src:
-        assert "if (!bound.viewerDoc) {" in src  # viewer 만 문서 리스너(Esc · 카드 고침)를 문서에 한 번
+        assert doc_once and doc_once in src  # 문서 리스너(크게 보기의 Esc · 카드 고침, 받아 오기의 내 저장)는 문서에 한 번
     assert not re.search(r"(?<![\w.])(const|let)\s", src)
 
 

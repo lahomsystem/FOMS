@@ -37,6 +37,8 @@ export interface Draft {
   /** 뺐지만 서버에는 아직 있는 사진. */
   removed: SavedPhoto[];
   busy: boolean;
+  /** 저장을 한 번이라도 눌렀는지. 그 뒤에 온 사진 목록은 옛것이라 쓰지 않는다. */
+  sent?: boolean;
 }
 
 export const isDirty = (draft: Draft): boolean => draft.removed.length > 0 || draft.items.some((photo) => photo.fresh);

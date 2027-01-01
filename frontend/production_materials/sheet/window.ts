@@ -5,7 +5,7 @@ import { firstOf, paintCells } from './cells';
 import { draw } from './draw';
 import { Picker, closePicker } from './picker';
 import { type Answer, fetchSheets, putSheet } from './requests';
-import { emptyState, fromSheet, isDirty, payload, sheetOf, signature, stateOf } from './state';
+import { editedSince, emptyState, fromSheet, isDirty, payload, sheetOf, signature, stateOf } from './state';
 import type { OpenSheet, OrderSheets, Sheet, SheetState } from './types';
 
 const TOAST_MS = 2600;
@@ -31,13 +31,28 @@ function savedText(data: Partial<OrderSheets>): string {
   return T('저장했어요. 아직 안 넣은 도면이 {left}장 남아서 목록에 "도면 {k}/{n} 넣음"으로 보여요', { left, k: total - left, n: total });
 }
 
-function load(ctx: OpenSheet, data: Partial<OrderSheets>): void {
+/** `keep` 은 서버 값으로 덮지 않을 도면. 저장하지 않은 것으로 남는다. */
+function load(ctx: OpenSheet, data: Partial<OrderSheets>, keep?: Map<string, SheetState>): void {
   ctx.sheets = (data.sheets || []).map((sheet) => ({ ...sheet, thumb: thumbUrl(ctx.oid, sheet) }));
   ctx.st = ctx.sheets.map((sheet) => fromSheet(ctx, sheet));
   ctx.base = ctx.st.map((_, i) => signature(ctx, i));
+  ctx.st = ctx.st.map((s, i) => keep?.get(ctx.sheets[i]?.ident ?? '') ?? s);
   ctx.cur = Math.min(ctx.cur, Math.max(0, ctx.sheets.length - 1));
   fill(ctx.root.querySelector('[data-mat-list]') as Element);
   (ctx.root.querySelector('[data-mat-count]') as HTMLElement).textContent = T('도면 {n}장 — 한 장씩 넣어 주세요', { n: ctx.sheets.length });
+}
+
+/** 답을 기다리는 동안 보일 빈 창. 앞 주문의 내용을 지우고, 쓰기 단추는 보기 전용 꼴(is-ro)로 감춘다. */
+function showLoading(ctx: OpenSheet, head: string): void {
+  const find = (name: string): HTMLElement => ctx.root.querySelector(`[data-mat-${name}]`) as HTMLElement;
+  find('head').textContent = head;
+  find('count').textContent = T('불러오는 중…');
+  for (const name of ['list', 'cur', 'rows', 'extras', 'sum']) fill(find(name));
+  find('toast').hidden = true;
+  closePicker(ctx);
+  ctx.root.classList.add('is-ro');
+  ctx.root.hidden = false;
+  find('close').focus();
 }
 
 export class SheetWindow {
@@ -66,60 +81,75 @@ export class SheetWindow {
     return ctx;
   }
 
-  async open(oid: string, head: string | undefined, day: string | null): Promise<void> {
+  /** 저장하지 않은 것이 있는지. 화면을 갈아 끼워 사라진 창은 세지 않는다. */
+  hasUnsaved(): boolean {
+    return this.ctx !== null && this.ctx.root.isConnected && isDirty(this.ctx);
+  }
+
+  private shut(ctx: OpenSheet): void {
+    ctx.root.hidden = true;
+    this.ctx = null;
+  }
+
+  async open(oid: string, head = '#' + oid, day: string | null = null): Promise<void> {
     const root = lastModal();
     if (!root) return;
     this.bind(root);
     const ctx = this.newSheet(root, oid);
     this.ctx = ctx;
+    showLoading(ctx, head);
     const got = await fetchSheets(ctx);
     if (this.ctx !== ctx) return;
     if (!got.ok || !got.data.sheets?.length) {
-      this.ctx = null;
+      this.shut(ctx);
       window.alert(got.ok ? T('확정 도면이 아직 없어요') : got.error);
       return;
     }
-    (root.querySelector('[data-mat-head]') as HTMLElement).textContent = (head || '#' + oid) + ' · ' + factoriesOf(got.data.sheets);
+    (root.querySelector('[data-mat-head]') as HTMLElement).textContent = head + ' · ' + factoriesOf(got.data.sheets);
     root.classList.toggle('is-ro', !ctx.write);
     ctx.cur = firstOf(got.data, day);
     load(ctx, got.data);
-    closePicker(ctx);
-    root.hidden = false;
     draw(ctx);
-    root.querySelector<HTMLElement>('[data-mat-close]')?.focus();
   }
 
   /** 저장하지 않은 것이 있으면 묻는다. 넘어가면 이 도면을 저장된 내용으로 되돌린다. */
   private mayLeave(ctx: OpenSheet): boolean {
     if (!isDirty(ctx)) return true;
     if (!window.confirm(T('저장하지 않은 자재가 있어요. 저장하지 않고 넘어갈까요?'))) return false;
-    ctx.st[ctx.cur] = fromSheet(ctx, sheetOf(ctx));
+    ctx.st[ctx.cur] = { ...fromSheet(ctx, sheetOf(ctx)), back: true };
     return true;
   }
 
   private close(): void {
-    if (!this.ctx || !this.mayLeave(this.ctx)) return;
-    this.ctx.root.hidden = true;
-    this.ctx = null;
+    if (this.ctx && this.mayLeave(this.ctx)) this.shut(this.ctx);
   }
 
-  private show(ctx: OpenSheet, data: Partial<OrderSheets>): void {
-    load(ctx, data);
+  private show(ctx: OpenSheet, data: Partial<OrderSheets>, keep?: Map<string, SheetState>): void {
+    load(ctx, data, keep);
     draw(ctx);
     paintCells(ctx.oid, data);
   }
 
   private async save(ctx: OpenSheet): Promise<void> {
     const button = ctx.root.querySelector('[data-mat-save]') as HTMLButtonElement;
+    const { ident } = sheetOf(ctx);
+    const at = ctx.cur;
+    const sent = signature(ctx);
     button.disabled = true;
-    const got = await putSheet(ctx.oid, sheetOf(ctx).ident, payload(ctx));
+    const got = await putSheet(ctx.oid, ident, payload(ctx));
     button.disabled = false;
     if (this.ctx !== ctx) return;
     if (!got.ok) {
       await this.refused(ctx, got);
       return;
     }
-    this.show(ctx, got.data);
+    const keep = editedSince(ctx, at, sent);
+    this.show(ctx, got.data, keep);
+    // 기다리는 동안 더 고쳤으면 마저 저장한 뒤에 알린다.
+    if (keep.has(ident) && sheetOf(ctx).ident === ident && isDirty(ctx)) {
+      await this.save(ctx);
+      return;
+    }
     this.toast(savedText(got.data));
   }
 
@@ -175,10 +205,10 @@ export class SheetWindow {
     root.setAttribute(BOUND, '1');
     const on = (selector: string, type: string, run: (ctx: OpenSheet, ev: Event) => void): void => {
       root.querySelector(selector)?.addEventListener(type, (ev) => {
-        if (this.ctx) run(this.ctx, ev);
+        if (this.ctx?.sheets.length) run(this.ctx, ev);
       });
     };
-    on('[data-mat-close]', 'click', () => this.close());
+    root.querySelector('[data-mat-close]')?.addEventListener('click', () => this.close());
     on('[data-mat-save]', 'click', (ctx) => {
       if (ctx.write) void this.save(ctx);
     });
@@ -191,7 +221,8 @@ export class SheetWindow {
     on('[data-mat-list]', 'click', (ctx, ev) => this.goTo(ctx, ev.target));
     root.addEventListener('keydown', (ev) => this.onKey(ev));
     root.addEventListener('click', (ev) => {
-      if (ev.target === root) this.close();
+      // 불러오는 중에는 두 번 누른 손이 바깥에 닿아도 닫지 않는다.
+      if (ev.target === root && this.ctx?.sheets.length) this.close();
     });
   }
 }

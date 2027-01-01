@@ -70,6 +70,8 @@ export interface SheetState {
   free: FreeLine[];
   dup: AnotherModel[];
   none: boolean;
+  /** 고치던 것을 버리고 저장된 내용으로 되돌린 도면. */
+  back?: boolean;
 }
 
 /** 열려 있는 입력 창. */

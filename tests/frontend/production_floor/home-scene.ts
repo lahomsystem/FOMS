@@ -34,6 +34,8 @@ export function home(page: string, answers: Answer[], steps: Step[], extra: Extr
 /** 하루치 목록 답. `day` 는 서버가 머리글에 적은 날이다. */
 export interface DayAnswer {
   day?: string;
+  /** 서버가 머리글에 적은 오늘. */
+  today?: string;
   html?: string;
   status?: number;
   /** 답이 오기까지 걸리는 시간. */
@@ -45,13 +47,16 @@ export const dayHtml = (day: string): string => (
 export const dayOf = (day: string, ms = 0): DayAnswer => ({ day, html: dayHtml(day), ms });
 
 /** 받는 일을 그만두면 브라우저처럼 거절한다. */
-function receive(answer: DayAnswer | 'cut' | undefined, signal: AbortSignal): Promise<Response> {
+function receive(answer: DayAnswer | 'cut' | undefined, signal?: AbortSignal | null): Promise<Response> {
   return new Promise((resolve, reject) => {
     const stop = (): void => reject(new DOMException('그만', 'AbortError'));
-    signal.addEventListener('abort', stop);
+    signal?.addEventListener('abort', stop);
     const give = (): void => {
       if (!answer || answer === 'cut') reject(new TypeError('Failed to fetch'));
-      else resolve(new Response(answer.html ?? '', { status: answer.status ?? 200, headers: answer.day ? { 'X-FOMS-HOME-DAY': answer.day } : {} }));
+      else {
+        const headers = { ...answer.day && { 'X-FOMS-HOME-DAY': answer.day }, ...answer.today && { 'X-FOMS-HOME-TODAY': answer.today } };
+        resolve(new Response(answer.html ?? '', { status: answer.status ?? 200, headers }));
+      }
     };
     if (answer && answer !== 'cut' && answer.ms) setTimeout(give, answer.ms);
     else give();
@@ -68,7 +73,7 @@ export function days(page: string, answers: (DayAnswer | 'cut')[], steps: Step[]
       document.addEventListener('foms:prod-home-day-loaded', (event) => { log.push(['loaded', (event as CustomEvent).detail]); });
       vi.stubGlobal('fetch', (url: unknown, init: RequestInit) => {
         log.push(['fetch', String(url), plain(init)]);
-        return receive(left.shift(), init.signal as AbortSignal);
+        return receive(left.shift(), init.signal);
       });
       extra.before?.(log);
     },

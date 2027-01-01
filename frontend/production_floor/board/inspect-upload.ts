@@ -35,13 +35,33 @@ export const inspectUpload = (): InspectUpload => ask<InspectUpload>('FomsInspec
 
 const API = '/api/production/inspect-photos';
 const OFFLINE = '연결이 끊겨 저장하지 못했어요. 다시 연결되면 한 번 더 눌러 주세요.';
+const SLOW = '응답이 없어요. 와이파이를 확인하고 다시 눌러 주세요.';
+const WAIT_MS = 20_000;
+const UPLOAD_WAIT_MS = 60_000;
 
-async function call(url: string, options?: RequestInit): Promise<Answer> {
+async function request(url: string, options: RequestInit): Promise<Answer> {
   const response = await fetch(url, { credentials: 'same-origin', ...options }).catch(() => { throw new Error(OFFLINE); });
   if (response.status === 413) throw new Error('사진이 너무 커요. 크기를 줄여 올려 주세요.');
   const body = await response.json().catch(() => null) as Body | null;
   if (response.ok && body?.success === true) return body.data || {};
   throw Object.assign(new Error(reasonText(body?.error) || '저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.'), { code: body?.data?.code });
+}
+
+/** 본문까지 제때 오지 않으면 끊고 알린다. 그 뒤에 온 답은 버린다. */
+async function call(url: string, options: RequestInit = {}, wait = WAIT_MS): Promise<Answer> {
+  const stop = new AbortController();
+  let clock = 0;
+  const late = new Promise<never>((_resolve, reject) => {
+    clock = window.setTimeout(() => {
+      reject(new Error(SLOW));
+      stop.abort();
+    }, wait);
+  });
+  try {
+    return await Promise.race([request(url, { signal: stop.signal, ...options }), late]);
+  } finally {
+    window.clearTimeout(clock);
+  }
 }
 
 function newKey(): string {
@@ -57,7 +77,7 @@ async function upload(card: Element, photo: FreshPhoto): Promise<SavedPhoto> {
   form.append('order_id', attr(card, 'data-order-id'));
   form.append('drawing_key', attr(card, 'data-key'));
   form.append('file', file, file.name);
-  const data = await call(API, { method: 'POST', body: form, headers: { 'Idempotency-Key': photo.key } });
+  const data = await call(API, { method: 'POST', body: form, headers: { 'Idempotency-Key': photo.key } }, UPLOAD_WAIT_MS);
   return data.photo as SavedPhoto;
 }
 
@@ -79,6 +99,7 @@ const firstFresh = ({ items }: Draft): FreshPhoto | undefined => items.find((pho
  * 한 장이 끝날 때마다 적어 두므로 다시 누르면 남은 것만 한다.
  */
 async function flush(draft: Draft, store: Store): Promise<void> {
+  draft.sent = true;
   const { card, items, removed } = draft;
   const write = (): void => store(card, items.filter(isSaved).concat(removed));
   for (let fresh = firstFresh(draft); fresh; fresh = firstFresh(draft)) {

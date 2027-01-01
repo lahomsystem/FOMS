@@ -15,7 +15,7 @@
   var confirmBox = document.getElementById('foms-part-confirm-modal');
   var upBox = root.querySelector('[data-pp-insp-up]');
   var delBox = root.querySelector('[data-pp-insp-del]');
-  var draft = null; // {card, box, fin, pending, items, removed, busy, opener} — items 는 서버 사진이거나 {file, url, fresh}
+  var draft = null; // {card, box, fin, pending, items, removed, busy, sent, opener} — items 는 서버 사진이거나 {file, url, fresh}
   var gone = null; // 지우기 창이 묻는 사진 {card, at, id, busy}
 
   function textOf(card, sel) { return ((card.querySelector(sel) || {}).textContent || '').trim(); }
@@ -81,9 +81,12 @@
     draw();
     U.list(card) // 다른 태블릿이 그사이 올린 사진까지
       .then(function (now) {
-        if (draft !== d || d.busy || dirty(d)) { return; }
-        d.items = now.photos || [];
-        store(card, d.items.slice());
+        if (draft !== d || d.sent) { return; } // 저장을 누른 뒤에 온 목록은 옛것이다
+        var photos = now.photos || [];
+        function among(list) { return function (p) { return list.some(function (q) { return q.id === p.id; }); }; }
+        d.removed = photos.filter(among(d.removed));
+        d.items = photos.filter(function (p) { return !among(d.removed)(p); }).concat(d.items.filter(function (p) { return p.fresh; }));
+        store(card, photos);
         draw();
       }).catch(function (e) { console.warn('[inspect-photos] list', e); });
   }
@@ -158,7 +161,7 @@
     M.setText('[data-pp-modal-err]', '');
     lock(d.box, true);
     M.busy(true, p.run);
-    function end() { d.busy = p.busy = false; M.busy(false, p.run); draw(); }
+    function end() { d.busy = p.busy = false; M.busy(false, p.run); lock(d.box, false); if (draft === d) { draw(); } }
     U.flush(d, store).then(function () { end(); run.click(); }, function (err) { end(); M.error(err.message); });
   }
 
@@ -218,6 +221,7 @@
     var input = e.target;
     if (!draft || draft.busy || !input.hasAttribute || !input.hasAttribute('data-pp-insp-file')) { return; }
     [].slice.call(input.files || []).forEach(function (f) { draft.items.push({ file: f, url: URL.createObjectURL(f), fresh: true }); });
+    input.value = ''; // 칸을 계속 쓰므로 비워야 같은 사진을 다시 고를 수 있다
     draw();
   });
   if (confirmBox && M) {
@@ -248,6 +252,7 @@
     document.addEventListener('foms:prod-parts-written', function (e) { bound.inspectWritten(e); });
   }
 
+  (window.fomsUnsaved = window.fomsUnsaved || {}).photos = function () { return root.isConnected && !!draft && dirty(draft); }; // 화면을 떠나기 전에 묻는 쪽이 본다
   window.FomsInspectPhotos = { offer: offer, paint: paint };
   new MutationObserver(paint).observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-state', 'data-pp-block', 'data-pp-insp'] });
   paint();

@@ -10,6 +10,7 @@ import { root } from '../lib/home';
 import { hooks } from '../lib/links';
 import { applyBlocks, applyFinish, applyMarks } from './sync-marks';
 import { fetchSynced, orderIds } from './sync-request';
+import { forgetWrites, hasWrites, noteWrite, withoutWritten } from './sync-wrote';
 
 const SYNC_EVERY_MS = 30000;
 
@@ -19,13 +20,15 @@ let running = false;
 const canSync = (): boolean => document.visibilityState === 'visible' && navigator.onLine && since !== '' && root.isConnected;
 
 async function receive(ids: string[], force: boolean): Promise<void> {
-  const synced = await fetchSynced(ids, since);
-  if (!synced) return;
+  forgetWrites();
+  const answer = await fetchSynced(ids, since);
+  if (!answer) return;
+  const synced = withoutWritten(answer, force);
   // 카드를 그릴 때 막혔는지를 읽으므로 막힌 것부터 고친다. [제작 완료]는 마지막 장이 끝난 것으로 바뀐 뒤에 넣는다.
   const blocked = applyBlocks(synced.blocks, force);
   const marked = applyMarks(synced.marks);
   const offered = applyFinish(synced.finish);
-  if (blocked && marked && offered) since = synced.server_time;
+  if (blocked && marked && offered && !hasWrites()) since = synced.server_time;
   hooks()?.liveSeen?.(synced.blocks);
   document.dispatchEvent(new CustomEvent('foms:prod-parts-synced'));
 }
@@ -47,5 +50,9 @@ export function startSync(): void {
   since = attr(holder, 'data-pp-since');
   offer('__FOMS_PROD_PARTS_BOUND', { ...hooks(), syncTick }, { forOldScripts: true });
   const timer = window.setInterval(syncTick, SYNC_EVERY_MS);
-  stopWhenRemoved(root, [() => window.clearInterval(timer)]);
+  document.addEventListener('foms:prod-parts-written', noteWrite);
+  stopWhenRemoved(root, [
+    () => window.clearInterval(timer),
+    () => document.removeEventListener('foms:prod-parts-written', noteWrite),
+  ]);
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { cardOf, keyOf, MATE, ME, press, run, saved, statusText } from './board-parts-scene';
+import { whileLoading } from './flow-during';
 import { flow, goAway, heard, hung, pageAnswer, reload, sync, textOf, urls } from './flow-scene';
 import { type Answer, ok, refuse, type Step } from './home-screen';
 
@@ -46,7 +47,7 @@ describe('판이 없는 탭', () => {
   });
 
   it('받는 사이 화면을 떠나면 적지 않는다', async () => {
-    const seen = await flow('date-lead', [pageAnswer('date-lead')], [() => { reload(); goAway(); }]);
+    const seen = await flow('date-lead', [pageAnswer('date-lead')], [reload], { before: whileLoading(goAway) });
     expect(urls(seen)).toContain(DAY);
   });
 });

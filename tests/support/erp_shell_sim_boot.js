@@ -27,6 +27,7 @@ function boot(opts) {
   const o = opts || {};
   let clock = 1700000000000;
   const timers = [];
+  let lastTimerId = 0;
   const listeners = { document: {}, window: {} };
   const calls = [];
   const pushes = [];
@@ -79,8 +80,13 @@ function boot(opts) {
     querySelectorAll: (sel) => (sel === 'link[href]' ? links.filter((l) => l.href) : []),
   };
   function addTimer(fn, delay) {
-    timers.push({ fn, due: clock + Math.max(0, delay || 0) });
-    return timers.length;
+    lastTimerId += 1;
+    timers.push({ id: lastTimerId, fn, due: clock + Math.max(0, delay || 0) });
+    return lastTimerId;
+  }
+  function dropTimer(id) {
+    const at = timers.findIndex((t) => t.id === id);
+    if (at >= 0) timers.splice(at, 1);
   }
   function fakeFetch(url, init) {
     const u = new URL(url);
@@ -127,7 +133,7 @@ function boot(opts) {
     history: { state: null, pushState: (s, t, u) => { pushes.push(u); sandbox.location.href = ORIGIN + u; }, replaceState() {} },
     scrollY: 0, scrollTo() {},
     addEventListener: (t, fn) => (listeners.window[t] = listeners.window[t] || []).push(fn),
-    setTimeout: addTimer, clearTimeout() {}, setInterval() { return 0; }, clearInterval() {},
+    setTimeout: addTimer, clearTimeout: dropTimer, setInterval() { return 0; }, clearInterval() {},
   };
   if (o.raf) sandbox.requestAnimationFrame = (fn) => addTimer(fn, 16); // 다음 프레임 = 16ms 뒤(없으면 셸은 setTimeout 0 으로 간다)
   sandbox.window = sandbox;

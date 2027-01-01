@@ -58,6 +58,7 @@ from tests.support.production_part_claim_seed import (
 
 ROOT = Path(__file__).resolve().parents[2]
 MESSAGE = "그 사이 이 주문이 바뀌었어요. 다시 확인해 주세요."
+CHANGED = "안내가 바뀌었어요. 읽어 보고 다시 눌러 주세요."
 KINDS = ("release", "remove", "undo", "basic")  # 내 시작 취소 · 반장이 남의 시작 취소 · 바로 완료한 도면의 완료 취소 · 기본 취소
 SYNC = "/api/production/part-marks?order_ids={}&since=2000-01-01T00:00:00"
 
@@ -327,7 +328,7 @@ def test_js_release_window_stops_reasks_and_resends_both_ways(client, cohort, tm
     assert stop["run"] == {"text": "재단 시작 취소", "hidden": False, "locked": True} and out[2]["status"] == ""
     assert out[3]["sent"] == 0 and out[3]["modal"]["body"] == CANCEL_LINE  # 잠긴 동안은 안 나간다 · 줄은 답이 와야 바뀐다
     asked = out[4]["modal"]
-    assert (asked["body"], asked["run"]["locked"], asked["err"], asked["hidden"]) == ("", False, MESSAGE, False)  # 줄이 사라짐
+    assert (asked["body"], asked["run"]["locked"], asked["err"], asked["hidden"]) == ("", False, CHANGED, False)  # 줄이 사라짐 — 묻는 동안 누른 것은 안 나가고 다시 읽게 한다
     mine = out[5]["card"]  # 카드: 내 것은 그대로(내 작업). 그 주문의 다른 카드(오재단 작업 중)는 날짜 판에 있어 이 화면에 없다
     assert (mine["state"], mine["picked_me"], mine["in_need"]) == ("need", "1", "1")
     again = out[7]["modal"]

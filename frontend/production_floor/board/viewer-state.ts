@@ -46,7 +46,7 @@ export function firstShown(card: HTMLElement | undefined): Shown {
 export function srcOf(card: HTMLElement, show: Shown): string {
   const owners = penOwners();
   if (owners) return owners.src(card, show) || '';
-  return attr(card, show === 'note' && hasNotePicture(card) ? 'data-note-url' : 'data-view-url');
+  return (show === 'note' && hasNotePicture(card) && attr(card, 'data-note-url')) || attr(card, 'data-big-url') || attr(card, 'data-view-url');
 }
 
 export function callZoom(name: 'reset' | 'refit'): void {

@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 from typing import Any, Optional
 
-from foms.areas.production_base.service.complete_order import AuditFn
+from foms.areas.production_base.service.complete_order import POLICY_PRODUCTION_COMPLETE, AuditFn
 from foms.areas.production_base.service.factory_marks import done_table
 from foms.areas.production_base.service.factory_constants import factory_label
 from foms.areas.production_base.service.factory_home import factory_left_message
@@ -40,6 +40,7 @@ from foms.services.orders.drawing_fix import (
     per_drawing_numbers,
 )
 from foms.core.order_doc import lock_order_row
+from foms.services.orders.gate_helpers import idempotency_receipt_exists
 from foms.services.orders.state_axes import read_main_stage
 from models import Order
 
@@ -152,6 +153,8 @@ def finish_factory(db: Any, order_id: int, user: Any, body: dict[str, Any], idem
     """
     try:
         order = lock_order_row(db, order_id)
+        if done and order is not None and idempotency_receipt_exists(db, getattr(user, "id", None), POLICY_PRODUCTION_COMPLETE, idem_key):
+            return final_complete(db, order, user, read_doc(order.structured_data), [], body, idem_key, audit, again=True)
         refused = _factory_gate(db, order, user, factory, done)
         if refused is not None:
             return refused

@@ -3,6 +3,7 @@
 import { offer } from '../../shell/hub';
 import { root } from '../lib/home';
 import type { Cards, Pending } from '../lib/links';
+import type { Asked } from './cancel';
 import { type SavedBody, takeAnswer } from './parts-answer';
 import { applyMark, renderAct, setBlock } from './parts-cards';
 import { bulkable } from './parts-counts';
@@ -10,9 +11,21 @@ import { type Card, findCard, findOthers, others } from './parts-others';
 import { post, requestFor } from './parts-request';
 import { closeModal, openModal, pending, setBusy } from './parts-window';
 
+/** 취소 안내를 묻는 동안 눌렀으면 바로 저장하는 중이라고 보이고, 답이 온 뒤 이어서 저장한다. */
+function waitForNotice(job: Pending): void {
+  const asked = job.cancel as Asked | undefined;
+  if (!asked?.waiting) return;
+  asked.go = send;
+  setBusy(true);
+}
+
 function send(): void {
   const job = pending;
-  if (!job || job.busy || job.locked || !job.action) return;
+  if (!job || job.busy || !job.action) return;
+  if (job.locked) {
+    waitForNotice(job);
+    return;
+  }
   if (job.next) {
     openModal(job.next, job.cards, null, job.target);
     return;

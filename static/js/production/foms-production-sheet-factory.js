@@ -12,20 +12,34 @@
   'use strict';
 
   var OFFLINE = '연결이 끊겼어요. 다시 연결되면 한 번 더 눌러 주세요.';
+  var SLOW = '응답이 없어요. 와이파이를 확인하고 다시 눌러 주세요.';
   function T(s, v) { var L = window.FomsProdLang; return L && L.t ? L.t(s, v) : String(s).replace(/\{(\w+)\}/g, function (m, k) { return v && v[k] != null ? String(v[k]) : m; }); } // 영어 보기(설계서 2026-12-03 §4-4) — 표 없으면 한글
 
+  // 답을 20초 안에 다 못 받으면 끊는다. 답을 못 받은 일은 처리됐을 수도 있어, 답을 받을 때까지 같은 일(주소 + 몸)은 같은 열쇠로 다시 보낸다
+  // (서버가 한 번만 처리). 이미 다른 단계로 넘어간 주문(INVALID_STAGE)이면 글을 보인 뒤 저장한 것처럼 화면을 다시 받는다.
+  var keys = {};
+  function newKey() {
+    var c = window.crypto;
+    return c && c.randomUUID ? c.randomUUID() : 'sheet-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+  }
   function post(url, body) {
-    var opts = { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
-    try {
-      return fetch(url, opts).then(function (res) {
+    var text = JSON.stringify(body), job = url + ' ' + text, key = (keys[job] = keys[job] || newKey());
+    var stop = window.AbortController ? new window.AbortController() : null;
+    var opts = { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'Idempotency-Key': key }, body: text };
+    if (stop) { opts.signal = stop.signal; }
+    return new Promise(function (resolve) {
+      var clock = window.setTimeout(function () { resolve({ ok: false, text: SLOW }); if (stop) { stop.abort(); } }, 20000);
+      fetch(url, opts).then(function (res) {
         return res.json().catch(function () { return null; }).then(function (data) {
-          var ok = res.ok && !!data && data.success === true;
-          return { ok: ok, text: (data && (data.error || data.message)) || '' };
+          window.clearTimeout(clock);
+          if (data) { delete keys[job]; }
+          var why = (data && (data.error || data.message)) || '';
+          var moved = !!data && !data.success && (data.code || (data.data || {}).code) === 'INVALID_STAGE';
+          if (moved) { window.alert(why); }
+          resolve({ ok: moved || (res.ok && !!data && data.success === true), text: why });
         });
-      }).catch(function () { return { ok: false, text: OFFLINE }; });
-    } catch (e) {
-      return Promise.resolve({ ok: false, text: OFFLINE });
-    }
+      }).catch(function () { window.clearTimeout(clock); resolve({ ok: false, text: OFFLINE }); });
+    });
   }
 
   function bind(page) {

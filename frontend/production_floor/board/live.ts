@@ -21,6 +21,8 @@ const seen = new Map<string, string[]>();
 const handled = new Map<string, string>();
 /** 주문마다 앞서 받은 보류 글. */
 const heldSeen = new Map<string, string>();
+/** 화면을 다시 받지 못했는지. 다음에 표시를 받을 때 다시 받는다. */
+let missed = false;
 /** 화면이 가려져 못 받은 것이 있는지. */
 let waiting = false;
 
@@ -53,7 +55,8 @@ function holdChanged(orderId: string, now: unknown): boolean {
 
 const liveSeen: Hooks['liveSeen'] = (blocks) => {
   if (!root.isConnected) return;
-  let reload = false;
+  let reload = missed;
+  missed = false;
   for (const [orderId, order] of Object.entries(blocks)) {
     const drawings = order?.dkeys;
     if (Array.isArray(drawings) && drawingsChanged(orderId, drawings as string[])) reload = true;
@@ -76,6 +79,10 @@ function onSignal(orderId: string): void {
   if (cardsOf(orderId).length || watchedOrders().includes(orderId)) syncNow(0);
 }
 
+function onMissed(): void {
+  missed = true;
+}
+
 function onVisible(): void {
   if (document.visibilityState !== 'visible' || !waiting) return;
   waiting = false;
@@ -87,6 +94,7 @@ export function startLive(): void {
   const stopSocket = onDrawingChanged(onSignal);
   document.addEventListener('click', forgetOpened, true);
   document.addEventListener('visibilitychange', onVisible);
+  document.addEventListener('foms:prod-flow-missed', onMissed);
   // 화면을 다시 받거나 카드를 고치면 표시가 사라지므로 다시 붙인다.
   const watch = new MutationObserver(paintSoon);
   watch.observe(root, { childList: true, subtree: true });
@@ -94,6 +102,7 @@ export function startLive(): void {
     stopSocket,
     () => document.removeEventListener('click', forgetOpened, true),
     () => document.removeEventListener('visibilitychange', onVisible),
+    () => document.removeEventListener('foms:prod-flow-missed', onMissed),
     () => watch.disconnect(),
     stopPainting,
   ]);

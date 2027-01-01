@@ -25,6 +25,15 @@ export const modalHidden = (): boolean => document.querySelector<HTMLElement>('[
 
 interface Person { uid: number; name: string; at?: string; done?: boolean }
 
+/** 화면을 새로 받은 횟수를 센다. 옛것과 새것이 한 번씩 받으면 2다. */
+export function countReloads(): { first: Step; reloads: () => number } {
+  let count = 0;
+  const first: Step = () => {
+    (window as Window & { __FOMS_PROD_PARTS_BOUND?: { syncTick?: unknown } }).__FOMS_PROD_PARTS_BOUND!.syncTick = () => { count += 1; return true; };
+  };
+  return { first, reloads: () => count };
+}
+
 /** 서버가 돌려주는 도면 표시. 시험재단(13)이 보는 것으로 적는다. */
 export function mark(spot: string, state: string, people: Person[] = [], more: Record<string, unknown> = {}): Record<string, unknown> {
   const mine = people.find((person) => person.uid === 13);

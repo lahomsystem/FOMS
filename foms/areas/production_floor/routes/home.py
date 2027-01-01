@@ -65,6 +65,9 @@ from foms.services.common.erp_shell_http import (
 #: 날짜 한 장만 보낼 때의 머리글 — 받은 장의 열쇠. 스크립트가 고른 날과 같은지 본다.
 DAY_PANE_HEADER = 'X-FOMS-HOME-DAY'
 
+#: 서버의 오늘(KST). 날짜 한 장과 숫자 답에 싣는다. 스크립트가 화면을 그린 뒤 날이 바뀌었는지 본다.
+TODAY_HEADER = 'X-FOMS-HOME-TODAY'
+
 #: 같은 화면인지 견줄 때(ETag) 빼는 값. 그릴 때마다 바뀌는 받아 오기 기준 시각과 PC [고치기] 단추의 서버 시각이다.
 #: 단추 시각이 옛것으로 남아도, 스크립트가 처음 본 때부터 흐른 시간을 더하므로 맞는다.
 _ETAG_VOLATILE = re.compile(rb' data-(?:pp-since|foms-prod-edit-now)="[^"]*"')
@@ -79,16 +82,18 @@ def _counts_response(db, user, rows: list, partner_org: str, door=None):
     counts = production_home_counts(rows, len(tombstones))
     response = jsonify({'success': True, 'error': None, 'data': {'counts': {
         'making': counts['making'], 'changed': counts['changed'], **counts_view_flow(db, user, rows, door)}}})
+    response.headers[TODAY_HEADER] = get_today_kst().isoformat()
     response.headers['Cache-Control'] = 'private, no-store'
     return response
 
 
-def _day_pane_response(ask: HomeAsk, pane: dict[str, Any], screen: dict[str, Any]):
+def _day_pane_response(ask: HomeAsk, pane: dict[str, Any], screen: dict[str, Any], today: datetime.date):
     """고른 날의 장 하나만 보낸다."""
     started = time.perf_counter()
     pane_tpl = 'production_floor/partials/home_pc_day_pane.html' if ask.pc_view else 'production_floor/partials/home_day_pane.html'
     response = make_response(render_template(pane_tpl, tab=ask.tab, d=pane, **screen, **ask.flags))
     response.headers[DAY_PANE_HEADER] = pane['key']
+    response.headers[TODAY_HEADER] = today.isoformat()
     response.headers['Cache-Control'] = 'no-store'
     apply_ept_b7_render_headers(response, route_id='erp_production_home_day',
                                 render_ms=(time.perf_counter() - started) * 1000)
@@ -184,7 +189,7 @@ def erp_production_home():
     if ask.lang == EN:
         localize_date(home.days, home.pane, home.marks, today)
     if ask.day_view:
-        return _day_pane_response(ask, home.pane, screen)
+        return _day_pane_response(ask, home.pane, screen, today)
     return _page_response(ask, read, home, screen)
 
 

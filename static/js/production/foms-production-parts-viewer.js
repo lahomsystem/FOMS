@@ -126,7 +126,7 @@
   function penEditing() { var p = window.FomsPen; return !!(p && p.editing && p.editing(viewer)); }
   function showOf(card) { var o = window.FomsPenOwners; return o ? o.first(card, pen) : pen.first && viewable(card) ? 'note' : 'orig'; }
   function pickShow() { state.show = showOf(state.list[state.index]); } // 이름 단추(pen-owners.js) — 없으면 옛 [생산 기록 | 원본]
-  function srcOf(card, show) { var o = window.FomsPenOwners; return (o ? o.src(card, show) : card.getAttribute(show === 'note' && viewable(card) ? 'data-note-url' : 'data-view-url')) || ''; }
+  function srcOf(card, show) { var o = window.FomsPenOwners; return (o ? o.src(card, show) : card.getAttribute(show === 'note' && viewable(card) ? 'data-note-url' : card.hasAttribute('data-big-url') ? 'data-big-url' : 'data-view-url')) || ''; }
   function make(tag, attrs, text) {
     var n = document.createElement(tag);
     Object.keys(attrs).forEach(function (k) { n.setAttribute(k, attrs[k]); });

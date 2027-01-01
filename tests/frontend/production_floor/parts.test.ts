@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import { board, cardOf, close, keyOf, MATE, ME, modalHidden, modalText, no, press, run, saved, statusText } from './board-parts-scene';
-import { changed, click, key, refuse, sentOf, together } from './home-screen';
+import { describe, expect, it, vi } from 'vitest';
+import { countReloads, board, cardOf, close, keyOf, MATE, ME, modalHidden, modalText, no, press, run, saved, statusText } from './board-parts-scene';
+import { changed, click, key, refuse, sentOf, together, wait } from './home-screen';
 
 const MARK = '/api/production/part-marks';
 const body = (seen: Awaited<ReturnType<typeof board>>, nth = 0) => (sentOf(seen)[nth] as unknown[])[2];
@@ -122,6 +122,29 @@ describe('서버가 받아 주지 않는다', () => {
     expect(texts[2]).toContain('점검 중');
     expect(texts[4]).toContain('연결이 끊겼어요.');
   });
+
+  it.each([['답이 없으면', {}], ['답의 본문이 오지 않으면', { half: true }], ['공용 저장 함수가 없어도', { noWriter: true }]])(
+    '%s 20초 뒤에 단추를 풀고 알린다. 다시 눌러 성공하면 화면을 새로 받는다', async (_name, { half, ...more }: { half?: boolean; noWriter?: boolean }) => {
+      const watch = countReloads();
+      const before = (): void => {
+        const real = window.fetch;
+        let first = true;
+        vi.stubGlobal('fetch', (...args: Parameters<typeof fetch>) => {
+          if (!first) return real(...args);
+          first = false;
+          return half ? Promise.resolve(new Response(new ReadableStream())) : new Promise(() => undefined);
+        });
+      };
+      const seen = await board('board-cutter', [saved('1/3', 'need', [ME])],
+        [watch.first, press('1/3', 'take'), run, wait(19_999), wait(1), run], { ...more, before });
+      const html = seen.shots.map(([, later]) => later.html);
+      expect(html[4]).toContain('저장하는 중…');
+      expect(html[5]).toContain('응답이 없어요. 와이파이를 확인하고 다시 눌러 주세요.');
+      expect(html[5]).not.toContain('저장하는 중…');
+      expect(modalHidden()).toBe(true);
+      expect(statusText()).toContain('시작했어요');
+      expect(watch.reloads()).toBe(2);
+    });
 
   it('공용 저장 함수가 없으면 바로 보낸다', async () => {
     const answers = [saved('1/3', 'need', [ME]), refuse('안 돼요', 400), [502, '<html>'] as [number, unknown], [200, 'null'] as [number, unknown], 'cut' as const];

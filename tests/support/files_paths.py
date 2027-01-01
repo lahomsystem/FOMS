@@ -20,6 +20,7 @@ _CODE = {
     "list_thumb_schedule": ("foms.services.files.list_thumb_schedule", "foms.areas.files.service.list_thumb_schedule"),
     "part_thumb": ("foms.services.files.part_thumb", "foms.areas.files.service.part_thumb"),
     "part_thumb_schedule": ("foms.services.files.part_thumb_schedule", "foms.areas.files.service.part_thumb_schedule"),
+    "part_view": ("foms.services.files.part_view", "foms.areas.files.service.part_view"),
     "heic_convert": ("foms.services.files.heic_convert", "foms.areas.files.service.heic"),
     "storage_delete_handler": ("foms.services.storage_delete_handler", "foms.areas.attachments.service.storage_delete"),
     "attachment_heic": ("foms.services.order_attachment_heic", "foms.areas.attachments.service.heic"),
