@@ -117,6 +117,11 @@
     color: var(--fld-ink-2);
   }
 
+  /* 작은 줄에서 이번 차수에 시공하는 제품 */
+  .erp-construction-mobile-v2 .fld-card__product {
+    color: #0b5f58;
+  }
+
   .erp-construction-mobile-v2 .fld-card__crew {
     display: flex;
     align-items: baseline; /* 이름이 여러 줄이면 아이콘은 첫 줄 옆에 둔다. */

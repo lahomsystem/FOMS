@@ -26,6 +26,7 @@ from foms.services.production.factory_constants import FACTORY_2, factory_label
 from foms.services.production.date_groups import order_date_groups
 from foms.services.production.date_sheet import date_sheet_view
 from foms.services.production.sheet_day import apply_sheet_day, items_on_day
+from foms.services.production.sheet_split import attach_split, opening_day
 from foms.services.production.factory_home import factory_sheet_view
 from foms.services.production.item_cancel_tag import cancel_names, cancel_tag, cancelled_after_confirm
 from foms.services.production.lang import EN, KO
@@ -371,7 +372,7 @@ def build_production_sheet_view(db: Any, order: Order, user: Any, *, full: bool 
         notes: ``full`` 일 때 도면 장마다 펜 기록 ``note``(작업 시트 화면만, 설계서 2026-11-28 §2-2 · 약속 3).
             스위치가 켜졌을 때만 기록 머리 읽기 +1 이고, '생산 기록 먼저 보기'를 켠 사람은 큰 그림 주소가 합친 그림이다.
         lang: 영어(``'en'`` — 태블릿 작업 시트, 설계서 2026-12-03)면 화면 글을 영어로(``lang_sheet.localize_sheet``, 쿼리 0). PC 는 한글.
-        day: ``full`` 일 때 볼 시공일(주소 ``?day=``) — 날짜 나눔 주문이면 그 날 도면만(:mod:`~foms.services.production.sheet_day`).
+        day: ``full`` 일 때 볼 시공일(주소 ``?day=``, ``all`` 이면 전부, 없으면 시공이 안 끝난 첫 차수) — 날짜 나눔 주문이면 그 날 도면만(:mod:`~foms.services.production.sheet_day`).
     """
     sd = _ensure_dict(order.structured_data)
     items = drop_no_drawing(active_items(sd))  # 취소 품목 · "도면 없음" 품목은 생산 시트에서 뺀다(DRAWING-PARTIAL-CONFIRM · 설계서 2026-12-16 (B))
@@ -427,9 +428,12 @@ def build_production_sheet_view(db: Any, order: Order, user: Any, *, full: bool 
         # 2공장(설계서 2026-11-23 §4-14): 섞인 주문만 공장 줄 · 공장 단추(한 공장 주문은 None — 지금 시트 그대로). 같은 표시 줄(쿼리 0)
         sheet['factory_sheet'] = factory_sheet_view(sd, marks, user, stage_label=stage_label)
         groups = order_date_groups(order, sd)
-        sheet['day_pick'] = apply_sheet_day(sheet, groups, day)  # 그 날 도면만(사장님 2026-12-24) — 고른 날이 없으면 None
+        sheet['day_pick'] = apply_sheet_day(sheet, groups, opening_day(order, groups, day))  # 그 날 도면만(사장님 2026-12-24) — 고른 날이 없으면 None
+        sheet['head_day'] = sheet['day_pick'].day if sheet['day_pick'] else None
+        attach_split(sheet, order, sd, marks, groups)
+        if sheet['head_day']:
+            sheet['construction_label'] = _construction_label(sheet['head_day'])
         if sheet['day_pick']:
-            sheet['construction_label'] = _construction_label(day)
             sheet.update(_day_items_view(sd, items, groups, sheet['day_pick']))
         sheet['date_sheet'] = date_sheet_view(sd, marks, user, stage_label=stage_label, groups=groups)  # 나눠 시공 날짜 단추(2026-12-17 §8-5) — 나눔 아니면 None
         # 파트 계정 · 파트도 반장도 아닌 생산팀 = 공정 단추 읽기 전용 + 한 줄(설계서 §15.4 · '승인 때 고친 것' 5 — 공정 API 403 과 같은 판정)

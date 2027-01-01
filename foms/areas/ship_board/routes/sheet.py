@@ -4,12 +4,14 @@ from flask import abort, g, make_response, render_template, request, url_for
 
 from foms.areas.ship_board.queries.sheet import active_order
 from foms.areas.ship_board.service.phone_sheet import phone_drawings
+from foms.areas.ship_board.service.phone_split import sheet_split
 from foms.areas.ship_board.service.readiness import (
     READY_MAKE,
     is_outsourced,
     ready_detail,
     ship_readiness,
 )
+from foms.areas.ship_board.service.rows import attach_shipment_row_kinds
 from foms.areas.ship_board.service.tablet_sheet import (
     SheetDay,
     open_sheet_day,
@@ -92,8 +94,10 @@ def _phone_drawings_response(db, order, user, day):
     """폰 세부 창 [도면 n장]을 눌렀을 때 받는 도면 미리보기 조각 — 쿼리 1.
 
     시공팀은 그날(``day``) 내 품목 도면만 받는다."""
-    response = make_response(render_template('ship_board/phone_drawings.html',
-                                             order=order, drawings=phone_drawings(db, order, user=user, day=day)))
+    attach_shipment_row_kinds([order], target_date=day or None)
+    split = sheet_split(order, day, is_office=True)
+    response = make_response(render_template('ship_board/phone_drawings.html', order=order, split=split,
+                                             drawings=phone_drawings(db, order, user=user, day=day, split=split)))
     apply_erp_shell_fragment_headers(response, request)
     return response
 

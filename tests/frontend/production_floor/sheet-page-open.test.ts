@@ -39,6 +39,22 @@ describe('도면을 넘길 때', () => {
     expect(textOf(CAPTION)).toBe('도면 3 / 3');
   });
 
+  it('분할시공 주문은 도면마다 시공일을 바꿔 적고, 시공일을 모르는 도면에서는 감춘다', async () => {
+    const badge = '[data-foms-sheet-dwg-round]';
+    const before = (): void => {
+      find(CAPTION).insertAdjacentHTML('afterend', '<span class="spl-b" data-foms-sheet-dwg-round>1/6 시공</span>');
+      ['1/6 시공', '12/28 시공 끝', ''].forEach((words, at) => { find(thumb(at)).setAttribute('data-foms-sheet-dwg-round-words', words); });
+      find(thumb(1)).insertAdjacentHTML('beforeend', '<span class="spl-t is-done">시공 끝</span>');
+    };
+    const look = (): unknown[] => [textOf(badge), find(badge).hidden, find(badge).className];
+    await sheet('sheet-lead-1', [], [click(thumb(1))], { before });
+    expect(look()).toEqual(['12/28 시공 끝', false, 'spl-b is-done']);
+    await sheet('sheet-lead-1', [], [click(thumb(2))], { before });
+    expect(look()).toEqual(['', true, 'spl-b']);
+    await sheet('sheet-lead-1', [], [click(thumb(1)), click(thumb(0))], { before });
+    expect(look()).toEqual(['1/6 시공', false, 'spl-b']);
+  });
+
   it('누르면 보던 도면부터 크게 열고, 보는 창이 없으면 그대로 둔다', async () => {
     const steps = [click(thumb(1)), click('[data-foms-sheet-dwg-open]')];
     const seen = await sheet('sheet-lead-1', [], steps, { before: useViewer });

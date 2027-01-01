@@ -1,0 +1,20 @@
+/* 새로 더하는 모양은 이 파일이 전부다: 배지 하나 · 차수 줄 하나 · 도면 딱지 하나.
+   진한 청록 #0f766e = 지금 화면의 배지 색 모두와 구분되게 재서 고름. 끝난 차수 = 시공 화면의 '완료' 연초록 그대로. */
+:root{--spl:#0f766e;--spl-soft:#e3f5f2;--spl-line:#8fd0c7;--spl-done:#d2f8ea;--spl-done-t:#027a51}
+.spl-b{flex:0 0 auto;display:inline-flex;align-items:center;min-height:24px;padding:0 8px;border-radius:6px;background:var(--spl);color:#fff;font-size:14px;font-weight:700;line-height:1.2;white-space:nowrap}
+.spl{margin:10px 0;border:1px solid var(--spl-line);border-radius:12px;overflow:hidden;background:#fff;color:#14171c;font-size:15px;line-height:1.4;letter-spacing:-.01em;word-break:keep-all}
+.spl-r{display:grid;grid-template-columns:76px minmax(0,1fr) auto;gap:8px;align-items:center;padding:9px 12px}
+.spl-r+.spl-r{border-top:1px solid #d9ece9}
+.spl-r b{font-weight:700;white-space:nowrap}
+.spl-r em{font-style:normal;font-size:14px;font-weight:700;border-radius:6px;padding:2px 8px;white-space:nowrap}
+.spl-r.is-done{color:#4b525d}.spl-r.is-done em{background:var(--spl-done);color:var(--spl-done-t)}
+.spl-r.is-now{background:var(--spl-soft)}.spl-r.is-now b,.spl-r.is-now span{color:#0b4f4a;font-weight:800}.spl-r.is-now em{background:var(--spl);color:#fff}
+.spl-r.is-ask em{background:#ffe1c9;color:#9a3412}
+.spl-more{display:inline-flex;align-items:center;min-height:44px;padding:0 4px;border:0;background:none;color:#0b5f58;font:inherit;font-size:15px;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.spl-t{position:absolute;z-index:2;left:4px;top:4px;padding:2px 7px;border-radius:5px;font-size:13px;font-weight:800;line-height:1.35;background:var(--spl);color:#fff}
+.spl-t.is-done{background:var(--spl-done);color:var(--spl-done-t)}
+.spl-fig{position:relative;margin:0}.spl-fig img{display:block;width:100%}
+[hidden]{display:none!important}
+html,body{margin:0;font-family:"Pretendard Variable",Pretendard,sans-serif}
+.mk-bar{display:flex;align-items:center;gap:14px;height:48px;padding:0 16px;background:#fff;border-bottom:1px solid #dde1e6;font-size:18px;font-weight:700}
+.mk-bar i{font-size:18px}.mk-bar span{flex:1}

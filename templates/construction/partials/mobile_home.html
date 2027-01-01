@@ -7,7 +7,7 @@
 {%- set _h = cons_phone.home -%}
 {%- set _can = can_act_construction if can_act_construction is defined else can_edit_erp -%}
 {%- set _self = 'erp_construction_page.erp_construction_dashboard' -%}
-<section class="fld-home" aria-label="시공 일정">
+{% if _h.cards|selectattr('split')|list %}{% from 'split_install/parts.html' import split_files %}{{ split_files() }}{% endif %}<section class="fld-home" aria-label="시공 일정">
   {#- 주를 바꾸는 링크 — 눈에는 안 보이고(읽어 주기 · 키보드용), 띠를 좌우로 밀면 foms-field-home.js 가 이 링크를 누른다. -#}
   <a class="fld-week__jump" data-fld-week-prev href="{{ url_for(_self, date=_h.week.prev) }}">지난 주 보기</a>
   <a class="fld-week__jump" data-fld-week-next href="{{ url_for(_self, date=_h.week.next) }}">다음 주 보기</a>

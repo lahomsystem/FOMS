@@ -11,6 +11,7 @@ from foms.areas.construction_home.schemas.days import DAY_ROWS_CAP, WEEKDAYS, pa
 from foms.areas.construction_home.schemas.stages import CONSTRUCTION_DONE_STAGE_CODES, WAIT_LABELS
 from foms.areas.construction_home.service.as_open_label import open_as_label
 from foms.areas.construction_home.service.day_absent import absent_pairs
+from foms.areas.construction_home.service.split_visit import attach_split
 from foms.areas.construction_home.service.tablet_cells import time_fields
 from foms.areas.construction_home.service.tablet_first import build_row_view, holidays_in, row_is_wish
 from foms.areas.construction_home.service.undo_screen import attach_undo
@@ -228,6 +229,7 @@ def _day_cards(db: Any, conds: list[Any], day: str, drop: set[tuple[int, str]], 
     rows = [r for r in fetch_day_orders(db, conds, [day], cap=DAY_ROWS_LIMIT + len(drop))
             if (r.order.id, r.day) not in drop][:DAY_ROWS_LIMIT]
     cards = build_day_cards(rows, day=day, today=today)
+    attach_split(db, cards, rows, user=user, day=day, today=today, photos_needed=AFTER_PHOTOS_REQUIRED)
     attach_undo(cards, [r.order for r in rows], user, today)
     attach_as_drawings(db, cards, rows)
     attach_card_photos(db, cards, rows, user)

@@ -1589,6 +1589,10 @@
       "mode": "guard",
       "rule": "/api/orders/<int:order_id>/drawing/files/item"
     },
+    "split_install.assign": {
+      "mode": "guard",
+      "rule": "/api/orders/<int:order_id>/split/drawings"
+    },
     "order_hold.hold": {
       "mode": "guard",
       "rule": "/api/orders/<int:order_id>/hold"

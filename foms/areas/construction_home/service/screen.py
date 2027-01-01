@@ -45,7 +45,7 @@ def build_screen(db: Any, ask: PageAsk, shape: PageShape) -> dict[str, Any]:
     with phase("mobile_enrich"):
         enrich_construction_mobile_rows(rows, db, mobile_v2_active=shape.mobile_v2, drawing_only=True)
     if phone.get("site"):
-        phone["site_drawings"] = list_site_drawings(phone, rows)
+        phone["site_drawings"] = list_site_drawings(phone, rows, listed.orders[0])
     return {
         "orders": rows,
         "kpis": summary["kpis"],

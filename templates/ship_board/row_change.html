@@ -9,14 +9,15 @@
 
 {# 줄에 붙는 배지와 [확인] 단추.
    order_id: 주문 번호 / alerts: 아직 확인하지 않은 변경(비면 아무것도 그리지 않는다)
-   can_ack : [확인] 단추를 보일지. 눌러도 거절되는 사람에게는 보이지 않는다(권한은 서버가 따로 확인한다). #}
-{% macro render_shipment_change_badge(order_id, alerts, can_ack=true) -%}
+   can_ack : [확인] 단추를 보일지. 눌러도 거절되는 사람에게는 보이지 않는다(권한은 서버가 따로 확인한다).
+   label   : 날짜 앞에 적는 이름. 휴대폰 세부 창만 분할시공의 제품 이름을 넣어 부른다. #}
+{% macro render_shipment_change_badge(order_id, alerts, can_ack=true, label='시공일') -%}
 {%- set items = alerts or [] -%}
 {%- if order_id and items -%}
 <span class="erp-ship-change" data-shipment-change data-order-id="{{ order_id }}">
   <span class="erp-ship-change__badge" title="다른 화면에서 시공일이 변경되었습니다">
     <i class="fas fa-calendar-day erp-ship-change__icon" aria-hidden="true"></i>
-    <span class="erp-ship-change__label">시공일</span>
+    <span class="erp-ship-change__label">{{ label }}</span>
     <s class="erp-ship-change__old">{{ items[0].from_md }}</s>
     <span class="erp-ship-change__arrow" aria-hidden="true">→</span>
     <strong class="erp-ship-change__new">{{ items[-1].to_md }}</strong>

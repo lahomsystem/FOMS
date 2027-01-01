@@ -115,6 +115,11 @@ def _phone_rows(ship_phone: dict[str, Any]) -> list[dict[str, Any]]:
     return rows + [r for g in (ship_phone.get('day') or {}).get('groups') or [] for r in g.get('rows') or []]
 
 
+def _with_split(ship_phone: dict[str, Any]) -> dict[str, Any]:
+    """분할시공 주문이 화면에 있는지 적는다. 있을 때만 그 모양과 단추 파일을 싣는다."""
+    return {**ship_phone, 'split': any(row.get('split') for row in _phone_rows(ship_phone))}
+
+
 def hide_balance(ship_phone: dict[str, Any]) -> dict[str, Any]:
     """잔금 표기를 볼 수 없는 사람(시공 기사님 · 프리랜서)의 줄에서 '잔금 완료'를 뺀다."""
     for row in _phone_rows(ship_phone):
@@ -193,12 +198,13 @@ def build_ship_phone(*, rows: list, search_q: str, selected_date: str, date_rang
                            'label': day_label(selected_date, today), 'range': date_range, 'packing_split': False, 'item_factory': False,
                            'people': _settings_people(worker_settings, settings.get('separate_installers'))}
     if search_q and search and preload is not None:
-        return out | _search_part(search(), preload=preload, mine_user=mine_user, today=today, sep_map=sep_map, known=known)
+        return _with_split(out | _search_part(search(), preload=preload, mine_user=mine_user, today=today, sep_map=sep_map,
+                                              known=known))
     if scope.view == VIEW_MINE and date_range:
-        return out | _mine_part(rows, pending, date_range=date_range, today=today, sep_map=sep_map, known=known,
-                                mine_user=mine_user)
-    return out | _day_screen_part(rows, worker_settings=worker_settings, settings=settings,
-                                  day=None if date_range else selected_date)
+        return _with_split(out | _mine_part(rows, pending, date_range=date_range, today=today, sep_map=sep_map, known=known,
+                                            mine_user=mine_user))
+    return _with_split(out | _day_screen_part(rows, worker_settings=worker_settings, settings=settings,
+                                              day=None if date_range else selected_date))
 
 
 __all__ = ['build_ship_phone', 'hide_balance', 'hide_outsource', 'search_pairs']

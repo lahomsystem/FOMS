@@ -123,6 +123,7 @@
   }
 
   .erp-construction-mobile-v2 .fld-detail__thumb {
+    position: relative; /* 차수 딱지가 그림 왼쪽 위에 붙는다 */
     min-width: 0;
     padding: var(--fld-s2);
     border: 1.5px solid transparent;
@@ -130,6 +131,16 @@
     background: var(--fld-surface);
     box-shadow: var(--fld-shadow-card);
     cursor: pointer;
+  }
+
+  /* 접어 둔 다른 차수의 도면. 펴면 이번 차수 도면과 같은 칸에 이어진다. */
+  .erp-construction-mobile-v2 .fld-detail__rounds {
+    display: contents;
+  }
+
+  .erp-construction-mobile-v2 .fld-detail__other-only {
+    display: grid;
+    gap: var(--fld-s3);
   }
 
   .erp-construction-mobile-v2 .fld-detail__thumb img {
@@ -231,6 +242,14 @@
 
   .erp-construction-mobile-v2 .fld-detail__bar .fld-btn {
     flex: none;
+  }
+
+  .erp-construction-mobile-v2 .fld-detail__wait {
+    flex: 1;
+    margin: 0;
+    font-size: calc(15px * var(--foms-fs, 1));
+    line-height: 1.45;
+    color: var(--fld-ink-2);
   }
 
   .erp-construction-mobile-v2 .fld-detail__bar .fld-btn--primary,

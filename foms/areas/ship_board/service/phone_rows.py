@@ -37,11 +37,13 @@ from foms.areas.ship_board.service.readiness import (
     ship_readiness,
 )
 from foms.areas.ship_board.service.rows import attach_shipment_row_kinds
+from foms.areas.split_install.service.view import split_install
 from foms.services.erp_permissions import is_order_related_to_user
 from foms.services.erp_shipment_settings import current_separate_map
 from foms.services.erp_template_filters import strip_product_w_filter
 from foms.services.order_hold.work import hold_of
 from foms.services.orders.schedule_row_kind import (
+    ROW_DAY_ATTR,
     row_as_keeps_units,
     row_as_visit_too,
     row_is_as,
@@ -172,7 +174,7 @@ def phone_row(order: Any, *, is_as: bool, as_visit_too: bool, view: Any, ready: 
         items: 그날 품목.
 
     Returns:
-        ``{id, customer, paid, time, tone, product, load, address, workers, outsource, is_as, as_visit_too, ready, badges, separate, units}``.
+        ``{id, customer, paid, split, time, tone, product, load, address, workers, outsource, is_as, as_visit_too, ready, badges, separate, units}``.
     """
     time = row_time_text(order)
     badges = list(getattr(view, 'badges', ()) or ()) if view is not None else []
@@ -183,6 +185,7 @@ def phone_row(order: Any, *, is_as: bool, as_visit_too: bool, view: Any, ready: 
         'id': order.id,
         'customer': str(getattr(order, 'customer_name', None) or '').strip() or '-',
         'paid': balance_confirmed(order),  # '잔금 완료' 배지 — 볼 수 없는 사람은 라우트가 뺀다(phone_view.hide_balance)
+        'split': None if is_as else split_install(order, getattr(order, ROW_DAY_ATTR, None)),  # 분할시공의 이번 차수 — 줄에 붙은 그날 기준
         'time': time,
         'tone': time_tone(time),
         'product': product_text(items, order),

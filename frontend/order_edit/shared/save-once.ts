@@ -268,7 +268,10 @@ async function erpCollectAndSend(targetId: number, opts: SaveOptions): Promise<S
     document.dispatchEvent(new Event('erp:order-saved')); // 자동 저장이 남겨 둔 글을 치운다
     await erpAskChangeReason(targetId, data);
     erpKeepSavedCopy(structured, data);
-    if (doRedirect) erpLeaveAfterSave(targetId, (opts.redirectUrl || '').trim());
+    if (doRedirect) {
+        await ask<(orderId: number) => Promise<void>>('fomsSplitAsk')?.(targetId); // 제품마다 시공일이 다르면 그날 도면을 묻는다
+        erpLeaveAfterSave(targetId, (opts.redirectUrl || '').trim());
+    }
     return { success: true };
 }
 

@@ -10,7 +10,8 @@ from foms.areas.construction_home.schemas.days import DayRow, parse_day
 from foms.areas.construction_home.schemas.page import PageAsk
 from foms.areas.construction_home.service.as_visit_done import build_as_done_view
 from foms.areas.construction_home.service.done_photos import build_done_photos
-from foms.areas.construction_home.service.phone_home import build_day_cards, build_phone_home
+from foms.areas.construction_home.service.phone_home import AFTER_PHOTOS_REQUIRED, build_day_cards, build_phone_home
+from foms.areas.construction_home.service.split_visit import arrange_drawings, attach_split, keep_other_rounds
 from foms.areas.construction_home.service.tablet_first import build_tablet_first
 from foms.areas.construction_home.service.tablet_view import build_detail, build_undated, day_row_kinds, resolve_focus_day
 from foms.areas.construction_home.service.undo_screen import attach_undo, failed_today
@@ -73,15 +74,18 @@ def _site_parts(db: Any, ask: PageAsk, order: Any) -> dict[str, Any]:
     parts: dict[str, Any] = {"site": site}
     if not site:
         return parts
-    # 떠 있는 + 단추가 아래쪽 단추를 가리는 두 화면에서는 감춘다.
+    # 떠 있는 + 단추가 아래쪽 단추나 글을 가리는 화면에서는 감춘다.
     if site.get("as_visit"):
         site["as_done"] = build_as_done_view(order, user, get_today_kst().isoformat(), can_act=can_act_construction(user), db=db)
         parts["hide_fab"] = True
     elif site.get("phase") == "done":
         site["done_photos"] = build_done_photos(db, order)
         parts["hide_fab"] = True
+    elif site.get("split_wait"):  # 떠 있는 + 단추가 시작하는 날 글을 가린다
+        parts["hide_fab"] = True
     if getattr(user, "team", None) == "CONSTRUCTION":  # 시공팀은 그날 맡은 품목의 도면만 본다
-        parts["site_hidden_views"] = other_people_drawing_views(order, user, site.get("day") or "")
+        hidden = other_people_drawing_views(order, user, site.get("day") or "")
+        parts["site_hidden_views"] = keep_other_rounds(site, order, hidden)
     return parts
 
 
@@ -98,6 +102,7 @@ def _phone_site(db: Any, focus: Any, date_arg: Any, user: Any = None) -> dict | 
     wish = bool(day) and not kinds and has_cons and pending_request_ids_by_date(only_order(db, focus.id), [day]).get(focus.id) == day
     row = DayRow(focus, day, has_cons=has_cons, has_as=has_as, is_wish=wish)
     site = build_day_cards([row], day=day)[0]
+    attach_split(db, [site], [row], user=user, day=day, today=get_today_kst(), photos_needed=AFTER_PHOTOS_REQUIRED)
     attach_undo([site], [focus], user, get_today_kst())
     attach_as_drawings(db, [site], [row])
     attach_card_photos(db, [site], [row], user)
@@ -106,10 +111,10 @@ def _phone_site(db: Any, focus: Any, date_arg: Any, user: Any = None) -> dict | 
     return site if site.get("stage") else None
 
 
-def list_site_drawings(phone: dict[str, Any], rows: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
+def list_site_drawings(phone: dict[str, Any], rows: Iterable[dict[str, Any]], order: Any) -> list[dict[str, Any]]:
     """현장 상세의 도면 탭에 보일 그림. AS 도면이 맨 앞이다."""
     site, hidden = phone["site"], phone.get("site_hidden_views") or set()
     shown = next((row for row in rows if row.get("id") == site["id"]), {})
-    return list(site.get("as_drawings") or []) + [
+    return arrange_drawings(site, order, list(site.get("as_drawings") or []) + [
         {"url": it["view"], "thumb": it["thumb"], "title": it["label"]}
-        for it in (shown.get("attachment_preview_items") or []) if it["view"] not in hidden]
+        for it in (shown.get("attachment_preview_items") or []) if it["view"] not in hidden])

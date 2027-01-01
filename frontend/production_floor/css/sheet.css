@@ -123,6 +123,7 @@
 .foms-prod-page__day.is-on { border-color: #bfdbfe; background: #dbeafe; color: #1e3a8a; }
 .foms-prod-page__day:hover { color: #fff; }
 .foms-prod-page__day.is-on:hover { color: #1e3a8a; }
+.foms-prod-page__day em { font-size: calc(14px * var(--foms-fs, 1)); font-style: normal; font-weight: 700; opacity: .95; }
 .foms-prod-page__cap { margin: 0; padding: 12px 16px 0; text-align: center; font-size: calc(17px * var(--foms-fs, 1)); font-weight: 700; }
 .foms-prod-page__main-btn { flex: 1; min-height: 0; border: 0; background: transparent; padding: 12px 90px; cursor: zoom-in; display: flex; align-items: center; justify-content: center; touch-action: pan-y pinch-zoom; } /* 옆으로 미는 손짓만 스크립트가 맡는다 */
 .foms-prod-page__main { max-width: 100%; max-height: calc(100dvh / var(--foms-ui-zoom, 1) - 64px - 160px); object-fit: contain; background: #fff; border-radius: 4px; }
@@ -185,6 +186,14 @@
 .foms-prod-page__th img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .foms-prod-page__th span { position: relative; z-index: 1; padding: 2px 8px; font-size: calc(13px * var(--foms-fs, 1)); font-weight: 800; background: rgba(0, 0, 0, .55); color: #fff; border-radius: 0 6px 0 0; }
 .foms-prod-page__th.is-on { border-color: #9ea4ff; }
+/* 분할시공 주문의 딱지. 왼쪽 위는 시공 차수, '생산 기록'은 그 아래에 둔다 */
+.foms-prod-page__cap .spl-b { margin-left: 10px; }
+.foms-prod-page__cap .spl-b.is-done { background: var(--spl-done); color: var(--spl-done-t); }
+.foms-prod-page__cap .spl-b[hidden] { display: none; }
+.foms-prod-page__th .spl-t { position: absolute; z-index: 2; padding: 2px 7px; border-radius: 5px; background: var(--spl); }
+.foms-prod-page__th .spl-t.is-done { background: var(--spl-done); color: var(--spl-done-t); }
+.foms-prod-page__th:has(> .spl-t) .pp-ptag--th { top: 28px; }
+.foms-prod-page__side .spl { flex: none; }
 /* 작은 그림 위의 공장 칩. */
 .foms-prod-page__th .fpp-fac { position: absolute; z-index: 1; top: 4px; right: 4px; padding: 0; border-radius: 0; background: none; color: inherit; font-size: calc(13px * var(--foms-fs, 1)); line-height: 1; } /* 자리만 정한다. 모양은 공장 칩 CSS 를 따른다 */
 .foms-prod-page__th--file { flex-direction: column; align-items: center; justify-content: center; gap: 4px; border-style: dashed; border-color: #8b929e; }
@@ -321,6 +330,9 @@
   .foms-prod-page__dwband.is-as span { flex-basis: 100%; } /* 폰에서는 AS 글이 한 줄을 다 쓴다 */
   .foms-prod-page__dwband.is-as ~ .foms-prod-page__nav { top: auto; bottom: 166px; transform: none; } /* 글이 길어도 화살표는 도면 옆에 둔다 */
   .foms-prod-page__main { max-height: calc(44dvh / var(--foms-ui-zoom, 1)); } /* 화면 크기 배율로 나눈다 */
+  .foms-prod-page__days:has(em) { gap: 6px; padding: 10px 6px 0; }
+  .foms-prod-page__days:has(em) > .foms-prod-page__day { flex: none; gap: 5px; padding: 0 10px; white-space: nowrap; }
+  .foms-prod-page__days:has(em) b { font-size: calc(16px * var(--foms-fs, 1)); }
   .foms-prod-page__nav { width: 56px; height: 56px; font-size: calc(30px * var(--foms-fs, 1)); }
   .foms-prod-page__side { border-left: 0; border-top: 1px solid var(--fpp-line); padding: 12px 12px 90px; }
 }

@@ -373,6 +373,9 @@
   }
   .ship-ph-row__ad::before { content: "·"; margin-right: 6px; color: var(--ph-t3); }
   .ship-ph-row__l2 .ship-sep-kb { flex: 0 0 auto; }
+  /* 분할 배지가 붙은 줄은 자리가 좁다 — 제품 이름을 다 보이고 주소가 먼저 줄어든다 */
+  .spl-b ~ .ship-ph-row__pr { max-width: none; }
+  .spl-b ~ .ship-ph-row__ad { flex-basis: 0; }
   .ship-ph-unset { color: var(--ph-t2); }
   /* '내 주문' 2주 · 검색 결과 줄: 빨간 띠는 도면이 늦을 때만 보이고, 띠 자리만큼 왼쪽을 띄운다.
      둘째 줄은 14px 흐린 글이라 굵은 고객 이름과 끝 배지가 먼저 보인다. */

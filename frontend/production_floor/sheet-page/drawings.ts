@@ -15,6 +15,15 @@ function captionOf(thumb: HTMLElement, at: number, count: number): string {
   return title ? `${place} · ${title}` : place;
 }
 
+/** 분할시공 주문은 설명 줄 옆에 그 도면의 시공일('1/6 시공')을 적는다. 어느 제품의 도면인지 모르면 적지 않는다. */
+function showRound({ round }: Sheet, thumb: HTMLElement): void {
+  if (!round) return;
+  const words = attr(thumb, 'data-foms-sheet-dwg-round-words');
+  round.textContent = words;
+  round.hidden = !words;
+  round.classList.toggle('is-done', thumb.querySelector('.spl-t.is-done') !== null);
+}
+
 /** 끝에서 더 넘기면 처음으로 돌아간다. */
 export function showDrawing(sheet: Sheet, wanted: number): void {
   const { thumbs, picture, caption } = sheet;
@@ -27,6 +36,7 @@ export function showDrawing(sheet: Sheet, wanted: number): void {
   picture.alt = attr(thumb, 'data-foms-erp-attachment-label');
   thumbs.forEach((other) => other.classList.toggle('is-on', other === thumb));
   if (caption) caption.textContent = captionOf(thumb, at, count);
+  showRound(sheet, thumb);
 }
 
 export function openDrawing({ thumbs, shown }: Sheet): void {

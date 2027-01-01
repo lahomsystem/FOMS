@@ -28,6 +28,7 @@ _LINE_RULES: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"조립 없음 (\d+)장"), "조립 없음 {n}장"),
     (re.compile(r"작업 시트에서 완료"), "작업 시트에서 완료"),
     (re.compile(r"다른 사람"), "다른 사람"),
+    (re.compile(r"^시공 끝$"), "시공 끝"),
 )
 
 _SLOTS = {"{when}부터 작업 중": ("when",), "도면 {x}/{n} · {left}장 미완료": ("x", "n", "left"), "도면 {x}/{n} 완료": ("x", "n"),

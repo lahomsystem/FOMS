@@ -42,6 +42,19 @@ test('남은 시공은 서버가 실어 준 글을 보이고, 없으면 감춘�
   }, { rows });
 });
 
+test('분할시공이면 제목과 사진 줄에 몇 차인지 적고, 다른 주문을 열면 원래 글로 돌아온다', async () => {
+  const rows = '<div class="fld-card" data-order-id="77" data-split-round="2"></div><div class="fld-card" data-order-id="78"></div>';
+  await expectSame(async (world) => {
+    const words = (): (string | null)[] => ['.foms-cgate-sheet__title', '.foms-cgate-group--after .foms-cgate-group__title'].map((place) => need(world.sheet, place).textContent);
+    await world.open();
+    expect(words()).toEqual(['2차 시공 완료 준비', '2차 시공 사진']);
+    world.keep();
+    world.server.on('GET /api/orders/78/structured', () => saved(null));
+    await world.open('78');
+    expect(words()).toEqual(['시공 완료 준비', '시공 후 사진']);
+  }, { rows });
+});
+
 test.each([
   ['Mozilla/5.0 (Linux; Android 14)', 'image/*,video/*,application/x-foms-gallery'],
   ['Mozilla/5.0 (iPhone)', 'image/*,video/*'],

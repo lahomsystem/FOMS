@@ -1,4 +1,4 @@
-{% from 'order_hold/work_marks.html' import work_line %}{# 휴대폰의 현장 카드.
+{% from 'order_hold/work_marks.html' import work_line %}{% from 'split_install/parts.html' import split_badge, split_rows %}{# 휴대폰의 현장 카드.
 #}{#- 휴대폰 첫 화면의 현장 카드 하나.
     card = service/phone_home.py 의 build_day_cards 가 만든 카드.
     can = 시공 단추를 누를 권한. can_act_construction 이 있으면 그것을, 없으면 can_edit_erp 를 본다.
@@ -83,18 +83,23 @@
 {%- set _rm_btn = _fail_btn and _rm_on -%}
 {#- 도면팀이 아직 정하지 않은 재시공은 잘못 접수했을 수 있어 취소하고 AS 로 접수할 수 있게 한다. -#}
 {%- set _rm_undo = _can_main and _rm and _rm.status == 'RECEIVED' and not compact -%}
-<article class="fld-card fld-card--{{ 'done' if _as_fin else _phase }}{% if card.as_visit and not _as_fin %} fld-card--alert{% endif %}{% if compact %} fld-card--compact{% endif %}" data-order-id="{{ _id }}"{% if card.remaining_construction_note %} data-remaining-construction="{{ card.remaining_construction_note }}"{% endif %}{% if card.item_done_visit_date %} data-visit-date="{{ card.item_done_visit_date }}"{% endif %}>
+<article class="fld-card fld-card--{{ 'done' if _as_fin else _phase }}{% if card.as_visit and not _as_fin %} fld-card--alert{% endif %}{% if compact %} fld-card--compact{% endif %}" data-order-id="{{ _id }}"{% if card.split %} data-split-round="{{ card.split.now.no }}"{% endif %}{% if card.remaining_construction_note %} data-remaining-construction="{{ card.remaining_construction_note }}"{% endif %}{% if card.item_done_visit_date %} data-visit-date="{{ card.item_done_visit_date }}"{% endif %}>
   <div class="fld-card__head">
     <span class="fld-card__time">{{ card.time_text or '시간 미정' }}</span>
     {%- if card.is_wish %}<span class="fld-card__wish" data-cons-wish>협력사 희망</span>{% endif %}
-    <span class="fld-badge fld-badge--{{ _badge_mod }}"><i class="{{ _badge_icon }}" aria-hidden="true"></i>{{ 'AS 완료' if _as_fin else card.phase_label }}</span>
+    <span class="fld-badge fld-badge--{{ _badge_mod }}"><i class="{{ _badge_icon }}" aria-hidden="true"></i>{{ 'AS 완료' if _as_fin else card.phase_label }}</span>{{ split_badge(card.split) }}
     {#- 작은 줄은 띠를 놓을 자리가 없어 배지 옆에 AS 표시를 단다. -#}
     {%- if compact and card.as_label and not card.as_visit %}<span class="fld-badge fld-badge--alert" data-fld-as-chip>{{ card.as_label }}</span>{% endif %}
     <span class="fld-card__no">#{{ _id }}</span>
   </div>
   <a class="fld-card__name" href="{{ _href }}" aria-label="{{ card.customer }} 현장 자세히 보기">{{ card.customer }}</a>{{ work_line(card.hold) }}
-  {%- if card.address %}
+  {%- if card.split and compact %}
+  <p class="fld-card__addr"><b class="fld-card__product">{{ card.split.names }}</b>{% if card.address %} · {{ card.address }}{% endif %}</p>
+  {%- elif card.address %}
   <p class="fld-card__addr">{{ card.address }}</p>
+  {%- endif %}
+  {%- if card.split and not compact %}
+  {{ split_rows(card.split) }}
   {%- endif %}
   {%- if _rm and not compact %}
   <p class="fld-rm-strip">주문 상태: 시공 · {{ _rm_status_label(_rm.status) }}</p>
@@ -111,6 +116,14 @@
     <span>완료 사진 <b data-fld-photos="{{ _id }}" data-fld-photos-need="{{ _need }}">{{ card.photos_after or 0 }}/{{ _need }}장</b> · 서명 <b data-fld-signed="{{ _id }}" data-fld-signed-yes="받았습니다" data-fld-signed-no="받기 전">{{ '받았습니다' if card.signed else '받기 전' }}</b></span>
   </p>
   {%- endif %}
+  {%- if card.split_photos is defined %}
+  <p class="fld-card__crew"><i class="fas fa-camera" aria-hidden="true"></i>
+    <span>완료 사진 <b>{{ card.split_photos }}장</b> · 서명 <b>{{ '받았습니다' if card.signed else '받기 전' }}</b></span>
+  </p>
+  {%- endif %}
+  {%- if card.split_over %}
+  <p class="fld-card__addr">{{ card.split_over }}</p>
+  {%- endif %}
   {%- if card.checklist %}{% set cl_href = _drawing_href ~ '&checklist=1' %}{% include 'install_checklist/phone_line.html' %}{% endif %}
   <div class="fld-card__quick">
     {%- if _tel and _tel != '-' %}
@@ -124,10 +137,12 @@
     <span class="fld-btn" aria-disabled="true"><i class="fas fa-location-arrow" aria-hidden="true"></i>길찾기</span>
     {%- endif %}
     {%- set _as_dw = card.as_drawing_count|default(0) if card.as_visit else 0 %}
-    <a class="fld-btn{% if card.drawing_changed and not card.drawing_missing and not _as_dw %} fld-btn--changed{% endif %}" href="{{ _drawing_href }}"{% if _as_dw %} data-fld-as-drawing{% endif %}><i class="fas fa-file-image" aria-hidden="true"></i>{% if _as_dw %}AS 도면 {{ _as_dw }}{% elif card.drawing_missing %}도면 없음{% elif card.drawing_changed %}{% set _dt = (card.drawing_text or '')|string %}{% set _dp = _dt.split(' · ', 1) %}<span class="fld-btn__two">{{ _dp[0] }}{% if _dp|length > 1 %}<small>{{ _dp[1] }}</small>{% endif %}</span>{% else %}도면{% endif %}</a>
+    <a class="fld-btn{% if card.drawing_changed and not card.drawing_missing and not _as_dw %} fld-btn--changed{% endif %}" href="{{ _drawing_href }}"{% if _as_dw %} data-fld-as-drawing{% endif %}><i class="fas fa-file-image" aria-hidden="true"></i>{% if _as_dw %}AS 도면 {{ _as_dw }}{% elif card.drawing_missing %}도면 없음{% elif card.drawing_changed %}{% set _dt = (card.drawing_text or '')|string %}{% set _dp = _dt.split(' · ', 1) %}<span class="fld-btn__two">{{ _dp[0] }}{% if _dp|length > 1 %}<small>{{ _dp[1] }}</small>{% endif %}</span>{% elif card.split_drawings is defined %}{{ '도면 %d장'|format(card.split_drawings) if card.split_drawings else '도면 없음' }}{% else %}도면{% endif %}</a>
   </div>
   {%- if _can_main %}
-    {%- if _phase == 'wait' and not card.start_blocked %}
+    {%- if card.split_wait %}
+  <p class="fld-card__addr">{{ card.split_wait }}</p>
+    {%- elif _phase == 'wait' and not card.start_blocked %}
   <button type="button" class="fld-card__main erp-construction-action" data-order-id="{{ _id }}" data-action="startConstruction"><i class="fas fa-play" aria-hidden="true"></i>시공 시작</button>
     {#- 열린 재시공이 있으면 서버가 완료를 막는다. 재방문 날에는 재방문 카드의 [시공 완료]를 쓴다. -#}
     {%- elif _phase == 'doing' and not _rm %}
@@ -149,7 +164,7 @@
     {%- endif %}
     {#- 공장 검수 사진. 누르면 바로 크게 보인다. -#}
     {%- if _insp %}
-    <button type="button" data-insp-photos="{{ _insp.viewer|tojson|forceescape }}" data-insp-at="0">공장 검수 사진 {{ _insp.count }}</button>
+    <button type="button" data-insp-photos="{{ _insp.viewer[:_insp.count]|tojson|forceescape }}" data-insp-at="0">공장 검수 사진 {{ _insp.count }}</button>
     {%- endif %}
     {%- if _fail_btn %}
     <button type="button" class="erp-construction-action" data-order-id="{{ _id }}" data-action="constructionFail">시공 불가</button>

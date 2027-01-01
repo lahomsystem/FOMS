@@ -46,12 +46,12 @@ def _sheet_drawing_link(user) -> dict | None:
 
 
 def _sheet_ship(order: Order, sheet: dict[str, Any], today: datetime.date) -> dict[str, Any]:
-    """머리에 적을 출고 칸. AS 주문은 첫 화면의 AS 줄과 같은 날, 날짜를 나눈 주문은 주소에서 고른 날이다."""
+    """머리에 적을 출고 칸. AS 주문은 첫 화면의 AS 줄과 같은 날, 날짜를 나눈 주문은 지금 볼 차수의 날이다."""
     ship = {**ship_fields(order, today), **sheet['as_day_fields']}
-    picked = sheet['day_pick']
-    if picked:
-        only = datetime.date.fromisoformat(picked.day)
-        ship.update(ship_due=only, build_day=only, date_group={'day': picked.day})
+    head_day = sheet['head_day']
+    if head_day:
+        only = datetime.date.fromisoformat(head_day)
+        ship.update(ship_due=only, build_day=only, date_group={'day': head_day})
     return ship
 
 

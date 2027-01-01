@@ -64,6 +64,16 @@ function showRemaining(sheet: HTMLElement, orderId: string): void {
   line.hidden = !text;
 }
 
+/** 분할시공이면 제목과 사진 줄에 몇 차 시공인지 적는다. 창 하나를 여러 주문이 함께 쓰므로 아니면 원래 글로 되돌린다. */
+function showRound(sheet: HTMLElement, orderId: string): void {
+  const source = document.querySelector(`[data-split-round][data-order-id="${orderId}"]`);
+  const round = source?.getAttribute('data-split-round');
+  const title = sheet.querySelector('.foms-cgate-sheet__title');
+  if (title) title.textContent = round ? `${round}차 시공 완료 준비` : '시공 완료 준비';
+  const photos = sheet.querySelector('.foms-cgate-group--after .foms-cgate-group__title');
+  if (photos) photos.textContent = round ? `${round}차 시공 사진` : '시공 후 사진';
+}
+
 /** 이미 올려 둔 사진과 서명을 불러온다. 못 불러오면 하나도 없는 것으로 두고 시작한다. */
 async function loadEvidence(sheet: HTMLElement, orderId: string): Promise<void> {
   try {
@@ -86,6 +96,7 @@ export function openCompleteGate(orderId: string): void {
   const customer = sheet.querySelector('[data-foms-cgate-customer]');
   if (customer) customer.textContent = customerName(orderId);
   showRemaining(sheet, orderId);
+  showRound(sheet, orderId);
   sheet.hidden = false;
   sheet.setAttribute('aria-hidden', 'false');
   document.body.classList.add(PAGE_LOCK);

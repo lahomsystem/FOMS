@@ -413,6 +413,15 @@ describe('저장', () => {
     await same({ replies, page: { FomsChangeReason: { prompt: () => { throw new Error('x'); } } } }, save());
   });
 
+  it('나눠 시공하는 주문의 도면을 답할 때까지 화면을 옮기지 않고, 화면에 남는 저장에서는 묻지 않는다', async () => {
+    const calls: unknown[] = [];
+    const fomsSplitAsk = async (orderId: number) => { calls.push(orderId, went.length); await nextTurn(); calls.push(went.length); };
+    const ask = (step: Step): Step => async (api, page) => { calls.length = 0; await step(api, page); return [...calls]; };
+    const run = await same({ page: { fomsSplitAsk } }, ask(save()));
+    expect([run.result, run.went.length]).toEqual(['[7,0,0]', 1]);
+    expect((await same({ page: { fomsSplitAsk } }, ask(save({ redirect: false })))).result).toBe('[]');
+  });
+
   it('작성 중이던 새 주문은 번호를 받아 저장하고 작성 중 표시를 푼다', async () => {
     const page = { ORDER_ID: 0, __ERP_ORDER_DRAFT_MODE: true };
     const fill: Step = async (api) => { api.erpFillOrderForm({ ...order(), is_regional: false }); return api.erpSaveStructured(); };

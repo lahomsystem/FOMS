@@ -196,6 +196,9 @@
   .ship-ph-drawings { margin-top: 10px; }
   .ship-ph-gallery { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
   .ship-ph-gallery__img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border: 1px solid var(--ph-line); border-radius: 8px; background: var(--ph-raised); }
+  /* 분할시공 도면 — 딱지를 그림 왼쪽 위에 얹고, 도면은 잘리지 않게 다 보인다 */
+  .ship-ph-fig { position: relative; margin: 0; }
+  .ship-ph-fig .ship-ph-gallery__img { display: block; object-fit: contain; }
   /* 마지막 검수 사진: 목록의 장수와 세부 창의 칸 */
   .ship-ph-row__ph { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 3px; margin-left: auto; padding-left: 8px; color: #4a55b8; font-size: calc(14px * var(--foms-fs, 1)); font-weight: 700; white-space: nowrap; }
   .ship-ph-row__ph svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }

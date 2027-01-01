@@ -73,6 +73,7 @@ from foms.areas.production_base.service.sheet_items import (
     prod_sheet_total_units,
 )
 from foms.areas.production_base.service.sheet_parts import sheet_part_extras
+from foms.areas.production_base.service.sheet_split import attach_split, opening_day
 from foms.areas.production_base.service.sheet_step_lines import sheet_step_lines
 from foms.areas.production_base.service.ship_dates import due_day, order_ship_dates
 from foms.areas.production_base.service.steps import PRODUCTION_WORK_STEP_DEFS
@@ -390,9 +391,12 @@ def _attach_day(order: Order, sd: dict[str, Any], items: list[dict[str, Any]], s
     # 두 공장이 섞인 주문만 공장 줄과 공장 단추를 둔다. 한 공장 주문은 None
     sheet['factory_sheet'] = factory_sheet_view(sd, marks, user, stage_label=stage_label)
     groups = order_date_groups(order, sd)
-    sheet['day_pick'] = apply_sheet_day(sheet, groups, day)  # 고른 날이 없으면 None
+    sheet['day_pick'] = apply_sheet_day(sheet, groups, opening_day(order, groups, day))  # 고른 날이 없으면 None
+    sheet['head_day'] = sheet['day_pick'].day if sheet['day_pick'] else None  # 머리에 적을 시공일
+    attach_split(sheet, order, sd, marks, groups)
+    if sheet['head_day']:
+        sheet['construction_label'] = _construction_label(sheet['head_day'])
     if sheet['day_pick']:
-        sheet['construction_label'] = _construction_label(day)
         sheet.update(_day_items_view(sd, items, groups, sheet['day_pick']))
     sheet['date_sheet'] = date_sheet_view(sd, marks, user, stage_label=stage_label, groups=groups)  # 날짜별 완료 단추. 날짜를 나누지 않은 주문은 None
 
@@ -428,7 +432,8 @@ def build_production_sheet_view(db: Any, order: Order, user: Any, *, full: bool 
         today: 한국 오늘 날짜. 시험에서 넣고, 없으면 ``get_today_kst()`` 다.
         notes: ``full`` 일 때 도면마다 펜 기록을 단다. 기록을 먼저 보기로 한 사람은 큰 그림도 기록이 합쳐진 것으로 바뀐다.
         lang: ``'en'`` 이면 화면 글을 영어로 바꾼다.
-        day: ``full`` 일 때 볼 시공일(주소 ``?day=``). 날짜를 나눈 주문이면 그날 도면만 남긴다.
+        day: ``full`` 일 때 볼 시공일(주소 ``?day=``). 날짜를 나눈 주문이면 그날 도면만 남긴다. ``all`` 이면 전부, 없으면
+            시공이 안 끝난 첫 차수다.
     """
     sd = read_doc(order.structured_data)
     items = drop_no_drawing(active_items(sd))  # 취소한 품목과 "도면 없음" 품목은 만들지 않으니 뺀다

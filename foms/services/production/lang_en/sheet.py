@@ -18,6 +18,9 @@ WORDS: dict[str, object] = {
     "도면 {i} / {n}": "Drawing {i} / {n}", "이전 도면": "Previous drawing", "다음 도면": "Next drawing",
     "도면 전달본이 아직 없어요.": "No drawing has been sent yet.",
     "이 날 제품의 도면이 아직 없어요.": "No drawing for this day yet.", "시공일마다 도면 보기": "Drawings by install day", "생산 기록": "Production note", "파일 열기": "Open file",
+    "{n}차 {md}": "Visit {n} {md}", "분할 {n}차": "Split visit {n}", "시공 끝": "Installed", "시공 전": "Not installed yet", "제작 중": "In production",
+    "{md} 시공": "Install {md}", "{md} 시공 끝": "Installed {md}", "나머지 시공 끝": "the rest installed",
+    "{names} 도면은 제작 완료 뒤 {md}에 바뀌었습니다.": "The drawing for {names} changed on {md}, after production was complete.",
     # ── 공정 · 바뀐 것 · 만들 것 · 고객 ──────────────────────────────────────
     "지금 여기": "Now here", "바뀐 기록 보기 ›": "View change log ›", "변경 알림": "Change alerts", "사유": "Reason",
     "총 자수 {n}": "Total {n}", "규격 정보 없음": "No size info", "특이사항": "Notes", "고객": "Customer", "전화": "Call",

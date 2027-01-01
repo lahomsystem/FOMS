@@ -463,10 +463,10 @@ def erp_production_sheet_page(order_id: int):
     # '시공 미정' 대신 '희망 12/3'(사장님 2026-12-01 답 113, 날짜 줄과 같은 글 · 쿼리 0) — 머리 · 주소 칸 작은 글(2026-12-02 답 200).
     today = get_today_kst()
     ship = {**ship_fields(order, today), **sheet['as_day_fields']}  # AS 주문은 첫 화면 AS 줄과 같은 날(12-22)
-    picked = sheet['day_pick']  # 나눔 주문에서 고른 시공일(?day=) — PC 머리 날도 그 날로(2026-12-24)
-    if picked:
-        only = datetime.date.fromisoformat(picked.day)
-        ship.update(ship_due=only, build_day=only, date_group={'day': picked.day})
+    head_day = sheet['head_day']  # 나눔 · 분할시공 주문에서 머리에 적을 시공일 — PC 머리 날도 그 날로(2026-12-24)
+    if head_day:
+        only = datetime.date.fromisoformat(head_day)
+        ship.update(ship_due=only, build_day=only, date_group={'day': head_day})
     due = (pc_due({'construction_date': order.erp_construction_date, 'structured_data': order.structured_data or {},
                    **ship}, today) if flags['pc_view'] else None)
     wish = wish_text(ship['ship_mark'], lang=lang)

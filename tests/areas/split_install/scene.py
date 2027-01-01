@@ -5,7 +5,8 @@ from __future__ import annotations
 from typing import Any, Optional
 
 from db import db_session
-from models import Order
+from foms.services.orders.drawing_fix import fix_ident
+from models import Order, ProductionInspectPhoto
 from tests.support.drawing_fix_transfer_seed import key, make_order
 
 FRIDGE, BAR, POWDER, HANGER = (f"00000000-0000-4000-8000-{n:012d}" for n in (1, 2, 3, 4))
@@ -39,3 +40,11 @@ def order_of(oid: int) -> Order:
 def drawing(oid: int, number: int) -> str:
     """``number`` 번 도면의 key."""
     return key(oid, f"s{number - 1}")
+
+
+def inspect_photo(oid: int, number: int, name: str) -> None:
+    """``number`` 번 도면의 공장 검수 사진 한 장."""
+    entry = order_of(oid).structured_data["drawing_current_files"][number - 1]
+    db_session.add(ProductionInspectPhoto(order_id=oid, drawing_ident=fix_ident(entry), drawing_key=entry["key"], factory=1, file_size=1,
+                                          storage_key=f"orders/{oid}/inspect/{name}.jpg", filename=f"{name}.jpg", created_by_name="검수가짜"))
+    db_session.commit()

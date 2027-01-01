@@ -1,4 +1,4 @@
 {
-  "shared": { "split-install": "main.ts" },
-  "styles": { "split-install.css": "css/split-install.css" }
+  "shared": { "split-install": "main.ts", "split-install-ask": "ask/main.ts" },
+  "styles": { "split-install.css": "css/split-install.css", "split-install-ask.css": "css/ask.css" }
 }

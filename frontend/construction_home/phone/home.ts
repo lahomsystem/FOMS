@@ -1,5 +1,5 @@
 /** 휴대폰의 첫 화면과 현장 상세에서 누르는 것을 묶는다. */
-import { openDrawingViewer, selectDrawing } from './drawings';
+import { openDrawingViewer, selectDrawing, settleRounds } from './drawings';
 import { bindEvidence } from './evidence';
 import { onTabClick, onTabKeydown } from './tabs';
 import { bindWeek } from './week';
@@ -21,6 +21,12 @@ function onClick(event: MouseEvent): void {
   if (thumb) {
     event.preventDefault();
     selectDrawing(thumb);
+    return;
+  }
+  const rounds = target.closest('[data-spl-more]')?.closest('[data-fld-detail]');
+  if (rounds) {
+    // 상자를 펴고 접는 일은 분할시공 스크립트가 문서에서 맡으므로 그 뒤에 센다.
+    setTimeout(() => settleRounds(rounds), 0);
     return;
   }
   const stage = target.closest<HTMLElement>('[data-fld-drawing-stage]');

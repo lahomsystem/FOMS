@@ -1,0 +1,43 @@
+/* 주문 화면의 분할시공: 도면을 고르는 창, 도면이 정해지지 않았다는 줄, 시공일 아래의 작은 글.
+   차수 줄과 도면 딱지는 split-install.css 에 있다. */
+.spl-ask {
+  position: fixed; inset: 0; z-index: 5000; display: flex; align-items: flex-end; justify-content: center;
+  background: rgba(20, 23, 28, 0.45); color: #14171c; word-break: keep-all;
+  font-family: var(--foms-font-sans, Pretendard, sans-serif); font-size: calc(15px * var(--foms-fs, 1)); line-height: 1.5;
+}
+.spl-ask__sheet {
+  width: 100%; max-width: 560px; max-height: 92vh; overflow: auto; padding: 20px 16px calc(20px + env(safe-area-inset-bottom, 0px));
+  border-radius: 20px 20px 0 0; background: #fff;
+}
+.spl-ask__sheet:focus { outline: 0; }
+.spl-ask__sheet h2 { margin: 0 0 4px; color: inherit; font-size: calc(19px * var(--foms-fs, 1)); font-weight: 800; line-height: 1.4; }
+.spl-ask__sheet p { margin: 0 0 14px; color: #4b525d; }
+.spl-ask__sheet .spl-ask__error { margin: 12px 0 0; color: #b42318; font-weight: 700; }
+.spl-ask__files { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.spl-ask__files button {
+  position: relative; overflow: hidden; padding: 0 0 8px; border: 2px solid #cfd5dc; border-radius: 10px; background: #fff; color: #14171c;
+  font: inherit; font-size: calc(14px * var(--foms-fs, 1)); font-weight: 700;
+}
+.spl-ask__files button[aria-pressed="true"] { border-color: #0f766e; background: #e3f5f2; }
+.spl-ask__files img { display: block; width: 100%; aspect-ratio: 64 / 45; margin-bottom: 6px; object-fit: contain; background: #fff; }
+.spl-ask__go {
+  display: block; width: 100%; min-height: 52px; margin-top: 14px; border: 0; border-radius: 10px; background: #4a55b8; color: #fff;
+  font: inherit; font-size: calc(16px * var(--foms-fs, 1)); font-weight: 700;
+}
+.spl-ask__go:disabled { background: #c9cdf0; color: #3a4490; }
+.spl-ask__later {
+  display: block; min-height: 44px; margin: 6px auto 0; border: 0; background: none; color: #4b525d;
+  font: inherit; font-weight: 700; text-decoration: underline;
+}
+[data-split-order] { font-family: var(--foms-font-sans, Pretendard, sans-serif); }
+.spl-warn {
+  display: flex; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 12px; padding: 12px 14px; border-radius: 12px;
+  background: #ffe1c9; color: #7c2d12; word-break: keep-all;
+  font-size: calc(15px * var(--foms-fs, 1)); font-weight: 700; line-height: 1.5;
+}
+.spl-warn button {
+  flex: none; min-height: 44px; padding: 0 14px; border: 1px solid #c2703d; border-radius: 8px; background: #fff; color: #7c2d12;
+  font: inherit; font-weight: 700;
+}
+.spl-note { display: block; margin-top: 2px; color: #5b6370; font-size: calc(14px * var(--foms-fs, 1)); }
+.is-later-round { border-radius: 2px; background: #e3f5f2; box-shadow: 0 0 0 6px #e3f5f2; }

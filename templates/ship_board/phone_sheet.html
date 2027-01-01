@@ -4,15 +4,25 @@
 {%- from 'ship_board/row_ready.html' import ready_section -%}
 {%- from 'ship_board/row_load.html' import load_pick, load_both, load_all, load_chip, load_head -%}
 {%- from 'ship_board/row_paid.html' import paid_badge, pay_attr -%}
+{%- from 'split_install/parts.html' import split_badge, split_rows, split_more -%}
 {%- set _p = phone -%}
 {%- set _edit = can_edit_shipment|default(false, true) -%}
 {%- set _addr = order.address or '' -%}
 {%- set _alerts = order.shipment_change_alerts if order.shipment_change_alerts is defined else [] -%}
+{%- macro insp_group(group, at) %}
+      <p class="ship-insp__by">{{ [group.label, '검수 %s'|format(group.by) if group.by, group.at]|select|join(' · ') }}</p>
+      <div class="ship-ph-gallery ship-insp__g">
+        {%- for p in group.photos %}
+        <button type="button" data-insp-at="{{ at.n }}" aria-label="검수 사진 {{ at.n + 1 }} 크게 보기"><img class="ship-ph-gallery__img" src="{{ p.thumb }}" alt="" loading="lazy" decoding="async"></button>
+        {%- set at.n = at.n + 1 %}
+        {%- endfor %}
+      </div>
+{%- endmacro -%}
 <div class="ship-ph-sheet" data-order-id="{{ order.id }}">
   <div class="ship-ph-sheet__scroll">
     <div class="ship-ph-sheet__top">
       <div class="ship-ph-sheet__who">
-        <h3 class="ship-ph-sheet__name">{{ customer_name }}{{ paid_badge(_p.paid) }}{% if is_as %}<span class="ship-ph-as">AS 방문</span>{% endif %}{% for k, label in _p.badges %}<span class="ship-sep-kb" data-sep-kind="{{ k }}">{{ label }}</span>{% endfor %}{% if _p.urgent %}<span class="ship-ph-urgent">긴급</span>{% endif %}</h3>
+        <h3 class="ship-ph-sheet__name">{{ customer_name }}{{ paid_badge(_p.paid) }}{{ split_badge(_p.split) }}{% if is_as %}<span class="ship-ph-as">AS 방문</span>{% endif %}{% for k, label in _p.badges %}<span class="ship-sep-kb" data-sep-kind="{{ k }}">{{ label }}</span>{% endfor %}{% if _p.urgent %}<span class="ship-ph-urgent">긴급</span>{% endif %}</h3>
         {{- work_line(hold_of(order) if flag_order_hold else none) }}
         <p class="ship-ph-sheet__sub">{% if _p.day %}{{ _p.day.md }} {{ _p.day.wd }}{% if not is_as %} 출고{% endif %} · {% endif %}{% if _p.orderer %}{{ _p.orderer }} · {% endif %}{{ order.id }}{% if _p.separate %} · 건수 제외{% endif %}{% if _p.load_mark %} · {{ _p.load_mark }}{% endif %}</p>
       </div>
@@ -20,7 +30,10 @@
       <button type="button" class="ship-ph-sheet__ic" data-ship-ph-close aria-label="닫기"><i class="fas fa-times" aria-hidden="true"></i></button>
     </div>
     {%- if _alerts %}
-    <div class="ship-ph-sheet__change">{{ render_shipment_change_badge(order.id, _alerts, sheet_can_ack|default(false, true)) }}</div>
+    <div class="ship-ph-sheet__change">{{ render_shipment_change_badge(order.id, [_p.change] if _p.change else _alerts, sheet_can_ack|default(false, true), _p.change.label if _p.change else '시공일') }}</div>
+    {%- endif %}
+    {%- if _p.split %}
+    {{ split_rows(_p.split) }}
     {%- endif %}
     {%- if _p.unpaid %}
     <p class="ship-ph-sheet__alert" data-shipment-partner-unpaid>입금 대기</p>
@@ -73,16 +86,18 @@
       <div class="foms-ship-sheet__card-title">공장 검수 사진{% if _p.insp.count %} {{ _p.insp.count }}장{% endif %}</div>
       {%- set _at = namespace(n=0) %}
       {%- for g in _p.insp.groups %}
-      <p class="ship-insp__by">{{ [g.label, '검수 %s'|format(g.by) if g.by, g.at]|select|join(' · ') }}</p>
-      <div class="ship-ph-gallery ship-insp__g">
-        {%- for p in g.photos %}
-        <button type="button" data-insp-at="{{ _at.n }}" aria-label="검수 사진 {{ _at.n + 1 }} 크게 보기"><img class="ship-ph-gallery__img" src="{{ p.thumb }}" alt="" loading="lazy" decoding="async"></button>
-        {%- set _at.n = _at.n + 1 %}
+      {{- insp_group(g, _at) }}
+      {%- else %}
+      <p class="ship-insp__by">{% if _p.split %}{{ _p.split.names }} 검수 사진은 아직 없습니다.{% else %}아직 올라온 사진이 없습니다.{% endif %}</p>
+      {%- endfor %}
+      {%- if _p.split and _p.insp.aside %}
+      {{ split_more(_p.split, 'ship-insp-aside-' ~ order.id, '제품 사진', _p.insp.aside|sum(attribute='photos', start=[])|length) }}
+      <div id="ship-insp-aside-{{ order.id }}" hidden>
+        {%- for g in _p.insp.aside %}
+        {{- insp_group(g, _at) }}
         {%- endfor %}
       </div>
-      {%- else %}
-      <p class="ship-insp__by">아직 올라온 사진이 없습니다.</p>
-      {%- endfor %}
+      {%- endif %}
     </section>
     {%- set _ld = _p.load -%}
     {#- 상차지는 시공자를 고를 수 있는 사람만 고친다. 고를 수 없으면 phone_assign 이 비어 있다.
@@ -136,7 +151,7 @@
     {%- endif %}
     <div class="ship-ph-tools">
       <button type="button" class="ship-ph-btn" {% if _p.packing.split %}data-foms-pf-trigger{% else %}data-foms-packing-trigger{% endif %} data-order-id="{{ order.id }}"{% if _p.date %} data-date="{{ _p.date }}"{% endif %}><span{% if _p.packing.split %} data-pf-label{% endif %}>패킹 열기</span><span class="foms-packing-badge" data-foms-packing-badge hidden></span></button>
-      {%- if _p.drawing_count %}
+      {%- if _p.drawing_count or _p.drawings_aside %}
       <button type="button" class="ship-ph-btn" data-ship-ph-drawings="{{ url_for('erp_shipment_page.erp_shipment_tablet_sheet', order_id=order.id, face='phone', part='drawings', date=_p.date or None) }}" aria-expanded="false">도면 {{ _p.drawing_count }}장</button>
       {%- endif %}
       {%- if not _p.installer %}

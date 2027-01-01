@@ -118,6 +118,11 @@ def _phone_rows(ship_phone: dict[str, Any]) -> list[dict[str, Any]]:
     return rows + [r for g in (ship_phone.get('day') or {}).get('groups') or [] for r in g.get('rows') or []]
 
 
+def _with_split(ship_phone: dict[str, Any]) -> dict[str, Any]:
+    """분할시공 주문이 화면에 있는지 적는다. 있을 때만 그 모양과 단추 파일을 싣는다."""
+    return {**ship_phone, 'split': any(row.get('split') for row in _phone_rows(ship_phone))}
+
+
 def hide_balance(ship_phone: dict[str, Any]) -> dict[str, Any]:
     """잔금 표기를 볼 수 없는 사람(시공 기사님 · 프리랜서)의 줄에서 '잔금 완료'를 뺀다(사장님 2026-12-24)."""
     for row in _phone_rows(ship_phone):
@@ -175,7 +180,7 @@ def build_ship_phone(*, rows: list, search_q: str, selected_date: str, date_rang
         preload(orders)
         out.update(mode='search', days=search_days(pairs, today=today, sep_map=sep_map, known=known),
                    packing_split=_packing_split_any(orders), item_factory=_item_factory_any(orders))
-        return out
+        return _with_split(out)
     if scope.view == VIEW_MINE and date_range:
         mine = mine_days(rows, pending, date_from=date_range[0], date_to=date_range[1], today=today,
                          sep_map=sep_map, known=known, user=mine_user)
@@ -183,13 +188,13 @@ def build_ship_phone(*, rows: list, search_q: str, selected_date: str, date_rang
                              'load_notices': mine['load_notices']},
                    packing_split=_packing_split_any(rows),
                    item_factory=_item_factory_any([*rows, *(o for o, _d in pending)]))
-        return out
+        return _with_split(out)
     out['day'] = _day_part(rows, worker_settings=worker_settings, settings=settings,
                            day=None if date_range else selected_date)
     out['people'] = out['day']['people']
     out['packing_split'] = _packing_split_any(rows)
     out['item_factory'] = _item_factory_any(rows)
-    return out
+    return _with_split(out)
 
 
 __all__ = ['build_ship_phone', 'hide_balance', 'hide_outsource', 'search_pairs']

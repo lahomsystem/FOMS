@@ -17,6 +17,8 @@ export interface Sheet {
   lost: boolean;
   picture: HTMLImageElement | null;
   caption: HTMLElement | null;
+  /** 보이는 도면의 시공일. 분할시공 주문에만 있다. */
+  round: HTMLElement | null;
   thumbs: HTMLElement[];
   /** 크게 보이는 도면이 몇째인지. */
   shown: number;
@@ -38,6 +40,7 @@ export function readSheet(page: HTMLElement): Sheet {
     lost: false,
     picture: part<HTMLImageElement>('dwg-main'),
     caption: part('dwg-cap'),
+    round: part('dwg-round'),
     thumbs: Array.from(page.querySelectorAll<HTMLElement>('[data-foms-sheet-dwg-th]')),
     shown: 0,
     stepCount: part('steps-count'),

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { startFolds } from '../../../frontend/split_install/folds';
 import { only, same } from './phone-screen';
 import type { Screen } from './phone-screen';
 
@@ -92,6 +93,52 @@ describe('현장 상세의 도면', () => {
       log.push(['막음', (await press('[data-fld-drawing-stage]')).defaultPrevented]);
     });
     expect(only(did, '막음')).toEqual([[false]]);
+  });
+});
+
+describe('분할시공의 도면', () => {
+  const stage = (total: number): string => `<a data-fld-drawing-stage data-fld-index="0" href="/a.png"><img data-fld-drawing-img src="/a.png" alt="가"><span data-fld-drawing-count>1 / ${total}</span></a>`;
+  const more = '<button type="button" data-spl-more="box" data-spl-open="1차 도면 2장 보기" data-spl-close="1차 도면 접기">1차 도면 2장 보기</button>';
+  const picture = (name: string, id: string): string => `<span id="${id}" data-foms-erp-attachment-view-url="/${name}.png"></span>`;
+  const galleries = `<div data-fld-gallery hidden>${picture('a', 'all-a')}${picture('b', 'all-b')}</div><div data-fld-gallery="round" hidden>${picture('a', 'round-a')}</div>`;
+  const one = `<article data-fld-detail>${stage(1)}<div id="box" data-fld-rounds hidden>${thumb(0, '/a.png')}${thumb(1, '/b.png', 'data-fld-other')}${thumb(2, '/c.png', 'data-fld-other')}</div>${more}${galleries}</article>`;
+  const two = `<article data-fld-detail>${stage(2)}<div>${thumb(0, '/a.png')}${thumb(1, '/b.png')}<div id="box" data-fld-rounds hidden>${thumb(2, '/c.png', 'data-fld-other')}</div></div>${more}</article>`;
+  startFolds();
+
+  it('펴면 장수를 모두 세고, 접으면 이번 차수의 첫 도면으로 돌아간다', async () => {
+    const did = await same({ html: one }, async ({ press, find, did: log }) => {
+      const note = (): void => { log.push(['도면', find('[data-fld-drawing-count]').textContent, find('[data-fld-drawing-stage]').getAttribute('href'), find('#box').hidden]); };
+      await press('[data-spl-more]');
+      note();
+      await press('#t2');
+      note();
+      await press('[data-spl-more]');
+      note();
+    });
+    expect(only(did, '도면')).toEqual([['1 / 3', '/a.png', false], ['3 / 3', '/c.png', false], ['1 / 1', '/a.png', true]]);
+  });
+
+  it('이번 차수 도면이 여러 장이면 접은 채로도 골라 보고, 펴도 고른 도면이 그대로다', async () => {
+    const did = await same({ html: two }, async ({ press, find, did: log }) => {
+      for (const selector of ['#t1', '[data-spl-more]']) {
+        await press(selector);
+        log.push(['도면', find('[data-fld-drawing-count]').textContent, find('[data-fld-drawing-stage]').getAttribute('href')]);
+      }
+    });
+    expect(only(did, '도면')).toEqual([['2 / 2', '/b.png'], ['2 / 3', '/b.png']]);
+  });
+
+  it('접었을 때는 이번 차수만, 폈을 때는 모두 크게 넘겨 본다', async () => {
+    const scripts = { fomsMountErpAttachmentPreviewGalleries: (root: HTMLElement) => {
+      for (const box of root.querySelectorAll('[data-fld-gallery]')) Object.assign(box, { _fomsErpAttachmentPreviewGalleryBound: true });
+    } };
+    const did = await same({ html: one, scripts }, async ({ press, find, did: log }) => {
+      for (const id of ['all-a', 'round-a']) find(`#${id}`).addEventListener('click', () => { log.push(['크게 보기', id]); });
+      await press('[data-fld-drawing-img]');
+      await press('[data-spl-more]');
+      await press('[data-fld-drawing-img]');
+    });
+    expect(only(did, '크게 보기')).toEqual([['round-a'], ['all-a']]);
   });
 });
 
