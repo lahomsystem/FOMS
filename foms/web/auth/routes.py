@@ -486,7 +486,11 @@ def login():
                        detail={'reason': 'inactive_account', 'username': username})
             if _note_login_failure(username, user.id):
                 return _login_locked_response(next_url)
-            flash('비활성화된 계정입니다. 관리자에게 문의하세요.', 'error')
+            # 승인 대기처럼, 쓰지 않는 계정이라는 것도 비밀번호가 맞은 사람에게만 알린다.
+            if check_password_hash(user.password, password):
+                flash('비활성화된 계정입니다. 관리자에게 문의하세요.', 'error')
+            else:
+                flash('아이디 또는 비밀번호가 일치하지 않습니다.', 'error')
             return render_template('auth/login.html', next_url=next_url)
 
         if not check_password_hash(user.password, password):
@@ -574,7 +578,9 @@ def switch_user(target_user_id):
             actor_id,
         )
         abort(403)
-    admin_id = actor.id
+    # 다른 관리자로 들어가 있는 동안 또 바꿔도, 돌아올 사람과 기록에 남는 사람은 처음 관리자다.
+    first_admin_id = session.get('impersonating_from')
+    admin_id = first_admin_id or actor.id
     target = get_user_by_id(target_user_id)
     if not target:
         flash('대상 사용자를 찾을 수 없습니다.', 'error')
@@ -582,12 +588,15 @@ def switch_user(target_user_id):
     if not target.is_active:
         flash('비활성화된 사용자로 전환할 수 없습니다.', 'error')
         return redirect(request.referrer or url_for('order_pages.index'))
-    if target_user_id == admin_id:
+    if target_user_id == actor.id:
         flash('이미 본인 계정입니다.', 'info')
         return redirect(request.referrer or url_for('order_pages.index'))
-    # 전환 전 관리자 저장 (원래 관리자로 돌아가기용)
-    session['impersonating_from'] = admin_id
-    session[IMPERSONATOR_VERSION_KEY] = user_session_version(actor)
+    if target_user_id == first_admin_id:
+        return switch_back()
+    if not first_admin_id:
+        # 전환 전 관리자 저장 (원래 관리자로 돌아가기용)
+        session['impersonating_from'] = admin_id
+        session[IMPERSONATOR_VERSION_KEY] = user_session_version(actor)
     session['user_id'] = target.id
     session['username'] = target.username
     session['role'] = target.role
@@ -1077,7 +1086,8 @@ def add_user():
                 
         except Exception as e:
             db.rollback()
-            flash(f'사용자 추가 중 오류가 발생했습니다: {str(e)}', 'error')
+            logger.warning('사용자 추가 실패: %s', type(e).__name__)  # 오류의 종류만 남긴다
+            flash('사용자를 추가하지 못했습니다. 잠시 뒤 다시 해 주세요.', 'error')
             return _render_add_user_form()
     
     return _render_add_user_form()
@@ -1260,7 +1270,8 @@ def edit_user(user_id):
 
         except Exception as e:
             db.rollback()
-            flash(f'사용자 정보 업데이트 중 오류가 발생했습니다: {str(e)}', 'error')
+            logger.warning('사용자 수정 실패: %s', type(e).__name__)  # 오류의 종류만 남긴다
+            flash('사용자 정보를 저장하지 못했습니다. 고친 내용을 다시 적고 저장해 주세요.', 'error')
             return _render_edit_user_form(db, user)
 
     return _render_edit_user_form(db, user)
@@ -1544,7 +1555,8 @@ def profile():
 
         except Exception as e:
             db.rollback()
-            flash(f"프로필 업데이트 중 오류가 발생했습니다: {str(e)}", "error")
+            logger.warning("내 정보 저장 실패: %s", type(e).__name__)  # 오류의 종류만 남긴다
+            flash("내 정보를 저장하지 못했습니다. 고친 내용을 다시 적고 저장해 주세요.", "error")
             return render_template("auth/profile.html", user=user)
 
     return render_template("auth/profile.html", user=user)

@@ -27,6 +27,7 @@ from foms.services.erp_sync_columns import sync_as_axis_column, sync_erp_flat_co
 from db import get_db
 from models import Order
 from foms.services.audit_message_display import FIELD_LABELS as AUDIT_FIELD_LABELS
+from foms.services.error_logging import log_handled_exception
 from foms.services.order_hold.ask import left_as_is_note
 from foms.services.order_hold.gate import pass_hold_on_write
 from foms.services.order_hold.settle import stay_on_hold
@@ -712,8 +713,6 @@ def edit_order(order_id):
                 return redirect(url_for('order_pages.index'))
             construction_only = True
 
-    option_type, online_options, direct_options = _parse_order_options(order)
-
     if request.method == 'POST':
         try:
             (
@@ -838,32 +837,14 @@ def edit_order(order_id):
             flash('입력 데이터 오류가 있습니다.', 'error')
             if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
                 return jsonify({'status': 'error', 'message': '입력 데이터 오류'})
-        except Exception as e:
+        except Exception:
             db.rollback()
-            flash(f'주문 수정 중 오류가 발생했습니다: {str(e)}', 'error')
+            log_handled_exception('order edit save')
+            flash('주문을 저장하지 못했습니다. 고친 내용을 다시 적고 저장해 주세요.', 'error')
             if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
                 return jsonify({'status': 'error', 'message': '시스템 오류가 발생했습니다.'})
-            tpl_err = 'orders/edit_order.html'
-            resp_err = make_response(
-                render_template(
-                    tpl_err,
-                    order=order,
-                    option_type=option_type,
-                    online_options=online_options,
-                    direct_options=direct_options,
-                    mobile_shell_title=(
-                        f'{order.customer_name} 고객님'
-                        if order.customer_name else '주문 수정'
-                    ),
-                    mobile_shell_show_back=True,
-                    mobile_shell_back_href=url_for(
-                        'erp_dashboard.erp_order_mobile_detail', order_id=order.id
-                    ),
-                    erp_sub_nav_active='dashboard',
-                )
-            )
-            return resp_err
 
+    # 저장하지 못했을 때도 수정 화면을 다시 그려 안내를 보인다.
     return _render_edit_order_get(order, return_to, regional_missing_return, construction_only)
 
 

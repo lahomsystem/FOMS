@@ -38,6 +38,7 @@ from foms.services.integrations.naver_commerce.mapping import (
     map_group,
 )
 from foms.services.orders.order_create import create_order
+from foms.services.orders.revision import lock_order_row
 from foms.services.orders.soft_delete import soft_delete_order
 from foms.services.orders.state_axes import read_deleted
 from models import ExternalOrderLink, Order
@@ -585,7 +586,8 @@ def attach_link_to_order(session: Session, *, link_id: int, order_id: int,
     if link is None:
         raise PromotionError(f"수집 기록을 찾을 수 없습니다 (link {link_id}).")
 
-    order = session.get(Order, int(order_id))
+    # 다른 사람이 저장하는 중이면 끝나기를 기다린다. 먼저 읽으면 그 사람이 적은 것을 옛 문서로 덮어쓴다.
+    order = lock_order_row(session, int(order_id))
     if order is None or order.deleted_at is not None or order.status == "DELETED":
         raise PromotionError(f"붙일 주문을 찾을 수 없습니다 (order {order_id}).")
 

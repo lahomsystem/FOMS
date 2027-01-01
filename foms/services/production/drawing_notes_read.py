@@ -8,6 +8,7 @@
   기록 — 보는 사람의 기록, 없으면 가장 최근 기록. '생산 기록 먼저 보기'를 끈 사람에게 원본을 먼저 보이는 일은 화면(``pen.first``)이 가른다.
 * 판 카드(약속 1): ``note`` = ``{owner_id, version, by, at, view_url}`` 또는 None, ``note_old`` = 지금 기록은 없는데 같은 ``sheet_id``(그 장에
   시트 신원이 없으면 같은 도면 번호)의 **바뀌기 전 기록**(key 가 지금 확정 도면에 없는 줄)이 있으면 True.
+  ``old_notes`` = 그 바뀌기 전 기록들(늦게 저장한 순, 지금 기록이 있어도 싣는다) — 크게 보기 머리 줄 [이전 이름] 단추(사장님 2026-12-31).
 * 판 설정(약속 2): :func:`pen_config` — 켜짐 = ``{"pen": {on, can_write, first}}``, 꺼짐 = 빈 dict(``pen`` 키가 없다).
 * 작업 시트(약속 3): 장마다 같은 ``note`` · ``notes``. '생산 기록 먼저 보기'를 켠 사람에게는 그 장의 큰 그림 주소(``view``)를 합친 그림으로.
 * 주문 첨부 목록(§5-3): '생산' 분류 그림이 있을 때만 그 주문 기록 줄을 한 번 읽어, 지금 확정 도면에 없는 key 의 기록이 가리키는
@@ -97,19 +98,36 @@ def board_notes(db: Any, files: dict[int, list[dict[str, Any]]]) -> Optional[Not
     return index_notes(fetch_note_heads(db, (oid for oid, entries in files.items() if entries)))
 
 
-def _is_old_twin(head: Any, entry: dict[str, Any], number: int, current_keys: set[str]) -> bool:
-    """바뀌기 전 기록인지 — key 가 지금 확정 도면에 없고, 같은 시트 신원(그 장에 없으면 같은 도면 번호)."""
+def _earlier_keys(key: str, successors: dict[str, str]) -> set[str]:
+    """이 도면이 이어받은 앞 도면들의 key. 여러 번 바뀌었으면 끝까지 거슬러 올라간다."""
+    found: set[str] = set()
+    while (key := successors.get(key, "")) and key not in found:
+        found.add(key)
+    return found
+
+
+def _is_old_twin(head: Any, entry: dict[str, Any], number: int, current_keys: set[str], successors: dict[str, str]) -> bool:
+    """바뀌기 전 도면의 기록인지. 지금 확정 도면에 없는 key 가운데, 이어받은 파일이거나 같은 시트의 것이다.
+
+    둘 다 적혀 있지 않은 도면만 도면 번호로 짝을 찾는다. 이어받은 표가 있으면 번호가 바뀌어도 그 표를 믿는다.
+    """
     if str(head.drawing_key) in current_keys:
         return False
+    before = _earlier_keys(str(entry.get("key") or ""), successors)
+    if str(head.drawing_key) in before:
+        return True
     sheet = str(entry.get("sheet_id") or "")
     if sheet:
         return str(head.sheet_id or "") == sheet
+    if before or str(head.drawing_key) in successors.values():
+        return False
     return head.drawing_no is not None and int(head.drawing_no) == number
 
 
 def note_fields(index: Optional[NoteIndex], order_id: int, entry: dict[str, Any], number: int,
-                current_keys: set[str], viewer_id: Optional[int] = None) -> dict[str, Any]:
-    """카드 · 시트 한 장의 ``note`` · ``notes`` · ``note_old``(쿼리 0 — 읽은 사전에서).
+                current_keys: set[str], viewer_id: Optional[int] = None,
+                successors: Optional[dict[str, str]] = None) -> dict[str, Any]:
+    """카드 · 시트 한 장의 ``note`` · ``notes`` · ``note_old`` · ``old_notes``(쿼리 0 — 읽은 사전에서).
 
     Args:
         index: :func:`board_notes` 의 사전(None = 스위치 꺼짐).
@@ -118,9 +136,10 @@ def note_fields(index: Optional[NoteIndex], order_id: int, entry: dict[str, Any]
         number: 도면 번호(1부터).
         current_keys: 그 주문 지금 확정 도면 key 집합.
         viewer_id: 보는 사람 id — 그 사람 기록이 있으면 그것이 ``note``(없거나 None 이면 가장 최근 기록).
+        successors: 파일 도면 이어받기 표(새 key → 옛 key, ``drawing_fix.file_successor``).
 
     Returns:
-        ``{"note": 처음 보일 기록 또는 None, "notes": [기록…](늦게 저장한 순), "note_old": bool}`` — 기록 하나는
+        ``{"note": 처음 보일 기록 또는 None, "notes": [기록…](늦게 저장한 순), "note_old": bool, "old_notes": [바뀌기 전 기록…]}`` — 기록 하나는
         ``{owner_id, version, by, at, view_url}``. 스위치 꺼짐(``index`` None)이면 ``notes`` 없이 지금 꼴 그대로.
     """
     if index is None:
@@ -128,17 +147,20 @@ def note_fields(index: Optional[NoteIndex], order_id: int, entry: dict[str, Any]
     heads = index.get(int(order_id), [])
     key = str(entry.get("key") or "")
     mine = sorted((h for h in heads if str(h.drawing_key) == key), key=_latest_first, reverse=True)
+    old = sorted((h for h in heads if _is_old_twin(h, entry, number, current_keys, successors or {})), key=_latest_first, reverse=True)
+    old_notes = [note_view(h) for h in old]
     if mine:
         notes = [note_view(h) for h in mine]
         own = next((n for n in notes if viewer_id is not None and n["owner_id"] == int(viewer_id)), None)
-        return {"note": own or notes[0], "notes": notes, "note_old": False}
-    return {"note": None, "notes": [], "note_old": any(_is_old_twin(h, entry, number, current_keys) for h in heads)}
+        return {"note": own or notes[0], "notes": notes, "note_old": False, "old_notes": old_notes}
+    return {"note": None, "notes": [], "note_old": bool(old), "old_notes": old_notes}
 
 
-def card_note(ctx: dict[str, Any], order_id: int, entry: dict[str, Any], number: int) -> dict[str, Any]:
+def card_note(ctx: dict[str, Any], order_id: int, entry: dict[str, Any], number: int,
+              successors: Optional[dict[str, str]] = None) -> dict[str, Any]:
     """판 카드 한 장의 ``note`` · ``notes`` · ``note_old`` — 판 맥락(``notes`` · ``current_keys`` · ``user_id``)에서."""
     return note_fields(ctx.get("notes"), order_id, entry, number, ctx["current_keys"].get(int(order_id), set()),
-                       ctx.get("user_id"))
+                       ctx.get("user_id"), successors)
 
 
 def pen_config(user: Any) -> dict[str, Any]:

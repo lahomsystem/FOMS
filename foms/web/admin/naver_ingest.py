@@ -57,6 +57,7 @@ from foms.services.integrations.naver_commerce.promotion import (
 )
 from foms.services.jobs.queue import (enqueue_naver_backfill, enqueue_naver_order_sync,
                                      get_rq_runtime_status)
+from foms.services.orders.revision import lock_order_row
 from foms.web.admin.naver_list_snapshot import fetch_list_links, thin_snapshot_statement
 from foms.web.admin.routes import admin_bp
 from foms.web.auth import log_access, login_required, role_required
@@ -5714,7 +5715,8 @@ def naver_ingest_ghost_repay_expected(order_id: int):
             return jsonify({"success": False, "data": None,
                             "error": "이 주문은 '네이버 결제가 전부 취소된 주문' 목록에 없습니다."}), 400
 
-    order = db.get(Order, int(order_id))
+    # 다른 사람이 저장하는 중이면 끝나기를 기다린다. 먼저 읽으면 그 사람이 적은 것을 옛 문서로 덮어쓴다.
+    order = lock_order_row(db, int(order_id))
     if order is None:
         return jsonify({"success": False, "data": None,
                         "error": "주문을 찾을 수 없습니다."}), 400
@@ -5779,7 +5781,8 @@ def naver_ingest_ghost_repay_settled(order_id: int):
     settled = bool(payload.get("settled"))
     note = str(payload.get("note") or "").strip()[:200]
 
-    order = db.get(Order, int(order_id))
+    # 다른 사람이 저장하는 중이면 끝나기를 기다린다. 먼저 읽으면 그 사람이 적은 것을 옛 문서로 덮어쓴다.
+    order = lock_order_row(db, int(order_id))
     if order is None:
         return jsonify({"success": False, "data": None,
                         "error": "주문을 찾을 수 없습니다."}), 400
