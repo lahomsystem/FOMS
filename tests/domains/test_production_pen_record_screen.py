@@ -41,7 +41,7 @@ LIVE_PIN = "20261210a"  # 12-10 a: 중점 곡선 · 꼬리 지우기(pen-live.js
 PEN_PIN = "20270101c"  # pen.js 12-22 a: 굵기 점 갱신을 pen-erase.js 로 옮김(도면팀 펜과 같이 씀) — pen.js 12-20 w: 형광펜 색 · 굵기, 화이트 붓 · 네모 — pen.js 12-19 d: 기록 id 를 카드에 되살림 · NOTE_CHANGED 글 — pen.js 12-17 a: 기록 원본을 파일 칸으로 · 8MB(사장님 "무한대로 저장") — pen.js 12-16 a: 굵기 밀대(input) · 옆 점 = 실제 굵기 — 그 앞은 PIN 과 같은 값
 ERASE_PIN = "20261222a"  # pen-erase.js 12-22 a: width()(굵기 점 갱신)를 더함 — 도면팀 펜도 부른다
 WHITE_PIN = "20261223a"  # pen-white.js 12-23 a: 고른 굵기를 사람마다 기기에 남김
-INK_PIN = "20261220w"  # 12-20 w: 형광펜 세 색 · 굵기 밀대, 화이트 붓 · 네모(pen-white.js) — 12-17 a: 기록 개수 300 → 2만 — 12-16 12-16 b: 받는 굵기 0.2 ~ 9 · 0.05 칸(돋보기 칸) — 12-16 a: 굵기 1 ~ 9 를 0.5 씩(밀대) — 12-10 n: 12-10 n: 태블릿 앱 다리용 안쪽 함수 꺼내기(native()) — 12-10 a: 중점 곡선 · 꼬리 지우기 · 바뀜 번호 · 그리기 JS 둘(pen-live.js · pen-ink.js — 2026-11-29 쓸 때 지연 줄이기 · 12-01 a: 펜 지우개 단추로 닿은 획 = 지우개)
+INK_PIN = "20270101c"  # 12-20 w: 형광펜 세 색 · 굵기 밀대, 화이트 붓 · 네모(pen-white.js) — 12-17 a: 기록 개수 300 → 2만 — 12-16 12-16 b: 받는 굵기 0.2 ~ 9 · 0.05 칸(돋보기 칸) — 12-16 a: 굵기 1 ~ 9 를 0.5 씩(밀대) — 12-10 n: 12-10 n: 태블릿 앱 다리용 안쪽 함수 꺼내기(native()) — 12-10 a: 중점 곡선 · 꼬리 지우기 · 바뀜 번호 · 그리기 JS 둘(pen-live.js · pen-ink.js — 2026-11-29 쓸 때 지연 줄이기 · 12-01 a: 펜 지우개 단추로 닿은 획 = 지우개)
 VIEW_PIN = "20270101c"  # 12-23 d: 앞뒤 도면 미리 받기 · 12-23 a: 그 날 도면 넘겨 보기 · 기본 옆 같이 작업 · 12-20 w: 화이트 JS(pen-white.js)를 erase 다음 · ink 앞에 받는다 · 12-19 d: 이름 단추는 pen-owners.js 에 맡김 · 12-16 n: 칸에서 쓴 화살표 · 글을 칸에서도 보이게(pen-mag-fwd.js)를 mag 다음 · pen 앞에 받는다 · 12-16 m: 돋보기 쓰기 칸 JS(pen-mag.js)를 touch 다음 · pen 앞에 받는다 · 보기 JS(켬 · 꺼짐 같은 핀 — 12-10 n: 태블릿 앱이면 다리 JS(pen-native.js)를 화면을 열 때 받는다 · w: 쓰기 JS 넷을 차례로 받는다)
 ZOOM_PIN = "20270101c"  # 12-23 a: 그 날 도면 넘겨 보기 · 기본 옆 같이 작업 · 12-18 c: 핀치 중 잘라내기 없앰 · 확대 JS(켬 · 꺼짐 같은 핀 — v: 손날 문)
 CSS_PIN = "20261231a"  # 12-21 a: 세로 태블릿(폭 1219 이하) 쓰는 줄 두 줄 꺾기 · 12-20 w: 형광 세 색 · 숨긴 색 단추 · 12-20 a: 펜 녹화 띠 · 12-19 e: 수정 요청 창 제목 줄 높이(시안 5번 32px) · 12-19 d: 수정 요청 창의 내 펜 기록 줄 · 12-16 b: 돋보기 쓰기 칸 · 12-16 a: 굵기 단추 셋 → 밀대 · 12-10 a: 12-10 a: .pp-vimg 누름 빛 없앰 · pen-record.css 만 — 11-29 x: 펜으로 찍는 동안 누른 꼴(.is-pen-down) · v: 쓰는 화면 touch-action · 진단 띠 · 11-29 a: 보는 줄 이름 칸 안 줄임 · '‹ 닫기' 19px(UI 평가 G11 · D15)
@@ -291,7 +291,7 @@ def test_펜_마우스는_쓰고_손가락은_안_쓴다_되돌리기_저장_잠
     assert (opened["has_pen"], opened["write"]) == (True, {"hidden": False, "text": "내 기록 쓰기"})
     assert opened["loaded"] == editing["loaded"] == [f"/static/js/production/foms-production-pen-live.js?v={LIVE_PIN}", f"/static/js/production/foms-production-pen-erase.js?v={ERASE_PIN}",
                                  f"/static/js/production/foms-production-pen-white.js?v={WHITE_PIN}", f"/static/js/production/foms-production-pen-ink.js?v={INK_PIN}",
-                                 f"/static/js/production/foms-production-pen-touch.js?v={PIN}", f"/static/js/production/foms-production-pen-mag.js?v={INK_PIN}",
+                                 f"/static/js/production/foms-production-pen-touch.js?v={PIN}", "/static/js/production/foms-production-pen-mag.js?v=20261220w",
                                  "/static/js/production/foms-production-pen-mag-fwd.js?v=20261220w",
                                  f"/static/js/production/foms-production-pen.js?v={PEN_PIN}"]
     assert (editing["editing"], editing["edit_cls"], editing["view_hidden"], editing["edit_hidden"], editing["vbot_hidden"]) == (True, True, True, False, True)
