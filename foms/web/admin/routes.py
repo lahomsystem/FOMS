@@ -11,6 +11,7 @@ from flask import Blueprint, jsonify, redirect, render_template, request, sessio
 
 from foms.web.auth import get_user_by_id, log_access, login_required, role_required
 from db import get_db
+from foms.services.error_logging import log_handled_exception
 from foms.services.menu_config import invalidate_menu_config_cache
 from models import User
 
@@ -49,8 +50,9 @@ def update_menu():
             flash("메뉴 구성이 업데이트되었습니다.", "success")
         else:
             flash("메뉴 구성을 입력해주세요.", "error")
-    except Exception as exc:
-        flash(f"메뉴 업데이트 중 오류가 발생했습니다: {str(exc)}", "error")
+    except Exception:
+        log_handled_exception("admin menu save")
+        flash("메뉴를 저장하지 못했습니다. 고친 내용을 다시 적고 저장해 주세요.", "error")
 
     return redirect(url_for("admin.admin"))
 
