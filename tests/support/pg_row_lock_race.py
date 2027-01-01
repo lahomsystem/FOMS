@@ -15,6 +15,7 @@ import foms.api.drawing.erp_orders_revision as revision_api
 import foms.platform.http as platform_http
 from models import Order
 from tests.postgres._helpers import pg_session as _session
+from tests.postgres._helpers import wait_until_someone_waits
 
 HOLD_SECONDS = 1.0
 
@@ -38,7 +39,12 @@ def pg_app(pg_engine, monkeypatch):
         db_session.configure(bind=default_engine)
 
 
-def hold_and_write(pg_engine, order_id, mutate, started, a_read):
+def hold_and_write(pg_engine, order_id, mutate, started, a_read, out=None):
+    """연결 B: 행을 FOR UPDATE 로 쥐고 고친 뒤 커밋 전에 기다렸다가 커밋한다.
+
+    ``a_read`` 가 있으면 A 가 읽었다는 신호까지 기다린다. ``out`` 을 주면 A 가 이 잠금에 막힌 것을 볼 때까지
+    기다리고 보았는지를 ``out["blocked"]`` 에 남긴다. 둘 다 없으면 ``HOLD_SECONDS`` 만큼 기다린다.
+    """
     s = _session(pg_engine)
     try:
         o = s.query(Order).filter(Order.id == order_id).with_for_update().one()
@@ -51,6 +57,8 @@ def hold_and_write(pg_engine, order_id, mutate, started, a_read):
         started.set()
         if a_read is not None:
             assert a_read.wait(10.0), "A 가 읽지 않았다"
+        elif out is not None:
+            out["blocked"] = wait_until_someone_waits(s)
         else:
             time.sleep(HOLD_SECONDS)
         s.commit()

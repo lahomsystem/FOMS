@@ -8,7 +8,7 @@ import pytest
 
 import foms.web.orders.listing as listing_page
 import foms.web.orders.trash as trash_page
-from foms.core.db import db_session
+from db import db_session
 from models import Order
 from tests.support.session_login import login_new_user
 
