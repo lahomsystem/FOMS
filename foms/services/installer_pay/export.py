@@ -18,11 +18,13 @@ __all__ = ["ALL_SHEET_NAME", "OPEN_MARK", "TAX_LABELS", "build_export", "export_
 ALL_SHEET_NAME = "모두"
 OPEN_MARK = "마감 전 — 숫자가 바뀔 수 있습니다"
 _CARRY_LABEL = "지난달 남은 금액"
-_ADJ_WHAT = {"as": "AS 방문", "manual": "직접 넣은 줄", "day": "그날 최소 자수 채움 · 운임 · 추가"}
+_ADJ_WHAT = {"as": "AS 방문", "manual": "직접 넣은 줄", "measure": "실측비", "monthly": "운영비용", "day": "그날 최소 자수 채움 · 운임 · 추가"}
 TAX_LABELS = {"WITHHOLD_3_3": "3.3% 공제 드림", "VAT_10": "세금계산서(부가세 10%)", "NONE": "세금 없음"}
 _NO_TAX_LABEL = "지급 방식 없음"
 _EXCLUDED = "확인 필요(합계 제외)"
 _EDITED = "직접 고침"
+_MEASURE_LEFT = {"before": "실측 전(합계 제외)", "moved": "실측일이나 담당자가 바뀜(합계 제외)",
+                 "no_origin": "거점 주소 없음(합계 제외)", "no_distance": "실측 거리 못 잼(합계 제외)"}
 REMAKE_HALF = "재시공이라 절반"
 _PERSON_WIDTHS = (12, 12, 10, 24, 8, 12, 14, 36)
 _ALL_WIDTHS = (16, 20, 14, 14, 14, 14, 14, 14, 14, 12)
@@ -137,6 +139,25 @@ def _day_rows(day: Mapping[str, Any]) -> list[list[Any]]:
     return rows
 
 
+def _branch_rows(person: Mapping[str, Any]) -> list[list[Any]]:
+    """지사만 — 실측한 집마다 한 줄과 그 달 운영비용 한 줄. '실측 전'은 아직 드릴 돈이 아니라 금액을 비운다."""
+    branch = person.get("branch") if isinstance(person.get("branch"), Mapping) else None
+    if branch is None:
+        return []
+    rows: list[list[Any]] = []
+    for m in branch.get("measures") or []:
+        notes = [f"{m['km']}km" if m.get("km") is not None and m.get("mode") not in ("amt", "off") else "",
+                 "취소된 주문" if m.get("cancelled") else "", _EDITED if m.get("mode") else ""]
+        note: Any = " · ".join(n for n in notes if n)
+        if m.get("amount") is None:
+            note = Cell(_MEASURE_LEFT.get(str(m.get("status")), _EXCLUDED), "warn")
+        rows.append(["실측비", str(m.get("day") or ""), _order(m.get("order_id")), m.get("customer_name") or "", None, None,
+                     _won(m.get("amount")) if m.get("amount") is not None else None, note])
+    if monthly := branch.get("monthly"):
+        rows.append(["운영비용", "", "", "", None, None, _won(monthly.get("amount")), _EDITED if monthly.get("entry_id") else ""])
+    return rows
+
+
 def _month_word(month: Any) -> str:
     text = str(month or "")
     return f"{int(text[5:7])}월" if len(text) >= 7 and text[5:7].isdigit() else text
@@ -177,7 +198,9 @@ def _advance_rows(person: Mapping[str, Any]) -> list[list[Any]]:
 def _sum_rows(person: Mapping[str, Any]) -> list[list[Any]]:
     income, local, vat, pay = _tax_numbers(person)
     tax_type = person.get("tax_type")
-    rows = [["시공비 합", "", "", "", None, None, _won(person.get("construction"), "money_bold"), ""],
+    branch = person.get("branch") if isinstance(person.get("branch"), Mapping) else None
+    inside = f"실측비 {int(branch['measure_total']):,}원 · 운영비용 {int(branch['monthly_total']):,}원 포함" if branch else ""
+    rows = [["시공비 합", "", "", "", None, None, _won(person.get("construction"), "money_bold"), inside],
             ["운임 합", "", "", "", None, None, _won(person.get("freight"), "money_bold"), ""],
             ["추가 합", "", "", "", None, None, _won(person.get("extras"), "money_bold"), ""]]
     if person.get("adjustment"):
@@ -209,6 +232,7 @@ def _person_sheet(month: str, person: Mapping[str, Any], name: str) -> Sheet:
                              ["지급 방식", tax_label], [], [Cell(h, "head") for h in _PERSON_HEAD]]
     for day in _person_days(person):
         rows += _day_rows(day)
+    rows += _branch_rows(person)
     rows += _adjust_rows(person)
     rows.append([])
     rows += _sum_rows(person)

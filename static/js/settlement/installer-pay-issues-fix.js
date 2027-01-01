@@ -273,6 +273,8 @@
     var f = P.ipFindLine(ctx, it);
     if (f && P.lineFixButton) add(side, row(P.lineFixButton(ctx, f.person, f.day.day, f.line)));
   };
+  FIX.NO_BRANCH_ORIGIN = function (ctx, kind, it, side) { add(side, row(btn('거점 주소 넣기', true, function () { P.hideIssues(ctx); P.openBranchSettings(ctx, it.worker); }))); };
+  FIX.NO_BRANCH_DISTANCE = FIX.BRANCH_MOVED = function (ctx, kind, it, side) { add(side, row(btn('내역에서 고치기', true, function () { P.openBranchPerson(ctx, it.worker); }))); };
   FIX.FILL_HELD = FIX.FREIGHT_HELD = function (ctx, kind, it, side) {
     var f = findDay(ctx, it);
     if (f && P.dayFixButton) add(side, row(P.dayFixButton(ctx, f.person, f.day, kind.code === 'FILL_HELD' ? 'FILL' : 'FREIGHT')));

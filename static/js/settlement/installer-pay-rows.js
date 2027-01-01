@@ -154,7 +154,7 @@
     }
     var pay = add(el('td', ''), payPill(key));
     add(tr, nameTd, pay, numTd(p.days ? p.days.length + '일' : '—'), numTd(unitsText(unitsOf(ctx, p))),
-      numTd(won(m.construction)), numTd(won(m.freight)), extraTd(m.extras, m.adjustment), boldTd(won(m.total)),
+      add(numTd(won(m.construction)), P.branchSmall ? P.branchSmall(ctx, p) : null), numTd(won(m.freight)), extraTd(m.extras, m.adjustment), boldTd(won(m.total)),
       netTd(m.pay, partial(ctx) ? TAX_NOTE : (m.pay == null ? '' : netNote(key, m.tax, m.vat))));
     if (P.decoratePerson) P.decoratePerson(ctx, p, tr, nameTd);   // 맨 앞 칸 · 지난달 조정 · 알림 알약
     return tr;

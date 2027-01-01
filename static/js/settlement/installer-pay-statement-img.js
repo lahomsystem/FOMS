@@ -64,14 +64,16 @@
   function sheetModel(ctx, p) {
     var data = ctx.state.data || {}, month = String(data.month || ctx.state.month || '');
     var tax = p.tax || {}, type = p.tax_type, gross = n(p.total);
-    var sums = [['시공비', p.construction], ['운임', p.freight], ['추가', p.extras]].map(function (r) { return { name: r[0], won: wonText(r[1]) }; });
+    var b = p.branch, work = b ? [['시공비', b.install_total], ['실측비', b.measure_total], ['운영비용', b.monthly_total]] : [['시공비', p.construction]];
+    var sums = work.concat([['운임', p.freight], ['추가', p.extras]]).map(function (r) { return { name: r[0], won: wonText(r[1]) }; });
     if (n(p.adjustment)) sums.push({ name: '지난달 조정', won: (n(p.adjustment) > 0 ? '+ ' : '− ') + wonText(Math.abs(n(p.adjustment))) });
     var taxes = [];
     if (gross > 0 && type === 'WITHHOLD_3_3') taxes = [{ name: '소득세 3%', won: '− ' + wonText(tax.tax_income) }, { name: '지방소득세 0.3%', won: '− ' + wonText(tax.tax_local) }];
     if (gross > 0 && type === 'VAT_10') taxes = [{ name: '부가세 10%', won: '+ ' + wonText(tax.vat) }];
     var net = P.netPay(p), cut = n(p.pay) - n(net);   // 가불로 덜어낸 돈 = 세후 금액 − 가불 뺀 금액(서버 값 둘의 차)
     if (p.pay_after_advance != null && p.pay != null && cut > 0) taxes.push({ name: '가불', won: '− ' + wonText(cut) });
-    var days = (p.days || []).map(dayModel).filter(Boolean);
+    var days = (p.days || []).map(dayModel).filter(Boolean), workDays = days.length;
+    if (b) days = days.concat(P.branchSheet ? P.branchSheet(b) : null).filter(Boolean);
     var chips = [];
     if (data.closed || p.closed_at) chips.push({ text: (p.closed_at && P.kstDay ? P.kstDay(p.closed_at) + ' ' : '') + '마감함', ok: true });
     if (p.paid) chips.push({ text: (p.paid_at && P.kstDay ? P.kstDay(p.paid_at) + ' ' : '') + '돈 드림', ok: true });
@@ -84,7 +86,7 @@
       net: net === null || net === undefined ? '—' : wonText(net),
       note: !TAX_HEAD[type] ? '지급 방식을 아직 정하지 않아 받을 금액을 셈하지 못했습니다.'
         : (gross < 0 ? '이번 달은 받을 금액이 없습니다. 모자란 ' + P.won(Math.abs(gross)) + '원은 다음 달 시공비에서 뺍니다.' : ''),
-      dayMeta: joinParts([days.length + '일', unitsText(p.units_filled) || '0자']),
+      dayMeta: joinParts([workDays + '일', unitsText(p.units_filled) || '0자']),
       days: days,
     };
   }

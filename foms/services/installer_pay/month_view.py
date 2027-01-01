@@ -44,13 +44,9 @@ from foms.services.shipment.separate_install import separate_map
 from foms.services.shipment_dashboard_helpers import shipment_dashboard_order_scope
 from foms.services.installer_pay.as_cases import as_case_dict
 from foms.services.installer_pay.as_duty import as_duty_keys, without_as_duty
+from foms.services.installer_pay.branch_pay import attach_branch, load_branch
 from foms.services.installer_pay.distance import distance_dicts, origin_from_settings, read_distances
-from foms.services.installer_pay.days import (
-    REASON_NO_TAX_TYPE,
-    DayResult,
-    compute_days,
-    person_totals,
-)
+from foms.services.installer_pay.days import REASON_NO_TAX_TYPE, DayResult, compute_days, person_totals
 from foms.services.installer_pay.entry_inputs import entries_to_inputs
 from foms.services.installer_pay.manual_lines import add_day_manuals, attach_manuals
 from foms.services.installer_pay.order_input import main_workers_of
@@ -354,14 +350,16 @@ def _compute(db: Any, month: str, *, settings: Mapping[str, Any], roster: Roster
                         as_confirms=inputs["as_confirms"], worker_picks=inputs["worker_picks"],
                         category_picks=inputs["category_picks"])
     attach_manuals(lines, entries, roster.canon)
+    meta = entry_meta(entries, names, settings)
+    branch = load_branch(db, month, lines, entries, meta, settings=settings, canon=roster.canon, reader=reader)   # 지사만
     distances_m = {oid: getattr(r, "meters", None) for oid, r in readings.items()}
     day_results, day_checks = compute_days(lines, config=settings, distances_m=distances_m, addresses=addresses_of(orders),
                                            day_overrides=inputs["day_overrides"], extras=inputs["extras"])
     totals = person_totals(lines, day_results, workers=settings.get("workers") or [], adjustments=adjustments)
     people = _people_rows(lines, day_results, totals, info := {o.id: {**order_info(o), **remake_open_info(o.structured_data)} for o in orders})
     add_day_manuals(db, people, lines, info, order_info)
-    decorate_people(people, entry_meta(entries, names, settings), cleared=lines.cleared, info=info, pending=lines.pending)
-    return people, _all_checks(lines, day_checks, totals), readings
+    decorate_people(people, meta, cleared=lines.cleared, info=info, pending=lines.pending)
+    return people, _all_checks(lines, day_checks, totals) + attach_branch(people, branch), readings
 
 
 def _statements_by_month(db: Any, month: str) -> dict[str, list[InstallerPayStatement]]:

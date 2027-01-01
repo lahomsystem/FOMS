@@ -9,11 +9,11 @@
      "category_rules": [{"contains": 글자, "category": 분류}],      # 차례가 곧 먼저 맞는 차례
      "height_rules": [{"from": 분류, "to": 분류, "max_height": mm}],  # 이름 분류가 from 이고 높이 ≤ max_height 면 to
      "workers": [{"name", "aliases": [...], "tax_type": "WITHHOLD_3_3" | "VAT_10" | "NONE" | None, "user_id": int | None,
-                  "freight_regions": [{"region": 지역 이름, "amount": 원}]}],   # 지역 운임표는 선택 — 비면 칸을 내보내지 않는다
+                  "freight_regions": [{"region": 지역 이름, "amount": 원}],   # 선택 — 비면 칸을 내보내지 않는다
+                  "branch": {...}}],   # 지사 정산도 선택(:mod:`branch_rules`)
      "origin": {"address": str, "lat": float | None, "lng": float | None}}
 
-저장 틀은 영업 수수료 설정(:mod:`foms.services.sales_commission.settings`)과 같다 — 줄을 ``FOR UPDATE`` 로 잠그고, 화면이 본
-``version`` 이 다르면 409, 값을 새로 대입한 뒤 ``flag_modified`` · version + 1, 줄이 없으면 만든다. 커밋은 부르는 쪽.
+저장 틀은 영업 수수료 설정과 같다 — 줄을 ``FOR UPDATE`` 로 잠그고, 화면이 본 ``version`` 이 다르면 409. 커밋은 부르는 쪽.
 같은 계정(``user_id``)을 두 기사님에게 붙이면 거절한다(남의 명세서가 보이는 일을 막는다).
 """
 from __future__ import annotations
@@ -26,15 +26,13 @@ from typing import Any, Optional
 from sqlalchemy.orm.attributes import flag_modified
 
 from foms.services.datetime_kst import now_kst
+from foms.services.installer_pay.branch_rules import clean_branch
 from foms.services.installer_pay.classify import DEFAULT_CATEGORY_RULES, DEFAULT_HEIGHT_RULES, HEIGHT_MAX_MM, match_key
 from foms.services.installer_pay.days import DEFAULT_MIN_DAY_UNITS
 from foms.services.installer_pay.freight import normalize_freight_rule
 from foms.services.installer_pay.freight_region import compact
-from foms.services.installer_pay.settings_phone import (
-    PHONE_DAILY,
-    clean_phone_fields,
-    saved_worker_pairs, worker_account_team_error,
-)
+from foms.services.installer_pay.settings_phone import (PHONE_DAILY, clean_phone_fields, saved_worker_pairs,
+                                                        worker_account_team_error)
 from models import SystemSetting, User
 
 __all__ = [
@@ -351,6 +349,8 @@ def _clean_workers(db, raw: Any, previous: Any = None) -> list[dict[str, Any]]:
         worker = {"name": name, "aliases": aliases, "tax_type": tax_type, "user_id": user_id}
         if regions := _clean_freight_regions(item.get("freight_regions"), name):
             worker["freight_regions"] = regions
+        if branch := clean_branch(item.get("branch"), name, _clean_origin, InstallerPaySettingsError):
+            worker["branch"] = branch
         out.append(worker)
     return out
 

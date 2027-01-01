@@ -24,6 +24,7 @@ from foms.services.installer_pay.classify import match_key
 from foms.services.installer_pay.days import DEFAULT_MIN_DAY_UNITS
 from foms.services.installer_pay.inquiries import OPEN, list_mine
 from foms.services.installer_pay.names import aliases_from_settings
+from foms.services.installer_pay.phone_branch import measure_rows
 from foms.services.installer_pay.phone_daily import MSG_NO_DAY, daily_cells, daily_person
 from foms.services.installer_pay.phone_edits import attach_edits
 from foms.services.installer_pay.phone_orders import attach_orders
@@ -177,7 +178,9 @@ def _summary(person: Mapping[str, Any], tally: Mapping[str, Any], *, show_all: b
     floor = floors.pop() if len(floors) == 1 else ""
     fill_name = f"{floor}까지 채움" if floor else "최소 자수까지 채움"
     construction = to_int(person.get("construction")) - tally["fill"] - tally["as"] - tally["remake"]
-    parts = [("시공비", construction, False), (fill_name, tally["fill"], False), ("AS 방문", tally["as"], False),
+    branch = person.get("branch") if isinstance(person.get("branch"), Mapping) else {}
+    measure, monthly = to_int(branch.get("measure_total")), to_int(branch.get("monthly_total"))
+    parts = [("시공비", construction - measure - monthly, False), ("실측비", measure, False), ("운영비용", monthly, False), (fill_name, tally["fill"], False), ("AS 방문", tally["as"], False),
              ("재시공", tally["remake"], False), ("운임", to_int(person.get("freight")), False),
              ("추가", to_int(person.get("extras")), False), ("지난달 조정", to_int(person.get("adjustment")), True)]
     label = "세금계산서 금액" if tax_type == TAX_VAT else "받으실 돈"
@@ -342,6 +345,6 @@ def build(db: Any, *, user_id: int, keys: Optional[frozenset[str]], month: str, 
         stats={"days": len(days), "units": units_text(person.get("units_filled")) or "0.0자",
                "as_count": tally["as_count"]},
         hold={"count": len(tally["hold"]), "text": hold_text(tally["hold"])},
-        summary=summary, days=days, adjustments=_adjustments(person),
+        summary=summary, days=days, adjustments=_adjustments(person), measures=measure_rows(person),
     )
     return view
