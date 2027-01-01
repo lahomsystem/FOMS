@@ -23,8 +23,10 @@
     '/static/js/foms/tablet-domain-sheets.js?v=20261210u',
     // 협력사 희망 시공일 2주 판(설계서 2026-11-04-shipment-partner-request-board).
     '/static/js/shipment/partner-request-board.js?v=20261112a',
+    // 같은 주문의 저장을 줄 세우고 판 번호를 맞춘다. 아래 상차지 · 이름판 · 세부 창이 부르니 그보다 먼저 싣는다.
+    '/static/js/shipment/ship-save-line.js?v=20261231a',
     // 상차지 고르기 [1][2](PC · 태블릿 · 폰 시트 공용, 설계서 2026-12-07 ship-load) — 문서 위임 싱글턴.
-    '/static/js/shipment/ship-item-load.js?v=20261208c',
+    '/static/js/shipment/ship-item-load.js?v=20270101a',
     // 같은 줄 [두 곳 싣기](값 12) · 태블릿 제품명 펼치기 — ship-item-load.js 의 window.FomsShipLoad 를 나눠 쓴다(그 파일 300줄 래칫으로 뗐다).
     '/static/js/shipment/ship-item-load-both.js?v=20261208c',
     '/static/js/shipment/tablet-ship-expand.js?v=20261208c',
@@ -33,9 +35,9 @@
     // 이름판 '별도 시공' 묶음(설계서 2026-12-03-separate-install-count §8.1) — 아래 이름판이 부른다(그 파일 300줄 래칫으로 뗐다).
     '/static/js/shipment/tablet-ship-assign-sep.js?v=20261204a',
     // 이름판 품목마다 고르기 · 태블릿 접힌 줄 펼치기 · 판 자리 잡기(설계서 2026-12-04-per-item-installer §8.2 · §8.3) — 아래 이름판이 부른다.
-    '/static/js/shipment/ship-item-workers.js?v=20261207b',
+    '/static/js/shipment/ship-item-workers.js?v=20270101a',
     // 태블릿 가로 하루치 출고표 시공자 칸 이름판(설계서 tablet-production-ui §14.3) — 문서 위임 싱글턴.
-    '/static/js/shipment/tablet-ship-assign.js?v=20261224a',
+    '/static/js/shipment/tablet-ship-assign.js?v=20270101a',
     // 태블릿 가로 왼쪽 '날짜별 남은 자수' 띠 여닫기(열림 기억) — 문서 위임 싱글턴.
     '/static/js/shipment/tablet-ship-capstrip.js?v=20261111a',
     // 태블릿 가로 위 줄 날짜 버튼 띠 넘기기 · 돋보기 · [더보기] 여닫기(§14.10 P14-8) — 문서 위임 싱글턴.
@@ -44,10 +46,10 @@
     '/static/js/shipment/tablet-ship-sheet.js?v=20261111a',
     // PC(마우스) 표 줄 누름 세부 창(설계서 2026-11-23-pc-shipment-card-table §4.2) — 문서 위임 싱글턴. 시간 단추는 위 파일이 맡는다.
     // 세부 창 품목 [별도 시공] 켜기(ship-sep-items.js)는 걷어냈다(제품별 시공자 §8.4).
-    '/static/js/shipment/pc-ship-sheet.js?v=20261225b',
+    '/static/js/shipment/pc-ship-sheet.js?v=20270101a',
     // 폰 출고 새 화면(③ 하루 출고표) 줄 누름 세부 창 · [도면 n장] · [다른 날](설계서 2026-12-03-mobile-shipment-my-schedule §5) — 문서 위임 싱글턴.
     // 스위치를 켠 사람의 폰 조각에만 [data-ship-ph] 가 있어 그 밖 화면에서는 하는 일이 없다.
-    '/static/js/shipment/phone-ship-sheet.js?v=20261220a',
+    '/static/js/shipment/phone-ship-sheet.js?v=20270101a',
     // 출고 패킹 서랍(카드 [data-foms-packing-trigger]) — 예전엔 온전한 페이지(dashboard.html scripts 블록)만 실어
     // 다른 탭에서 셸 스왑으로 들어오면 단추가 죽었다(2026-11-18). 시공 탭 '출발 전 자재 확인'
     // (construction/partials/dashboard_body.html)과 같은 파일 · 같은 핀 — 둘 다 실려도 __FOMS_PACKING_BOUND 가 두 번째 실행을 막는다.

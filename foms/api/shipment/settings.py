@@ -317,7 +317,7 @@ def api_erp_shipment_update(order_id: int):
         order_id: 대상 주문 id.
 
     Returns:
-        성공 시 ``{success, data:{version, mutation_receipt}}`` — ``item_load`` 를 보낸 저장이면 ``item_load``(살아 있는 제품 전부
+        성공 시 ``{success, data:{version, base_version, mutation_receipt}}``(``base_version`` = 이 저장 바로 앞의 판 번호) — ``item_load`` 를 보낸 저장이면 ``item_load``(살아 있는 제품 전부
         ``{참조: 1|2|12}``) · ``load_places``(``[1]`` · ``[2]`` · ``[1, 2]``) · ``load_notified``(알림 받은 이름)도 싣고, 시공자를 보낸 저장이면 ``construction_workers``(합친 목록)와,
         품목 칸을 쓰는 주문이면 ``item_workers``(살아 있는 품목 전부 ``{참조: [이름]}``)를 더 싣는다. 저장하며 uid 를 새로 단
         옛 품목이 있으면 ``item_refs``(``{'idx:<자리>': uid}`` — 화면이 같은 주문 칸의 참조를 고친다)도 싣는다. 권한/충돌/부재는
@@ -472,13 +472,14 @@ def api_erp_shipment_update(order_id: int):
     # AS 내용 · AS 순서(2026-12-08)도 출고 표에 바로 보여야 한다 — 출고 캐시(최대 300초)를 같이 비운다.
     as_keys = {"as_note", "as_seq"} & set(payload)
     version = (result.body.get("resources") or [{}])[0].get("resulting_version")
+    base_version = version - 1 if version is not None else None  # 엔진은 꼭 1 올린다. 묶인 AS 를 맞추며 더 오르기 전에 적어 둔다
     if not result.replayed and worker_keys and not main_row:
         version = _sync_linked_as_workers(db, order, actor_id, version)
     if not result.replayed and (worker_keys or load_changes or as_keys):
         _invalidate_shipment_after_workers(order)
     if not result.replayed and worker_keys and not main_row and captured.get("names"):  # 같은 요청 다시 보냄 = 알림 없음
         notify_installer_assigned(db, order, added_names(*captured["names"]), actor_user_id=actor_id)
-    data: dict[str, Any] = {"version": version, "mutation_receipt": result.read_receipt_id}
+    data: dict[str, Any] = {"version": version, "base_version": base_version, "mutation_receipt": result.read_receipt_id}
     saved_sd = getattr(order, "structured_data", None) if worker_keys else None
     if main_row and saved_sd is not None:
         saved_sd = main_view(saved_sd)  # 화면 칸이 본 시공자를 다시 그리게

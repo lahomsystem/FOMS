@@ -93,6 +93,32 @@
     }
   }
 
+  /**
+   * 패킹 창을 닫은 뒤 — 패킹도 주문의 판 번호를 올리므로, 그대로 두면 이어서 고른 시공자 · 상차가 409 로 거절된다. 번호만 베끼지 않고
+   * 세부를 새로 받아 끼워, 그사이 남이 고친 것도 보이게 한다. 고르다 만 상차나 열린 이름판이 있으면 손대지 않는다.
+   */
+  async function freshen(root, row) {
+    var body = bodyOf(root), held = body && body.querySelector('[data-version]');
+    if (!held) return;
+    var seq = loadSeq;
+    try {
+      var res = await fetch(row.getAttribute('data-ship-ph-sheet'), {
+        credentials: 'same-origin',
+        headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'text/html' }
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      var html = await res.text();
+      if (seq !== loadSeq || body.querySelector('[data-load-orig]') || document.querySelector('.foms-ship-names')) return;
+      var next = new DOMParser().parseFromString(html, 'text/html').querySelector('[data-version]');
+      if (!next || !(Number(next.getAttribute('data-version')) > Number(held.getAttribute('data-version')))) return; // 그사이 저장했으면 그대로
+      var scroller = body.querySelector('.ship-ph-sheet__scroll'), top = scroller ? scroller.scrollTop : 0;
+      body.innerHTML = html;
+      if ((scroller = body.querySelector('.ship-ph-sheet__scroll'))) scroller.scrollTop = top;
+    } catch (err) {
+      console.error('[phone-ship-sheet] 패킹 뒤 세부 다시 받기 실패:', err);
+    }
+  }
+
   function open(row) {
     var root = rootOf(row);
     if (!root) return;
@@ -257,6 +283,10 @@
     var go = function () { if (fired) return; fired = true; reloadScreen(); };
     sheet.addEventListener('hidden.bs.offcanvas', go, { once: true });
     window.setTimeout(go, 800);
+  });
+  document.addEventListener('hidden.bs.offcanvas', function (e) {
+    var root = liveRoot();
+    if (openRow && e.target.matches('[data-foms-packing-sheet]')) freshen(root, openRow);
   });
   document.addEventListener('foms:erp-shell-fragment-swapped', function () {
     openRow = null;
