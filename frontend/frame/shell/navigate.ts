@@ -1,7 +1,7 @@
 /** 문서를 새로 열지 않고 본문만 바꿔 다른 화면으로 옮겨 간다. */
 import { getCacheKey, isShellFragmentSwapUrl, shellUrl } from './addresses';
 import { cacheGet, cacheRow } from './cache';
-import { drawnWithOtherSwitches, fetchFragment } from './fetch';
+import { drawnWithOtherSwitches, fetchFragment, forgetFetch } from './fetch';
 import { setShellFragmentLoading } from './loading';
 import { preloadFragmentStylesheets } from './stylesheets';
 import { applyFragmentToMain, lastRenderedKey } from './swap';
@@ -9,6 +9,9 @@ import { noteUserNav, nowTs, traffic } from './traffic';
 
 /** 화면이 바뀐 뒤 이 시간 안에 같은 탭을 또 누르면 다시 받지 않는다. 기다리다 한 번 더 누른 것으로 본다. */
 const REPEAT_TAP_WINDOW_MS = 1000;
+/** 이만큼 답이 없으면 통신이 멎은 것으로 보고 로딩 표시를 걷는다. */
+const HANG_MS = 20_000;
+const HANG_QUESTION = '응답이 없어요. 와이파이를 확인해 주세요.\n다시 시도할까요?';
 
 export interface NavigateOptions {
   /** 뒤로 가기나 앞으로 가기로 왔는지. 기록을 쌓지 않고 보던 자리로 돌아간다. */
@@ -23,6 +26,8 @@ export interface NavigateOptions {
 
 /** 옮겨 가기 한 번. */
 interface Trip {
+  /** 부탁받은 주소 그대로. */
+  asked: string;
   url: URL;
   key: string;
   generation: number;
@@ -113,10 +118,29 @@ async function receiveAndSwap(trip: Trip, navSignal: AbortSignal): Promise<boole
   return !isCurrent(trip) || swap(trip, html, finalUrl, { etag });
 }
 
+/** 뒤로 가기는 주소가 먼저 바뀐다. 가지 않기로 했으면 보던 화면의 주소로 되돌린다. */
+export function stayOnShownPage(): void {
+  window.history.pushState({ fomsErpShell: true }, '', lastRenderedKey());
+}
+
+/** 기다리기를 그만두고 다시 받을지 묻는다. 늦게 온 답은 버린다. */
+function giveUp(trip: Trip): void {
+  if (!isCurrent(trip)) return;
+  navGeneration += 1;
+  navAbortController?.abort();
+  forgetFetch(trip.key);
+  traffic.pendingNav = null;
+  setShellFragmentLoading(false);
+  if (window.confirm(HANG_QUESTION)) navigateByShell(trip.asked, trip.options);
+  else if (trip.options.fromPopState) stayOnShownPage();
+}
+
 async function swapFromNetwork(trip: Trip, navSignal: AbortSignal): Promise<void> {
   setShellFragmentLoading(true);
+  const hang = window.setTimeout(() => giveUp(trip), HANG_MS);
   // 받지 못한 까닭이 무엇이든 문서를 새로 열면 서버가 알맞은 화면을 보여 준다.
   const done = await receiveAndSwap(trip, navSignal).catch(() => false);
+  window.clearTimeout(hang);
   if (!isCurrent(trip)) return;
   setShellFragmentLoading(false);
   if (!done) openDocument(trip.url);
@@ -132,13 +156,13 @@ function openPage(trip: Trip, navSignal: AbortSignal): Promise<void> {
 }
 
 /** 앞서 가던 것을 끊고 새로 시작한다. */
-function depart(url: URL, key: string, options: NavigateOptions): Promise<void> {
+function depart(asked: string, url: URL, key: string, options: NavigateOptions): Promise<void> {
   noteUserNav(key);
   navGeneration += 1;
   navAbortController?.abort();
   navAbortController = new AbortController();
   if (!options.fromPopState) scrollMemory.set(getCacheKey(window.location.href), window.scrollY);
-  return openPage({ url, key, generation: navGeneration, options }, navAbortController.signal);
+  return openPage({ asked, url, key, generation: navGeneration, options }, navAbortController.signal);
 }
 
 function trackPending(key: string, promise: Promise<void>): void {
@@ -165,7 +189,7 @@ export function navigateByShell(url: string, options: NavigateOptions = {}): Pro
     if (options.inputTs > traffic.lastSwapDoneAt) window.scrollTo(0, 0);
     return Promise.resolve();
   }
-  const promise = depart(target, key, options);
+  const promise = depart(url, target, key, options);
   trackPending(key, promise);
   return promise;
 }

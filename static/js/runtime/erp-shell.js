@@ -116,6 +116,13 @@
    * 이 창이 지난 뒤 다시 누름은 지금처럼 새로 받고 맨 위로 간다(의도한 새로고침).
    */
   var REPEAT_TAP_WINDOW_MS = 1000;
+  /** 이만큼 답이 없으면 통신이 멎은 것으로 보고 로딩 표시를 걷는다. */
+  var HANG_MS = 20000;
+  var HANG_QUESTION = '응답이 없어요. 와이파이를 확인해 주세요.\n다시 시도할까요?';
+  var LEAVE_QUESTION = '쓰던 내용이 아직 저장되지 않았어요. 나갈까요?';
+  /** 나가겠다고 답한 뒤 이 시간 안에는 다시 묻지 않는다(뒤로 가기와 문서 닫기가 잇달아 온다). */
+  var LEAVE_AGREED_MS = 3000;
+  var leaveAgreedAt = 0;
   /**
    * 미리 받기 허용 경로 — 서버가 이 스크립트 태그에 data-foms-prefetch-allow(공백으로 나눈 경로)를 그리면 그
    * 경로만 미리 받는다(하트비트 · 첫 웜업 · 복귀 재수혈 · 누름/올림 모두). 켜진 프리랜서는 자기 메뉴 href 만
@@ -1367,13 +1374,51 @@
         return payload;
       })
       .finally(function () {
-        delete inflightFetches[key];
+        // 답이 없어 잊은 뒤 새로 받는 중이면 그것을 지우지 않는다.
+        if (inflightFetches[key] === p) {
+          delete inflightFetches[key];
+        }
         if (bgController && backgroundControllers[key] === bgController) {
           delete backgroundControllers[key];
         }
       });
     inflightFetches[key] = p;
     return p;
+  }
+
+  /** 화면마다 걸어 둔 window.fomsUnsaved 가운데 하나라도 저장하지 않았다고 하면 true. 오류가 난 것은 없는 것으로 친다. */
+  function hasUnsaved() {
+    var hooks = window.fomsUnsaved || {};
+    return Object.keys(hooks).some(function (name) {
+      try {
+        return !!hooks[name]();
+      } catch (e) {
+        return false;
+      }
+    });
+  }
+
+  /** 태블릿 앱이 먼저 물었으면 FomsTabletApp.leavingAt 에 그때가 적혀 있다 — 또 묻지 않는다. */
+  function mustAskBeforeLeaving() {
+    var app = window.FomsTabletApp;
+    var agreed = Math.max(leaveAgreedAt, (app && Number(app.leavingAt)) || 0);
+    return Date.now() - agreed >= LEAVE_AGREED_MS && hasUnsaved();
+  }
+
+  function mayLeave() {
+    if (!mustAskBeforeLeaving()) {
+      return true;
+    }
+    if (!window.confirm(LEAVE_QUESTION)) {
+      return false;
+    }
+    leaveAgreedAt = Date.now();
+    return true;
+  }
+
+  /** 뒤로 가기는 주소가 먼저 바뀐다. 가지 않기로 했으면 보던 화면의 주소로 되돌린다. */
+  function stayOnShownPage() {
+    window.history.pushState({ fomsErpShell: true }, '', lastRenderedKey);
   }
 
   /**
@@ -1496,6 +1541,25 @@
     promise.then(done, done);
     return promise;
 
+    /** 기다리기를 그만두고 다시 받을지 묻는다. 늦게 온 답은 isCurrent 가 버린다. */
+    function giveUp() {
+      if (!isCurrent()) {
+        return;
+      }
+      navGeneration += 1;
+      if (navAbortController) {
+        navAbortController.abort();
+      }
+      delete inflightFetches[destKey];
+      pendingNav = null;
+      setShellFragmentLoading(false);
+      if (window.confirm(HANG_QUESTION)) {
+        navigateByShell(url, opts);
+      } else if (opts.fromPopState) {
+        stayOnShownPage();
+      }
+    }
+
     function swapFromCacheOrNetwork() {
     if (window.FOMS_LOST_MODULE) {
       // 못 받은 모듈은 조각을 다시 끼워도 받지 않는다(표시는 layout_head.html). 문서를 새로 열어야 단추가 산다.
@@ -1533,6 +1597,7 @@
 
     setShellFragmentLoading(true);
     navFetchSignal = mySignal;
+    var hangTimer = window.setTimeout(giveUp, HANG_MS);
     return fetchFragment(canonical)
       .then(function (payload) {
         // 응답 도착이 늦어 더 새 nav 에 밀렸으면 commit 0(B 화면 보존).
@@ -1572,6 +1637,7 @@
         window.location.href = canonical.pathname + canonical.search + canonical.hash;
       })
       .then(function () {
+        window.clearTimeout(hangTimer);
         // 새 nav 가 켠 오버레이를 밀린 nav 가 끄지 않도록 현재 nav 만 정리한다.
         if (!isCurrent()) {
           return;
@@ -1982,7 +2048,19 @@
     if (!isShellFragmentSwapUrl(url)) {
       return;
     }
+    if (!mayLeave()) {
+      stayOnShownPage();
+      return;
+    }
     navigateByShell(url, { fromPopState: true });
+  });
+
+  /** 새로 읽거나 창을 닫을 때는 우리 글로 물을 수 없어 브라우저가 묻게 한다. */
+  window.addEventListener('beforeunload', function (e) {
+    if (mustAskBeforeLeaving()) {
+      e.preventDefault();
+      e.returnValue = '';
+    }
   });
 
   /**

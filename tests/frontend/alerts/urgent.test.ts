@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { answer, cut, done, loadNew, loadOld, none, noted, page, play, same, titleNow, waiting, type Player } from './urgent_old_and_new';
 
 const first = { notification_id: 7, urgent: true, title: '현장에서 급히 찾습니다', message: '지금 <b>전화</b> 주세요', created_by_name: '홍길동', order_id: 3, notification_type: 'URGENT_MENTION' };
@@ -388,4 +388,19 @@ test('밖에 내놓은 이름과 함수가 옛것과 같다', async () => {
   });
   expect(now.log).toContainEqual([['bindSocket', 'dismiss', 'handle', 'openFromPush', 'resync', 'show'], ['create'],
     ['kind', 'plan', 'play', 'start', 'state', 'stop', 'sync', 'test', 'toggle']]);
+});
+
+test.each(['401', '로그인 화면으로 넘어감'])('로그인이 풀렸으면 말하고 화면을 새로 읽는다: %s', async (how) => {
+  const reload = vi.spyOn(window.location, 'reload').mockImplementation(() => {});
+  await same(async (player) => {
+    player.alert.show(first);
+    await player.confirm(() => {
+      const reply = new Response('<html>로그인</html>', { status: how === '401' ? 401 : 200 });
+      if (how !== '401') Object.defineProperty(reply, 'redirected', { value: true });
+      return reply;
+    });
+    expect(document.body.textContent).toContain('로그인이 풀렸습니다. 다시 로그인해 주세요.');
+  });
+  expect(reload).toHaveBeenCalledTimes(2);
+  reload.mockRestore();
 });

@@ -20,6 +20,7 @@
   var gone = {};    // 확인했거나 서버가 닫은 번호
   var shown = null; // 지금 전체 화면 창에 뜬 건(foms:urgent-shown)
   var goTo = '';    // [확인]으로 줄이 비면 갈 주소
+  var leave = null, leaveTo = ''; // 저장하지 않은 채 옮길지 묻는 창과 그때 갈 주소
   var band = null, lock = null, locking = false, bound = null, channel = null;
   var lastAsk = 0, asking = false, bandBusy = false;
 
@@ -45,10 +46,52 @@
     var sheet = document.querySelector('[data-foms-prod-sheet-page]');
     return !!sheet && sheet.getAttribute('data-order-id') === String(n);
   }
-  function go(href) { // 갔으면 참
+  function go(href) { // 갔거나 떠나도 되는지 묻는 중이면 참
     if (!href || here(parseInt(String(href).split('order=')[1], 10))) return false;
-    window.location.href = href;
+    if (unsaved()) askLeave(href); else window.location.href = href;
     return true;
+  }
+
+  // ── 쓰던 것(펜 기록 · 자재 · 검수 사진)을 저장하지 않았으면 옮기기 전에 묻는다 ──────────────
+  function unsaved() {
+    var hooks = window.fomsUnsaved || {};
+    return Object.keys(hooks).some(function (k) { try { return !!hooks[k](); } catch (e) { return false; } });
+  }
+  function askLeave(href) { // 묻는 사이 다른 알람을 확인하면 나중 것의 주문으로 바꾼다
+    leaveTo = href;
+    if (leave) return;
+    var back = document.activeElement, card;
+    leave = el('div', 'foms-floor-leave', document.body);
+    card = el('div', 'foms-floor-leave__card', leave);
+    card.setAttribute('role', 'alertdialog');
+    card.setAttribute('aria-modal', 'true');
+    card.setAttribute('aria-labelledby', 'foms-floor-leave-title');
+    el('p', 'foms-floor-leave__title', card, W('쓰던 내용이 아직 저장되지 않았어요.')).id = 'foms-floor-leave-title';
+    el('p', 'foms-floor-leave__text', card, W('지금 이동하면 쓰던 내용이 사라져요. 알림 온 주문은 나중에 종 모양 알림 목록에서 열 수 있어요.'));
+    var row = el('div', 'foms-floor-leave__row', card);
+    var stay = el('button', 'foms-floor-leave__stay', row, W('계속 쓰기')), move = el('button', 'foms-floor-leave__move', row, W('저장하지 않고 이동'));
+    function onKey(e) { // 뒤에 있는 크게 보기 · 펜이 Esc 를 받아 닫히지 않게 여기서 멈춘다. 위에 긴급 창이 떠 있으면 그 창의 것이다
+      if (document.getElementById('foms-urgent-alert')) return;
+      if (e.key === 'Tab') { e.preventDefault(); (document.activeElement === stay ? move : stay).focus(); }
+      if (e.key === 'Escape') { e.preventDefault(); keep(); }
+      e.stopPropagation();
+    }
+    function keep() {
+      window.removeEventListener('keydown', onKey, true);
+      leave.remove(); leave = null;
+      if (back && back.isConnected && back.focus) back.focus();
+      ask('stayed', true); // 밀려 있던 나머지 알람을 이어 받는다
+    }
+    window.addEventListener('keydown', onKey, true);
+    stay.addEventListener('click', keep);
+    move.addEventListener('click', function () {
+      var hooks = window.fomsUnsaved;
+      move.disabled = true;
+      window.fomsUnsaved = {}; // 여기서 답했으니 브라우저가 떠나기 전에 또 묻지 않게 잠깐 비운다
+      setTimeout(function () { window.fomsUnsaved = hooks; move.disabled = false; }, 3000);
+      window.location.href = leaveTo;
+    });
+    stay.focus();
   }
 
   function post(id, verb) { // 지금 있는 알림 쓰기 길(같은 출처 머리글)

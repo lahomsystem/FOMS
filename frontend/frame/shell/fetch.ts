@@ -34,6 +34,11 @@ export function inflightFetch(key: string): Promise<Fragment> | undefined {
   return inflight.get(key);
 }
 
+/** 답이 없는 요청은 잊는다. 그래야 다시 누를 때 새로 받는다. */
+export function forgetFetch(key: string): void {
+  inflight.delete(key);
+}
+
 /** 서버가 새로 배포됐는지 살피는 쪽에 답의 배포 번호를 알려 준다. */
 export function noteServerRelease(response: Response): void {
   const watch = ask<{ observe?: (release: string | null) => void }>('FOMS_RELEASE_WATCH');
@@ -104,7 +109,8 @@ export function fetchFragment(canonical: URL, { navSignal, background }: Caller 
   if (running) return running;
   const controller = background ? noteBackground(key) : undefined;
   const fragment = receive(canonical, key, navSignal, controller).finally(() => {
-    inflight.delete(key);
+    // 잊은 뒤 새로 받는 중이면 그것을 지우지 않는다.
+    if (inflight.get(key) === fragment) inflight.delete(key);
     if (controller && traffic.backgroundControllers[key] === controller) delete traffic.backgroundControllers[key];
   });
   inflight.set(key, fragment);

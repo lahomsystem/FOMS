@@ -1,9 +1,10 @@
 /** 링크와 검색 폼, 뒤로 가기를 셸로 옮겨 가게 묶는다. */
 import { getCacheKey, isShellFragmentSwapUrl, shellUrl } from './addresses';
-import { navigateByShell } from './navigate';
+import { navigateByShell, stayOnShownPage } from './navigate';
 import { prefetchShellFragment, prewarmDrawerOnOpen } from './prefetch';
 import { shouldKeepOnPop } from './swap';
 import { noteUserNav } from './traffic';
+import { mayLeave, onBeforeUnload } from './unsaved';
 
 /** 스쳐 지나간 링크까지 받지 않도록 이만큼 머문 뒤에 받는다. */
 const HOVER_DEBOUNCE_MS = 180;
@@ -84,7 +85,9 @@ function onFormSubmit(event: SubmitEvent): void {
 function onPopState(event: PopStateEvent): void {
   if (shouldKeepOnPop(event.state)) return;
   const url = window.location.href;
-  if (isShellFragmentSwapUrl(url)) navigateByShell(url, { fromPopState: true });
+  if (!isShellFragmentSwapUrl(url)) return;
+  if (mayLeave()) navigateByShell(url, { fromPopState: true });
+  else stayOnShownPage();
 }
 
 export function bindAnchors(): void {
@@ -96,4 +99,5 @@ export function bindAnchors(): void {
   document.addEventListener('show.bs.offcanvas', prewarmDrawerOnOpen);
   document.addEventListener('submit', onFormSubmit, true);
   window.addEventListener('popstate', onPopState);
+  window.addEventListener('beforeunload', onBeforeUnload);
 }

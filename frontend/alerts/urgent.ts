@@ -124,6 +124,12 @@ async function confirmCurrent(goUrl?: string): Promise<void> {
   current.refs.open.disabled = true;
   try {
     const response = await postAck(id);
+    if (response.status === 401 || response.redirected) {
+      // 다시 로그인하면 이 알림이 또 뜬다.
+      showError('로그인이 풀렸습니다. 다시 로그인해 주세요.');
+      window.location.reload();
+      return;
+    }
     // 지워졌거나 내 것이 아닌 알림이면 확인할 수 없으니, 영영 못 닫지 않게 그냥 닫는다.
     const data: Answer | null = response.status === 404 ? { success: true } : await response.json();
     if (data?.success) finish(id, goUrl);
