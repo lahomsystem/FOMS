@@ -28,7 +28,7 @@ from __future__ import annotations
 import copy
 import json
 import re
-from typing import Any
+from typing import Any, Collection
 
 from foms.services.orders.state_axes import read_main_stage
 
@@ -152,7 +152,7 @@ def sends_only_other_sheets(old_files: Any, new_files: Any, structured_data: Any
 
 
 def replace_same_sheet_files(
-    old_files: list, new_files: list, structured_data: Any,
+    old_files: list, new_files: list, structured_data: Any, kept: Collection[str] = (),
 ) -> tuple[list[dict], list[dict], list[int]]:
     """새 파일 중 마법사 시트가 같은 옛 엔트리를 **그 자리에서** 바꾼다(순수 계산).
 
@@ -170,6 +170,7 @@ def replace_same_sheet_files(
         old_files: 현재 ``drawing_current_files``.
         new_files: 이번 전달 파일(``materialize_transfer_attachments`` 결과).
         structured_data: 주문 ``structured_data``(마법사 시트 목록을 읽는다).
+        kept: 사람이 이번에 바꾸겠다고 고른 옛 도면 key. 빠질 도면이어도 그 자리를 남긴다(부르는 쪽이 새 도면을 놓는다).
 
     Returns:
         ``(base_files, rest_new_files, replaced_numbers)`` — 시트 교체를 마친 목록, 시트로
@@ -204,6 +205,7 @@ def replace_same_sheet_files(
         slot_new[positions[0]] = nf
         dropped.update(positions[1:])
 
+    dropped -= {i for i, f in enumerate(old_files) if isinstance(f, dict) and f.get("key") in kept}
     base: list[dict] = []
     for i, entry in enumerate(old_files):
         if i in dropped:

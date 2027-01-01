@@ -381,6 +381,9 @@
   }
   .ship-ph-row__ad::before { content: "·"; margin-right: 6px; color: var(--ph-t3); }
   .ship-ph-row__l2 .ship-sep-kb { flex: 0 0 auto; }
+  /* 분할 배지가 붙은 줄은 자리가 좁다 — 제품 이름을 다 보이고 주소가 먼저 줄어든다 */
+  .spl-b ~ .ship-ph-row__pr { max-width: none; }
+  .spl-b ~ .ship-ph-row__ad { flex-basis: 0; }
   .ship-ph-unset { color: var(--ph-t2); }
   /* '내 주문' 2주 · 검색 결과 줄(목업 B 줄) — 빨간 띠는 도면 늦음만, 띠 자리만큼 왼쪽 여백. 둘째 줄은 목업처럼 14px 보조 글
      (제품 · 시공자가 한 빛깔 — 굵은 고객 이름과 끝 배지가 먼저 읽힌다) */
@@ -658,6 +661,9 @@
   .ship-ph-drawings { margin-top: 10px; }
   .ship-ph-gallery { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
   .ship-ph-gallery__img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border: 1px solid var(--ph-line); border-radius: 8px; background: var(--ph-raised); }
+  /* 분할시공 도면 — 딱지를 그림 왼쪽 위에 얹고, 도면은 잘리지 않게 다 보인다 */
+  .ship-ph-fig { position: relative; margin: 0; }
+  .ship-ph-fig .ship-ph-gallery__img { display: block; object-fit: contain; }
   /* 최종 검수 사진(시안 production-inspect-photos.html 415~421줄) — 목록 장수 · 세부 창 칸 */
   .ship-ph-row__ph { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 3px; margin-left: auto; padding-left: 8px; color: #4a55b8; font-size: calc(14px * var(--foms-fs, 1)); font-weight: 700; white-space: nowrap; }
   .ship-ph-row__ph svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }

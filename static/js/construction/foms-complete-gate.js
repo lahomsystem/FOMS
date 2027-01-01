@@ -198,6 +198,13 @@
       remainEl.textContent = remainText;
       remainEl.hidden = !remainText;
     }
+    // 분할시공이면 몇 차 시공인지 적는다. 창 하나를 여러 주문이 함께 쓰므로 아니면 원래 글로 되돌린다.
+    var roundSrc = document.querySelector('[data-split-round][data-order-id="' + orderId + '"]');
+    var round = roundSrc ? roundSrc.getAttribute('data-split-round') : '';
+    var sheetTitle = sheet.querySelector('.foms-cgate-sheet__title');
+    if (sheetTitle) sheetTitle.textContent = round ? round + '차 시공 완료 준비' : '시공 완료 준비';
+    var photoTitle = sheet.querySelector('.foms-cgate-group--after .foms-cgate-group__title');
+    if (photoTitle) photoTitle.textContent = round ? round + '차 시공 사진' : '시공 후 사진';
     sheet.hidden = false;
     sheet.setAttribute('aria-hidden', 'false');
     document.body.classList.add('foms-cgate-open');

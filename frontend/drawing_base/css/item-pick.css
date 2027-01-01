@@ -1,0 +1,82 @@
+/* 도면 카드에 적는 제품 이름과, 제품을 고르는 창. */
+.dip-tag {
+    display: block;
+    max-width: 110px;
+    margin-top: 4px;
+    padding: 3px 8px;
+    overflow: hidden;
+    border: 1px solid #a9d3bb;
+    border-radius: 6px;
+    background: #eaf7ef;
+    color: #0b6b3a;
+    font-size: calc(13px * var(--foms-fs, 1));
+    font-weight: 600;
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.dip-tag.is-missing {
+    border-color: #f0a83c;
+    background: #fff1d6;
+    color: #8a4b00;
+}
+
+/* 휴대폰에서는 한 줄을 다 쓴다. */
+.foms-drawing-handoff .dip-tag {
+    width: fit-content;
+    max-width: 100%;
+    margin: 6px 0;
+}
+
+.foms-drawing-handoff button.dip-tag {
+    margin-left: 12px;
+    min-height: 44px;
+    padding: 8px 14px;
+    font-size: calc(15px * var(--foms-fs, 1));
+}
+
+.dip-picture {
+    display: block;
+    width: 100%;
+    max-height: 60vh;
+    border: 1px solid #d5dbe3;
+    border-radius: 8px;
+    background: #fff;
+    object-fit: contain;
+}
+
+.dip-picture.is-file {
+    padding: 40px;
+    text-align: center;
+}
+
+.dip-items {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 14px;
+}
+
+.dip-chip {
+    min-height: 44px;
+    padding: 6px 16px;
+    border: 1px solid #b8c4d2;
+    border-radius: 8px;
+    background: #fff;
+    color: #24303d;
+    font-size: calc(15px * var(--foms-fs, 1));
+    font-weight: 600;
+}
+
+.dip-chip.is-on {
+    border-color: #1f6feb;
+    background: #e7f0ff;
+    color: #0b4fbf;
+}
+
+.dip-hint {
+    margin: 10px 0 0;
+    color: #4a5563;
+    font-size: calc(14px * var(--foms-fs, 1));
+}

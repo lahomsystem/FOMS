@@ -67,6 +67,13 @@ def manual_pairs(pairs: dict[str, str], new_files: list[Any]) -> dict[str, str]:
     return {new: old for new, old in pairs.items() if new in manual}
 
 
+def known_refs(sd: dict[str, Any], refs: Iterable[str]) -> list[str]:
+    """제품 참조 가운데 지금 주문에 있는 제품(취소한 제품도)만 남긴다."""
+    items = sd.get("items") if isinstance(sd.get("items"), list) else []
+    now = {ref: item_ref(items, i) for i, item in enumerate(items) if isinstance(item, dict) for ref in (f"idx:{i}", item_ref(items, i))}
+    return list(dict.fromkeys(now[ref] for ref in refs if ref in now))
+
+
 def fixed_refs(sd: dict[str, Any], refs: Iterable[str]) -> list[str]:
     """제품 참조를 저장해도 되는 고유번호로 바꾼다. 없어진 제품은 뺀다.
 

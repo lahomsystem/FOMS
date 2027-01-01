@@ -25,6 +25,8 @@ import pytest
 
 sync_api = pytest.importorskip("playwright.sync_api")
 
+from tests.support.transfer_compare import place
+
 COUNT = "() => (document.querySelector('[data-handover-card] [data-handover-count]') || {}).innerText || null"
 
 
@@ -133,10 +135,8 @@ def _workbench_factory(page, srv, oid: int, detail: str, pngs: list[Path]) -> No
         group.locator(f'[data-fac="{pick}"]').click()
     page.set_input_files("#dw-transfer-files", [str(p) for p in pngs])
     page.locator('[data-hfp-file-rows] [data-file-index="1"] [data-fac="2"]').click()  # 첫 파일은 1공장 그대로
-    new_sheet = page.locator("[data-dfx-pick-rows] button, [data-dfx-pick-rows] label", has_text="새 도면")
-    assert new_sheet.count() == 2
-    for i in range(2):
-        new_sheet.nth(i).click()
+    for png in pngs:
+        place(page, png.name, "NEW")
     page.fill("#dw-transfer-note", "2공장으로 옮김")
     body = _send(page, "#btn-submit-transfer")
 
@@ -219,7 +219,6 @@ def _workbench_untouched_factory(page, srv, oid: int, detail: str, png: Path) ->
     page.wait_for_load_state("networkidle")
     sd = _order_sd(srv, oid)
     old_key = next(f["key"] for f in sd["drawing_current_files"] if f.get("sheet_id") == "s0")
-    nth = [f["key"] for f in sd["drawing_current_files"]].index(old_key) + 1
     sd["drawing_factory"]["sheets"]["s1"] = 2  # 화면을 연 뒤 다른 사람이 s1 을 2공장으로 바꿨다
     con = sqlite3.connect(_db(srv), timeout=10)
     try:
@@ -230,7 +229,7 @@ def _workbench_untouched_factory(page, srv, oid: int, detail: str, png: Path) ->
     page.locator('[data-bs-target="#dwTransferModal"]:visible').first.click()
     page.wait_for_selector("#dwTransferModal.show")
     page.set_input_files("#dw-transfer-files", [str(png)])
-    page.locator("[data-dfx-pick-rows] button", has_text=re.compile(rf"도면 {nth}(?!\d)")).first.click()
+    place(page, png.name, old_key)
     shown = page.locator('[data-hfp-file-rows] [data-file-index="0"] [data-fac="2"]')
     sync_api.expect(shown).to_have_attribute("aria-pressed", "true", timeout=3000)  # 바꿀 도면의 공장이 보인다
     page.locator('#dwTransferModal [data-hfp][data-sheet-id="s2"] [data-fac="2"]').click()
@@ -252,21 +251,17 @@ def _workbench_replace_and_pick(page, srv, oid: int, detail: str, pngs: list[Pat
     _to_construction(srv, oid, second=("s1",))
     page.goto(detail)
     page.wait_for_load_state("networkidle")
-    sids = [f.get("sheet_id") for f in _order_sd(srv, oid)["drawing_current_files"]]
+    keys = {f.get("sheet_id"): f["key"] for f in _order_sd(srv, oid)["drawing_current_files"]}
     page.locator('[data-bs-target="#dwTransferModal"]:visible').first.click()
     page.wait_for_selector("#dwTransferModal.show")
     page.set_input_files("#dw-transfer-files", [str(p) for p in pngs])
-
-    def pick(i: int, sid: str) -> None:
-        name = re.compile(rf"도면 {sids.index(sid) + 1}(?!\d)")
-        page.locator("[data-dfx-pick-rows] .dfx-pick-row").nth(i).locator("button", has_text=name).click()
 
     def factory(i: int, fac: int):
         return page.locator(f'[data-hfp-file-rows] [data-file-index="{i}"] [data-fac="{fac}"]')
 
     factory(0, 1).click()  # 1공장을 먼저 누르고 2공장 도면을 고른다
-    pick(0, "s1")
-    pick(1, "s2")          # 1공장 도면을 고른 뒤 2공장을 누른다
+    place(page, pngs[0].name, keys["s1"])
+    place(page, pngs[1].name, keys["s2"])  # 1공장 도면을 고른 뒤 2공장을 누른다
     factory(1, 2).click()
     page.fill("#dw-transfer-note", "상판 고침")
     body = _send(page, "#btn-submit-transfer")

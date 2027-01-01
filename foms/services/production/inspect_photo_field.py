@@ -10,13 +10,14 @@ from typing import Any, Iterable, Optional
 
 from sqlalchemy.orm import load_only
 
+from foms.services.split_install.view import SplitView
 from foms.services.construction.my_drawings import other_people_drawing_keys
 from foms.services.production import inspect_photos as ip
 from foms.services.production.order_card import is_order_entry
 from foms.services.production.part_color import linked_items
 from models import Order
 
-_NONE: dict[str, Any] = {"count": 0, "groups": [], "viewer": []}
+_NONE: dict[str, Any] = {"count": 0, "groups": [], "aside": [], "viewer": []}
 
 
 def _hides(user: Any) -> bool:
@@ -25,8 +26,9 @@ def _hides(user: Any) -> bool:
             and str(getattr(user, "team", "") or "").upper() == "CONSTRUCTION")
 
 
-def field_view(order: Any, rows: Iterable[Any], *, user: Any, day: str, product: str = "") -> dict[str, Any]:
-    """주문 하나의 사진 칸 — ``{count, groups, viewer}``. 쿼리 0.
+def field_view(order: Any, rows: Iterable[Any], *, user: Any, day: str, product: str = "",
+               split: Optional[SplitView] = None) -> dict[str, Any]:
+    """주문 하나의 사진 칸 — ``{count, groups, aside, viewer}``. 쿼리 0.
 
     Args:
         order: 주문(``structured_data`` 를 읽기만 한다).
@@ -34,23 +36,28 @@ def field_view(order: Any, rows: Iterable[Any], *, user: Any, day: str, product:
         user: 보는 사람.
         day: 보는 날('YYYY-MM-DD', 모르면 빈 글 — 가리지 않는다).
         product: 도면이 어느 품목인지 모를 때 적을 품목 글.
+        split: 분할시공 주문의 이번 차수. 주면 다른 차수 도면의 사진을 ``aside`` 로 빼고 ``count`` 에서 뺀다(시공팀도 접어서 본다).
 
     Returns:
-        ``groups`` = 도면마다 사진(``drawing_groups``), ``viewer`` = 크게 보기에 넘길 사진(모든 도면을 이어서).
+        ``groups`` = 도면마다 사진(``drawing_groups``), ``aside`` = 접어 둘 다른 차수의 도면, ``viewer`` = 크게 보기에 넘길 사진
+        (``groups`` 다음에 ``aside`` 를 이어서).
     """
     rows = list(rows)
     if not rows:
         return dict(_NONE)
     sd = order.structured_data if isinstance(getattr(order, "structured_data", None), dict) else {}
     entries = ip.current_entries(sd)
+    elsewhere = split.elsewhere if split else frozenset()
     hidden = other_people_drawing_keys(order, user, day, entries) if day and _hides(user) else set()
-    groups = ip.drawing_groups(sd, rows, hidden)
+    found = ip.drawing_groups(sd, rows, hidden - elsewhere)
+    groups = [g for g in found if g["key"] not in elsewhere]
+    aside = [g for g in found if g["key"] in elsewhere]
     names = {e["key"]: "" if is_order_entry(e) else " + ".join(dict.fromkeys(linked_items(sd, e)[1])) for e in entries}
     title = f"{(getattr(order, 'customer_name', None) or '').strip() or '-'} #{order.id}"
     viewer = [{"url": p["url"], "mid": p["mid"], "by": p["by"], "at": p["at"], "title": title,
                "sub": " · ".join(t for t in (g["label"], names.get(g["key"]) or product) if t)}
-              for g in groups for p in g["photos"]]
-    return {"count": len(viewer), "groups": groups, "viewer": viewer}
+              for g in [*groups, *aside] for p in g["photos"]]
+    return {"count": sum(len(g["photos"]) for g in groups), "groups": groups, "aside": aside, "viewer": viewer}
 
 
 def attach_card_photos(db: Any, cards: list[dict[str, Any]], rows: list[Any], user: Any) -> None:
@@ -60,7 +67,7 @@ def attach_card_photos(db: Any, cards: list[dict[str, Any]], rows: list[Any], us
     for card in cards:
         row = by_id.get(card.get("id"))
         card["insp"] = field_view(row.order, found[row.order.id], user=user, day=str(row.day or ""),
-                                  product=card.get("product") or "") if row else dict(_NONE)
+                                  product=card.get("product") or "", split=card.get("split")) if row else dict(_NONE)
 
 
 def attach_row_counts(db: Any, ship_phone: dict[str, Any], user: Any, day: Optional[str]) -> None:
@@ -77,7 +84,8 @@ def attach_row_counts(db: Any, ship_phone: dict[str, Any], user: Any, day: Optio
                   .filter(Order.id.in_(sorted(found)))} if found else {}
         for row, row_day in lines:
             order = orders.get(row["id"])
-            row["photos"] = field_view(order, found[order.id], user=user, day=str(row_day))["count"] if order else 0
+            row["photos"] = (field_view(order, found[order.id], user=user, day=str(row_day), split=row.get("split"))["count"]
+                             if order else 0)
 
 
 __all__ = ["attach_card_photos", "attach_row_counts", "field_view"]

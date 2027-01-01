@@ -31,7 +31,7 @@ from foms.services.orders.drawing_fix import (
     release_fixing_on_transfer,
     unhandled_requests,
 )
-from foms.services.orders.drawing_transfer import is_drawing_hotfix_stage
+from foms.services.orders.drawing_transfer import clean_sheet_id, is_drawing_hotfix_stage
 from foms.services.orders.drawing_transfer_plan import (
     NEW_TARGET,
     FilePlan,
@@ -151,9 +151,14 @@ def precheck(sd: Any, *, note: str, new_files: list[dict[str, Any]], picks: dict
     return None
 
 
-def manual_picks(new_files: list[dict[str, Any]], picks: dict[str, str]) -> dict[str, str]:
-    """직접 올린 파일의 고른 값만(시트 파일 · 고르지 않은 값은 뺌) — 자리 계산(``plan_transfer_files``)에 넘긴다."""
-    return {e["key"]: picks[e["key"]] for e in new_files if is_manual_file(e) and e["key"] in picks}
+def manual_picks(new_files: list[dict[str, Any]], picks: dict[str, str], old_files: list[Any]) -> dict[str, str]:
+    """사람이 고른 자리 가운데 이번에 쓸 것 — 자리 계산(``plan_transfer_files``)에 넘긴다.
+
+    직접 올린 파일과, 같은 시트의 옛 판이 없는 마법사 시트만 남긴다. 옛 판이 있는 시트는 늘 그 자리로 간다.
+    """
+    placed = {clean_sheet_id(f.get("sheet_id")) for f in old_files if isinstance(f, dict)} - {""}
+    return {e["key"]: picks[e["key"]] for e in new_files
+            if e["key"] in picks and clean_sheet_id(e.get("sheet_id")) not in placed}
 
 
 def load_marks(db: Any, order_id: int) -> list[Any]:

@@ -1981,8 +1981,10 @@ _SLG_TEMPLATES_TOP_LEVEL_ALLOWED = frozenset(
         "brain",
         "channel",
         "construction",
+        "construction_home",  # 분할시공 현장의 도면 조각. 옛 시공 상세가 부른다
         "cs",
         "drawing",
+        "drawing_base",  # 도면 전달 창의 비교 칸과 제품 고르기. 옛 화면이 부른다
         # 설치 시공비 기사님 폰 명세서 /erp/my-installer-pay(설계서 2026-12-09-installer-pay §5.6.4 ④).
         "installer_pay",
         "macros",
@@ -2081,6 +2083,7 @@ _SLG_FOMS_SERVICES_TOP_LEVEL_ALLOWED = frozenset(
         "sales_commission",
         "security",
         "shipment",
+        "split_install",
         "wdcalculator",
     }
 )

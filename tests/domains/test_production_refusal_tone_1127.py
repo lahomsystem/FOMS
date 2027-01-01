@@ -25,6 +25,8 @@ KEEP_FORMAL: dict[tuple[str, str], str] = {
         "영어 표 열쇠 — 시안 FactoryTablet.dc.html 의 재시공 카드 글 그대로이고 템플릿 home_remake.html 의 T('…') 원문과 같아야 영어 보기가 맞는다(시안 그대로 만들라는 사장님 지시, 2026-12-09)",
     ("foms/services/production/lang_en/date.py", "방문일이 잡히면 그 날짜로 옮겨집니다"):
         "영어 표 열쇠 — 시안 2026-12-24-as-request-drawer-flow-mockup.html ④ 의 '날짜 미정' 머리 글 그대로라 화면 원문과 같아야 영어 보기가 맞는다(시안 그대로 만들라는 사장님 지시)",
+    ("foms/services/production/lang_en/sheet.py", "{names} 도면은 제작 완료 뒤 {md}에 바뀌었습니다."):
+        "영어 표 열쇠 — 시안 2026-12-29-split-install 의 생산 화면 글 그대로라 화면 원문과 같아야 영어 보기가 맞는다(시안 그대로 만들라는 사장님 지시)",
     **{("foms/services/production/lang_en/board.py", text): _INSPECT_WHY for text in (
         "시공기사의 출고 · 시공 탭에 보입니다",
         "아직 올린 사진이 없습니다.",
@@ -42,6 +44,7 @@ KEEP_FORMAL_TABLE_KEYS = ("foms/services/production/lang_en/packing.py", "foms/s
 KEEP_GLUED: dict[tuple[str, str], str] = {
     ("foms/services/production/factory_home.py", "제작완료"): "단계 이름 값 견주기(stage_label) — 화면 글 아님",
     ("foms/services/production/factory_home.py", "제작중"): "단계 이름 값 견주기(stage_label) — 화면 글 아님",
+    ("foms/services/production/sheet_split.py", "제작완료"): "단계 이름 값 견주기(stage_label) — 화면 글 아님",
     ("foms/services/production/date_sheet.py", "제작중"): "단계 이름 값 견주기(stage_label) — 화면 글 아님",
     ("foms/api/production/orders.py", "제작 취소 (제작대기 복귀)"): "주문 단계 기록에 저장되는 글(타임라인) — 범위 밖",
     ("foms/api/production/orders.py", "완료 취소 (제작중 복귀)"): "주문 단계 기록에 저장되는 글(타임라인) — 범위 밖",

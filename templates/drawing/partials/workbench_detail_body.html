@@ -51,7 +51,8 @@
   {% if as_drawing and as_drawing.show %}{% include 'drawing/partials/workbench_as_card.html' %}{% endif %}
   {% if remake %}{% include 'drawing/partials/workbench_remake_card.html' %}{% endif %}
 
-  {% macro render_gateway_file_gallery(files, group_key, sf=none, removable=false, dl_glyph=false) -%}
+  {% from 'drawing_base/item_pick.html' import item_pick_files, item_tag -%}
+  {% macro render_gateway_file_gallery(files, group_key, sf=none, removable=false, dl_glyph=false, tags=none) -%}
   {% if files %}
   <div class="d-flex flex-wrap mt-1">
     {% for f in files %}
@@ -95,6 +96,7 @@
       {% endif %}
       <div class="small text-truncate mt-1{% if is_pen %} dfr-pen-name{% endif %}" title="{{ pen_label if is_pen else fname }}" style="max-width: 110px;">{{ pen_label if is_pen else fname }}</div>
       {%- if sf and fkey %}{{ sf_control(sf, sf.by_key.get(fkey, 1), key=fkey, label='도면 ' ~ loop.index ~ '/' ~ files|length ~ ' · ' ~ fname) }}{% endif %}
+      {{- item_tag(tags, order, fkey, loop.index) }}
       {% if download_url %}
       {#- dl_glyph = 공장 요청 카드만 시안 ⑥ 의 "⤓" 글자(다른 화면은 지금 아이콘 그대로) -#}
       {% if dl_glyph %}
@@ -1635,7 +1637,9 @@
           {% if drawing_files %}
           <div class="small text-muted mb-1">최신 전달본(번호순)
           {%- if sheet_factory %}<span class="dsf-split" data-dsf-split{% if not sheet_factory.split_text %} hidden{% endif %}> · {{ sheet_factory.split_text | factory_chips }}</span>{% endif %}</div>
-          {{ render_gateway_file_gallery(drawing_files, 'current_' ~ order.id, sheet_factory, can_remove_drawing_file|default(false)) }}
+          {%- set item_tags = drawing_item_tags(order, item_link) %}
+          {{- item_pick_files(item_tags) }}
+          {{ render_gateway_file_gallery(drawing_files, 'current_' ~ order.id, sheet_factory, can_remove_drawing_file|default(false), tags=item_tags) }}
           {% else %}
           <div class="small text-muted mb-2">등록된 도면이 없습니다.</div>
           {% endif %}
@@ -1918,7 +1922,7 @@
 
 
 <div class="modal fade" id="dwTransferModal" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-lg modal-dialog-centered">
+  <div class="modal-dialog modal-dialog-centered dc-dialog">
     <div class="modal-content">
       <div class="modal-header">
         <h5 class="modal-title"><i class="fas fa-paper-plane"></i> 도면 전달</h5>
@@ -1964,11 +1968,10 @@
         {% endif %}
         <script src="{{ url_for('static', filename='js/drawing/pen-final-ask.js') }}?v=20261228a" defer></script>
         {% if drawing_hotfix_stage %}
-        {#- 생산·시공 단계 수정본(설계서 2026-11-25 §2-3, D2) — '바뀐 도면' 줄 · 파일 도면 고르기 · 메모 꼭 적기 · 보내기 전 확인 창 -#}
+        {#- 생산·시공 단계 수정본(설계서 2026-11-25 §2-3, D2) — '바뀐 도면' 줄 · 메모 꼭 적기 · 보내기 전 확인 창 -#}
         <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/workbench-fix.css') }}?v=20261228b">
         <script src="{{ url_for('static', filename='js/drawing/drawing-fix-send.js') }}?v=20261228a" defer></script>
-        <script src="{{ url_for('static', filename='js/drawing/drawing-fix-picks.js') }}?v=20261224a" defer></script>
-        <script src="{{ url_for('static', filename='js/drawing/workbench-transfer-fix.js') }}?v=20261224a" defer></script>
+        <script type="module" src="{{ asset_url('dist/drawing-detail-transfer-fix.js') }}"></script>
         {#- 보낼 장마다 공장 같이 고르기(사장님 12-22 "바로 반영 창에서만 같이 고르게") — 모양은 공장 칸 그대로 -#}
         {%- if hotfix_factory_pick %}
         {%- if not sheet_factory %}
@@ -1977,124 +1980,11 @@
         <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/hotfix-factory-pick.css') }}?v=20261222a">
         <script src="{{ url_for('static', filename='js/drawing/hotfix-factory-pick.js') }}?v=20261222c" defer></script>
         {%- endif %}
-        <div class="dfx-changed" data-dfx-changed role="status" hidden></div>
         {% endif %}
-        {#- 교체 대상 그림 전체 보이기 · 제품마다 시공일이 다른 주문의 "어느 제품 도면인가요?"(12-24 승인 시안 drawing-item-link-mockup) -#}
+        {#- 수정 요청 대상 그림 전체 보이기 · 제품마다 시공일이 다른 주문의 "어느 제품 도면인가요?"(12-24 승인 시안 drawing-item-link-mockup) -#}
         <link rel="stylesheet" href="{{ asset_url('css/contexts/drawing/drawing-item-link.css') }}">
-        {% if item_link %}
-        {% if not drawing_hotfix_stage %}
-        <link rel="stylesheet" href="{{ asset_url('css/contexts/drawing/workbench-fix.css') }}">
-        <script src="{{ asset_url('js/drawing/drawing-fix-picks.js') }}" defer></script>
-        {% endif %}
-        <script src="{{ asset_url('js/drawing/drawing-item-link.js') }}" defer></script>
-        {% endif %}
-        {% set dw_keep_on = (hv_card|default(false)) and not drawing_hotfix_stage and drawing_files %}
-        <div class="mb-3 small text-muted">
-          <strong>추가:</strong> 기존 도면 유지, 새 도면 추가<br>
-          <strong>교체:</strong> 선택한 도면만 새 파일로 교체 (다중 선택 가능)<br>
-          <strong>전체 교체:</strong> 기존 도면 전부 삭제 후 새 파일로 대체<br>
-          {% if dw_keep_on %}<strong>기존 유지:</strong> 고객컨펌 받은 지금 도면을 그대로 최종 도면으로 올림<br>{% endif %}
-          <strong>도면 마법사 시트:</strong> '추가'로 보내도 같은 시트의 옛 도면은 새 도면으로 바뀝니다. '전체 교체'로 보내면 이번에 보내지 않은 도면은 모두 빠집니다.
-        </div>
-        {% if drawing_hotfix_stage %}
-        {#- data-foms-no-autodismiss: runtime/script.js 가 5초 뒤 .alert 를 모두 닫아 이 안내와 확인 글 꼬리(submitTransfer)가 사라졌다 -#}
-        <div class="alert alert-danger small mb-3 dw-transfer-hotfix-notice" role="note" data-foms-no-autodismiss>
-          <i class="fas fa-bolt" aria-hidden="true"></i>
-          <strong>생산·시공 단계입니다.</strong> 보내면 영업 확인 없이 바로 최종 도면이 되고,
-          생산팀·영업·CS 에 알림이 갑니다. 전달 취소로 되돌릴 수 없습니다.
-        </div>
-        {% endif %}
-        {% if drawing_status == 'TRANSFERRED' and drawing_files %}
-        <div class="alert alert-warning small mb-3 dw-transfer-latest-notice" role="note" data-foms-no-autodismiss>
-          <i class="fas fa-sync" aria-hidden="true"></i>
-          이미 보낸 도면이 {{ drawing_files|length }}장 있습니다. 고친 도면만 보낼 때는 <strong>교체</strong>, 빠진 도면을 더 보낼 때는 <strong>추가</strong>,
-          모든 도면을 다시 보낼 때는 <strong>전체 교체</strong>를 고르세요.
-        </div>
-        {% endif %}
-        <div class="mb-3">
-          <label class="form-label fw-bold">전달 모드</label>
-          <select class="form-select" id="dw-transfer-mode" onchange="toggleTransferTargetCards()">
-            {# 확정된 주문에 다시 보낼 때 기본 = 교체(SPEC 2026-10-27 C) — 추가면 고친 도면과 옛 도면이 둘 다 최종이 된다.
-               한 장뿐인 최종 도면과 전달 대기 시트가 서로 다른 시트면 기본 = 추가(SPEC 2026-11-20 §7.2) — 교체면 앞 제품 도면이 사라진다.
-               영업 고객컨펌 전에 다시 보낼 때는 미리 고르지 않는다(사장님 2026-12-24) — '전체 교체'가 골라져 있어 한 장만 보내면 나머지가 빠졌다. #}
-            {% set dw_must_pick = drawing_status == 'TRANSFERRED' and drawing_files %}
-            {% set dw_replace_default = (drawing_status == 'RETURNED' or (drawing_status == 'CONFIRMED' and drawing_files)) and not transfer_default_append %}
-            {% if dw_must_pick %}<option value="" selected>전달 모드를 골라 주세요</option>{% endif %}
-            <option value="APPEND" {% if drawing_status != 'TRANSFERRED' and not dw_replace_default %}selected{% endif %}>추가 (Append)</option>
-            <option value="REPLACE" {% if dw_replace_default %}selected{% endif %}>교체 (Replace)</option>
-            <option value="REPLACE_ALL" {% if drawing_status=='TRANSFERRED' and not dw_must_pick %}selected{% endif %}>전체 교체 (Replace All)</option>
-            {% if dw_keep_on %}<option value="KEEP">기존 유지</option>{% endif %}
-          </select>
-        </div>
-
-        <!-- 카드형 다중 선택 UI -->
-        <div class="mb-3" id="dw-transfer-target-wrap" style="display: none;">
-          <label class="form-label fw-bold">교체 대상 도면 선택 (다중 선택 가능)</label>
-          <div id="dw-transfer-target-cards" class="row g-2 mb-2">
-            {% for f in drawing_files %}
-            {% set fkey = (f.get('key') if f is mapping else '') or '' %}
-            {% set fname = (f.get('filename') if f is mapping else '') or '-' %}
-            {% set view_url = ('/api/files/view/' ~ fkey) if fkey else '' %}
-            {% set lower = fname|lower %}
-            {% set is_image = lower.endswith('.jpg') or lower.endswith('.jpeg') or lower.endswith('.png') or
-            lower.endswith('.gif') or lower.endswith('.webp') %}
-            <div class="col-6 col-md-4">
-              <div class="drawing-target-card border rounded p-2 text-center" data-key="{{ fkey }}"
-                onclick="toggleDrawingTargetCard(this)">
-                <input type="checkbox" class="drawing-target-checkbox d-none" value="{{ fkey }}">
-                <div class="drawing-target-preview mb-2">
-                  {% if is_image and view_url %}
-                  <img src="{{ view_url }}" alt="{{ fname }}" loading="lazy" decoding="async" {%
-                    if fkey %} data-storage-key="{{ fkey }}" {% endif %}>
-                  {% else %}
-                  <div class="d-flex align-items-center justify-content-center h-100">
-                    <i class="fas fa-file fa-2x text-muted"></i>
-                  </div>
-                  {% endif %}
-                </div>
-                <div class="fw-bold small">{{ loop.index }}번</div>
-                <div class="small text-muted text-truncate" title="{{ fname }}">{{ fname }}</div>
-              </div>
-            </div>
-            {% endfor %}
-          </div>
-          <button type="button" class="btn btn-sm btn-outline-secondary" onclick="selectAllTargetCards()">
-            <i class="fas fa-check-square"></i> 전체 선택
-          </button>
-        </div>
-        {% if drawing_hotfix_stage %}
-        <div class="dfx-picks" data-dfx-picks hidden>
-          <div class="dfx-pick-head">파일로 올린 도면은 바꿀 도면을 골라 주세요. 새로 더하는 도면이면 '새 도면'을 골라요.</div>
-          <div data-dfx-pick-rows></div>
-        </div>
-        {% endif %}
-        {% if order.partner_org_id %}
-        {#- 협력사 주문 옵션 확인(설계서 2026-11-03-partner-statement §5.3) — partner-option-review.js 가 창이 열릴 때 채운다.
-            옵션 줄이 없는 주문이면 숨은 채로 있다(지금 전달 그대로). -#}
-        <link rel="stylesheet" href="{{ asset_url('css/wdcalculator/multi-add-picker.css') }}">
-        <link rel="stylesheet" href="{{ asset_url('css/components/foms-item-options.css') }}">
-        <div class="mb-3" data-po-review data-url="/api/orders/{{ order.id }}/partner-options" hidden>
-          <label class="form-label fw-bold mb-1">옵션 확인 <span class="text-muted small fw-normal">협력사가 고른 옵션입니다. 도면과 다르면 고쳐 주세요.</span></label>
-          <div data-po-review-list></div>
-        </div>
-        <script src="{{ asset_url('js/orders/erp-spec-picker.js') }}" defer></script>
-        <script src="{{ asset_url('js/drawing/partner-option-review.js') }}" defer></script>
-        {% endif %}
-        {% if item_link %}
-        {#- 제품마다 시공일이 다른 주문 — 남는 지금 도면 가운데 제품이 안 정해진 것(drawing-item-link.js 가 채운다) -#}
-        <div class="mb-3" data-dip-current hidden>
-          <label class="form-label fw-bold">지금 도면</label>
-          <div data-dip-current-rows></div>
-        </div>
-        {% endif %}
-        <div class="mb-3">
-          <label class="form-label fw-bold" for="dw-transfer-note">메모{% if drawing_hotfix_stage %}<span class="dfx-must">꼭 적기</span>{% endif %}</label>
-          <textarea id="dw-transfer-note" class="form-control" rows="3" placeholder="전달 메모"></textarea>
-          {% if drawing_hotfix_stage %}
-          <div class="dfx-error" data-dfx-note-error role="alert" hidden>공장에 남길 메모를 적어 주세요.</div>
-          <div class="dfx-hint">생산으로 넘어간 주문은 메모를 적어야 보낼 수 있어요.</div>
-          {% endif %}
-        </div>
+        {% if item_link and not drawing_hotfix_stage %}<link rel="stylesheet" href="{{ asset_url('css/contexts/drawing/workbench-fix.css') }}">{% endif %}
+        {% if item_link and item_link.split %}<script type="module" src="{{ asset_url('dist/drawing-detail-item-link.js') }}"></script>{% endif %}
         <div class="mb-3" data-dw-keep-hide>
           {% if drawing_pending %}
           <label class="form-label fw-bold">직접 파일 추가 (선택)</label>
@@ -2124,8 +2014,78 @@
             </div>
           </div>
         </div>
+        {% set dw_keep_on = (hv_card|default(false)) and not drawing_hotfix_stage and drawing_files %}
+        <div class="mb-3 small text-muted">
+          <strong>추가:</strong> 기존 도면 유지, 새 도면 추가<br>
+          <strong>교체:</strong> 고른 도면만 새 도면으로 교체<br>
+          <strong>전체 교체:</strong> 기존 도면 전부 삭제 후 새 파일로 대체<br>
+          {% if dw_keep_on %}<strong>기존 유지:</strong> 고객컨펌 받은 지금 도면을 그대로 최종 도면으로 올림<br>{% endif %}
+          <strong>도면 마법사 시트:</strong> '추가'로 보내도 같은 시트의 옛 도면은 새 도면으로 바뀝니다. '전체 교체'로 보내면 이번에 보내지 않은 도면은 모두 빠집니다.
+        </div>
+        {% if drawing_hotfix_stage %}
+        {#- data-foms-no-autodismiss: runtime/script.js 가 5초 뒤 .alert 를 모두 닫아 이 안내와 확인 글 꼬리(submitTransfer)가 사라졌다 -#}
+        <div class="alert alert-danger small mb-3 dw-transfer-hotfix-notice" role="note" data-foms-no-autodismiss>
+          <i class="fas fa-bolt" aria-hidden="true"></i>
+          <strong>생산·시공 단계입니다.</strong> 보내면 영업 확인 없이 바로 최종 도면이 되고,
+          생산팀·영업·CS 에 알림이 갑니다. 전달 취소로 되돌릴 수 없습니다.
+        </div>
+        {% endif %}
+        {% if drawing_status == 'TRANSFERRED' and drawing_files %}
+        <div class="alert alert-warning small mb-3 dw-transfer-latest-notice" role="note" data-foms-no-autodismiss>
+          <i class="fas fa-sync" aria-hidden="true"></i>
+          이미 보낸 도면이 {{ drawing_files|length }}장 있습니다. 고친 도면만 보낼 때는 <strong>교체</strong>, 빠진 도면을 더 보낼 때는 <strong>추가</strong>,
+          모든 도면을 다시 보낼 때는 <strong>전체 교체</strong>를 고르세요.
+        </div>
+        {% endif %}
+        <div class="dc-mode">
+          <label for="dw-transfer-mode">전달 모드</label>
+          <select class="form-select" id="dw-transfer-mode" onchange="toggleTransferTargetCards()">
+            {# 확정된 주문에 다시 보낼 때 기본 = 교체(SPEC 2026-10-27 C) — 추가면 고친 도면과 옛 도면이 둘 다 최종이 된다.
+               한 장뿐인 최종 도면과 전달 대기 시트가 서로 다른 시트면 기본 = 추가(SPEC 2026-11-20 §7.2) — 교체면 앞 제품 도면이 사라진다.
+               영업 고객컨펌 전에 다시 보낼 때는 미리 고르지 않는다(사장님 2026-12-24) — '전체 교체'가 골라져 있어 한 장만 보내면 나머지가 빠졌다. #}
+            {% set dw_must_pick = drawing_status == 'TRANSFERRED' and drawing_files %}
+            {% set dw_replace_default = (drawing_status == 'RETURNED' or (drawing_status == 'CONFIRMED' and drawing_files)) and not transfer_default_append %}
+            {% if dw_must_pick %}<option value="" selected>전달 모드를 골라 주세요</option>{% endif %}
+            <option value="APPEND" {% if drawing_status != 'TRANSFERRED' and not dw_replace_default %}selected{% endif %}>추가</option>
+            <option value="REPLACE" {% if dw_replace_default %}selected{% endif %}>교체</option>
+            <option value="REPLACE_ALL" {% if drawing_status=='TRANSFERRED' and not dw_must_pick %}selected{% endif %}>전체 교체</option>
+            {% if dw_keep_on %}<option value="KEEP">기존 유지</option>{% endif %}
+          </select>
+        </div>
+        {% include 'drawing_base/transfer_compare.html' %}
+        {% if drawing_hotfix_stage %}
+        <div class="dfx-changed" data-dfx-changed role="status" hidden></div>
+        {% endif %}
+        {% if item_link and item_link.split %}
+        {#- 제품마다 시공일이 다른 주문 — 남는 지금 도면 가운데 제품이 안 정해진 것(dist/drawing-detail-item-link.js 가 채운다) -#}
+        <div class="mb-3" data-dip-current hidden>
+          <label class="form-label fw-bold">지금 도면</label>
+          <div data-dip-current-rows></div>
+        </div>
+        {% endif %}
+        {% if order.partner_org_id %}
+        {#- 협력사 주문 옵션 확인(설계서 2026-11-03-partner-statement §5.3) — partner-option-review.js 가 창이 열릴 때 채운다.
+            옵션 줄이 없는 주문이면 숨은 채로 있다(지금 전달 그대로). -#}
+        <link rel="stylesheet" href="{{ asset_url('css/wdcalculator/multi-add-picker.css') }}">
+        <link rel="stylesheet" href="{{ asset_url('css/components/foms-item-options.css') }}">
+        <div class="mb-3" data-po-review data-url="/api/orders/{{ order.id }}/partner-options" hidden>
+          <label class="form-label fw-bold mb-1">옵션 확인 <span class="text-muted small fw-normal">협력사가 고른 옵션입니다. 도면과 다르면 고쳐 주세요.</span></label>
+          <div data-po-review-list></div>
+        </div>
+        <script src="{{ asset_url('js/orders/erp-spec-picker.js') }}" defer></script>
+        <script src="{{ asset_url('js/drawing/partner-option-review.js') }}" defer></script>
+        {% endif %}
+        <div class="mb-3">
+          <label class="form-label fw-bold" for="dw-transfer-note">메모{% if drawing_hotfix_stage %}<span class="dfx-must">꼭 적기</span>{% endif %}</label>
+          <textarea id="dw-transfer-note" class="form-control" rows="3" placeholder="전달 메모"></textarea>
+          {% if drawing_hotfix_stage %}
+          <div class="dfx-error" data-dfx-note-error role="alert" hidden>공장에 남길 메모를 적어 주세요.</div>
+          <div class="dfx-hint">생산으로 넘어간 주문은 메모를 적어야 보낼 수 있어요.</div>
+          {% endif %}
+        </div>
       </div>
       <div class="modal-footer">
+        <span class="dc-msg" data-dc-msg role="status"></span>
         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">취소</button>
         <button type="button" class="btn btn-primary" id="btn-submit-transfer">전달하기</button>
       </div>
@@ -2340,32 +2300,6 @@
       });
     })();
 
-    // 카드형 선택 UI 함수들
-    window.toggleDrawingTargetCard = function (card) {
-      const checkbox = card.querySelector('.drawing-target-checkbox');
-      checkbox.checked = !checkbox.checked;
-      if (checkbox.checked) {
-        card.classList.add('selected');
-      } else {
-        card.classList.remove('selected');
-      }
-    };
-
-    window.selectAllTargetCards = function () {
-      const cards = document.querySelectorAll('#dw-transfer-target-cards .drawing-target-card');
-      const checkboxes = document.querySelectorAll('#dw-transfer-target-cards .drawing-target-checkbox');
-      const allChecked = Array.from(checkboxes).every(cb => cb.checked);
-
-      checkboxes.forEach((cb, idx) => {
-        cb.checked = !allChecked;
-        if (!allChecked) {
-          cards[idx]?.classList.add('selected');
-        } else {
-          cards[idx]?.classList.remove('selected');
-        }
-      });
-    };
-
     // 전달 대기(pending) 카드 전체 선택/해제 토글.
     window.toggleAllPendingCards = function () {
       const boxes = document.querySelectorAll('#dw-transfer-pending-cards .dw-pending-checkbox');
@@ -2496,27 +2430,8 @@
 
     window.toggleTransferTargetCards = function () {
       const mode = document.getElementById('dw-transfer-mode')?.value;
-      const wrap = document.getElementById('dw-transfer-target-wrap');
       // 기존 유지 — 파일 · 대기 시트 없이 지금 도면을 그대로 최종으로 올린다(파일 칸 · 대기 시트 칸을 숨긴다).
       document.querySelectorAll('#dwTransferModal [data-dw-keep-hide]').forEach(el => { el.hidden = mode === 'KEEP'; });
-      if (mode === 'REPLACE') {
-        wrap.style.display = 'block';
-        // 도면이 한 장뿐이면 그 장을 미리 고른다(바꿀 대상이 하나라 고르는 단계를 없앤다).
-        const onlyCards = document.querySelectorAll('#dw-transfer-target-cards .drawing-target-card');
-        const anyChecked = document.querySelector('#dw-transfer-target-cards .drawing-target-checkbox:checked');
-        if (onlyCards.length === 1 && !anyChecked) {
-          onlyCards[0].classList.add('selected');
-          const box = onlyCards[0].querySelector('.drawing-target-checkbox');
-          if (box) box.checked = true;
-        }
-      } else {
-        wrap.style.display = 'none';
-        // 선택 해제
-        document.querySelectorAll('#dw-transfer-target-cards .drawing-target-card').forEach(card => {
-          card.classList.remove('selected');
-          card.querySelector('.drawing-target-checkbox').checked = false;
-        });
-      }
     };
 
     // 파일 업로드 UX 개선 함수들
@@ -2554,8 +2469,6 @@
       }
 
       previewEl.classList.remove('d-none');
-      // 제품마다 시공일이 다른 주문 — 파일 줄에서 어느 제품 도면인지 묻는다(drawing-item-link.js 가 그린다).
-      if (previewId === 'dw-transfer-preview' && window.FomsItemLink && window.FomsItemLink.render(true)) return;
       const items = Array.from(files).map((file, idx) => {
         const isImage = file.type.startsWith('image/');
         const escapedName = escapePreviewHtml(file.name);
@@ -3055,11 +2968,11 @@
     }
 
     /** '교체' 인데 보내고 나서도 안 바뀌고 남는 기존 도면 안내 글(없으면 빈 글). 화면에 있는 값만 쓴다 —
-        파일마다 고른 도면(pickedKeys) · 교체 대상 카드(targetKeys)는 바뀌는 쪽, 마법사 시트 신원이 있는 도면은 세지 않는다
+        비교 칸에서 고른 도면(targetKeys)은 바뀌는 쪽, 마법사 시트 신원이 있는 도면은 세지 않는다
         (같은 시트 자동 교체를 화면에서 정확히 모른다 — 틀린 경고보다 덜 알리는 쪽). */
-    function leftoverNotice(mode, targetKeys, pickedKeys) {
+    function leftoverNotice(mode, targetKeys) {
       if (mode !== 'REPLACE') return '';
-      const gone = new Set((targetKeys || []).concat(pickedKeys || []).filter(k => k && k !== 'NEW'));
+      const gone = new Set(targetKeys || []);
       const left = [];
       (drawingFiles || []).forEach((f, i) => {
         if (!f || !f.key || gone.has(f.key) || f.sheet_id) return;
@@ -3094,7 +3007,7 @@
         showWorkbenchToast('전달할 도면이 없습니다. 저장된 대기 도면을 선택하거나 파일을 추가해주세요.', 'error');
         return;
       }
-      // 생산·시공 단계 수정본(설계서 2026-11-25 §2-3) — 메모 꼭 적기 · 파일마다 바꿀 도면(workbench-transfer-fix.js).
+      // 생산·시공 단계 수정본(설계서 2026-11-25 §2-3) — 메모 꼭 적기(dist/drawing-detail-transfer-fix.js).
       const fix = window.FomsWorkbenchFix && window.FomsWorkbenchFix.active() ? window.FomsWorkbenchFix : null;
       const fixWhy = fix ? fix.check(note) : '';
       if (fixWhy) {
@@ -3111,22 +3024,12 @@
       const totalNew = files.length + pendingSheetIds.length;
       const isRetransfer = (drawingStatus === 'RETURNED') || (mode === 'REPLACE') || (mode === 'REPLACE_ALL');
 
-      // Phase 2: 다중 선택 처리
-      let replaceTargetKeys = [];
-      if (mode === 'REPLACE') {
-        const checkedBoxes = document.querySelectorAll('#dw-transfer-target-cards .drawing-target-checkbox:checked');
-        replaceTargetKeys = Array.from(checkedBoxes).map(cb => cb.value);
+      // 지금 도면과 새 도면을 견주며 바꿀 도면 · 제품을 고르는 칸(frontend/drawing_base/compare). 도면을 처음 보내는 주문에는 없기도 하다.
+      const compare = window.FomsTransferCompare && window.FomsTransferCompare.active() ? window.FomsTransferCompare : null;
+      const targetKeys = compare ? compare.targets() : [];
 
-        // 생산·시공 단계에서 파일을 올리면 파일마다 고른 도면이 자리다 — 교체 대상 고름은 쓰지 않는다(서버도 안 씀).
-        // 그 단계에서 교체 대상 칸이 숨었으면(이번 전달에 안 쓰임 — workbench-transfer-fix.js syncTargets) 고르라고 막지 않는다.
-        const targetsHidden = document.getElementById('dw-transfer-target-wrap')?.style.display === 'none';
-        if (drawingFiles.length > 0 && replaceTargetKeys.length === 0 && !(fix && (files.length || targetsHidden))) {
-          showWorkbenchToast('교체 모드에서는 대상 도면을 선택해야 합니다.', 'error');
-          return;
-        }
-      }
-
-      // 제품마다 시공일이 다른 주문 — 도면마다 제품을 골라야 보낸다(빠진 줄을 빨갛게 보인다).
+      // 아직 정하지 않은 도면(비교 칸)이나 제품을 모르는 남는 도면이 있으면 그 칸이 스스로 알린다.
+      if (compare && !compare.check()) return;
       if (window.FomsItemLink && !window.FomsItemLink.check()) return;
 
       let confirmMsg = '';
@@ -3135,12 +3038,11 @@
           ? `이전 도면 ${drawingFiles.length}장은 빠지고 새 도면 ${totalNew}장이 최신 도면으로 교체됩니다. 진행할까요?`
           : `기존 도면 ${drawingFiles.length}개를 전부 삭제하고 새 도면 ${totalNew}장으로 교체합니다. 진행할까요?`;
       } else if (mode === 'REPLACE') {
-        if (replaceTargetKeys.length === 1) {
-          const targetNo = drawingFiles.findIndex(f => f.key === replaceTargetKeys[0]) + 1;
-          confirmMsg = `${targetNo}번 도면을 새 도면 ${totalNew}장으로 교체합니다. 진행할까요?`;
-        } else {
-          confirmMsg = `선택한 ${replaceTargetKeys.length}개 도면을 새 도면 ${totalNew}장으로 교체합니다. 진행할까요?`;
-        }
+        const nos = drawingFiles.flatMap((f, i) => (f && targetKeys.includes(f.key) ? [`${i + 1}번`] : []));
+        const more = totalNew - targetKeys.length;
+        confirmMsg = nos.length
+          ? `${nos.join(' · ')} 도면을 새 도면으로 교체${more > 0 ? `하고 ${more}장을 새로 더` : ''}합니다. 진행할까요?`
+          : `도면 ${totalNew}장을 새로 더합니다. 진행할까요?`;
       } else if (keepCurrent) {
         confirmMsg = `지금 도면 ${drawingFiles.length}장을 그대로 최종 도면으로 올립니다. 진행할까요?`;
       } else {
@@ -3153,7 +3055,7 @@
       // 확인은 한 번 — 작업이 닿은 도면 · 시공 대기면 보내기 전 확인 창(물어본 도면 열쇠만 ack), 아니면 '바뀐 도면' 줄 + 생산
       // 확인 글(서버 계획과 같은 계산 — 방식 글은 안 냄). 그 밖 단계는 지금 확인 글 그대로.
       let ack = { idents: [], orderMade: false };
-      const leftover = leftoverNotice(mode, replaceTargetKeys, fix ? fix.picked() : []);
+      const leftover = leftoverNotice(mode, targetKeys);
       // 남는 도면 안내가 끝에서 '그대로 보낼까요?'로 물으니, 앞 문장의 '진행할까요?'는 떼어 한 번만 묻는다.
       if (leftover) confirmMsg = confirmMsg.replace(' 진행할까요?', '');
       if (leftover && !fix) confirmMsg += '\n\n' + leftover;
@@ -3175,17 +3077,19 @@
           : [];
         const payload = {
           note: note,
-          files: fix ? fix.attachPicks(createdFiles, files) : createdFiles,
+          files: compare ? compare.attach(createdFiles, files) : createdFiles,
           mode: mode,
           is_retransfer: isRetransfer,
-          replace_target_keys: replaceTargetKeys.length > 0 ? replaceTargetKeys : null,
           pending_sheet_ids: pendingSheetIds.length > 0 ? pendingSheetIds : null,
           partner_options: optionReview.data,
           ack_worked: ack.idents,
           ack_order_made: ack.orderMade,
         };
         if (keepCurrent) payload.keep_current = true;
-        if (window.FomsItemLink) payload.item_links = window.FomsItemLink.links(createdFiles, files);
+        const sheetTargets = compare && compare.sheetTargets();
+        if (sheetTargets) payload.sheet_targets = sheetTargets;
+        const itemLinks = { ...(window.FomsItemLink && window.FomsItemLink.links()), ...(compare && compare.links(createdFiles, files)) };
+        if (Object.keys(itemLinks).length) payload.item_links = itemLinks;
         const sheetFactories = fix && window.FomsHotfixFactory ? window.FomsHotfixFactory.collect(document.getElementById('dwTransferModal'), createdFiles, files) : null;
         if (sheetFactories && sheetFactories.length) payload.sheet_factories = sheetFactories;
         const post = async (body) => (await fetch(`/api/orders/${orderId}/transfer-drawing`, {

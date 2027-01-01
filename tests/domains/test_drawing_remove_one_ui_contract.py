@@ -13,7 +13,7 @@ def _macro_source() -> str:
     text = BODY.read_text(encoding="utf-8")
     match = re.search(r"\{% macro render_gateway_file_gallery.*?\{%- endmacro %\}", text, re.S)
     assert match
-    return match.group(0)
+    return "{% from 'drawing_base/item_pick.html' import item_tag %}" + match.group(0)
 
 
 def _render(app, removable: bool, group: str = "current_1") -> str:
@@ -39,7 +39,7 @@ def test_허용되지_않으면_단추가_없다(app) -> None:
 
 def test_작업실은_현재_도면_목록만_단추를_켜고_창_스크립트를_싣는다() -> None:
     text = BODY.read_text(encoding="utf-8")
-    assert "'current_' ~ order.id, sheet_factory, can_remove_drawing_file|default(false))" in text
+    assert "'current_' ~ order.id, sheet_factory, can_remove_drawing_file|default(false), tags=item_tags)" in text
     assert "js/foms/drawing-remove-one.js" in text
 
 

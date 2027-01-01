@@ -13,6 +13,12 @@ const SHARED_SCRIPTS = {
   'my-tasks': 'frontend/my_tasks/main.ts',
   'order-hold': 'frontend/order_hold/main.ts',
   'install-checklist-desk': 'frontend/install_checklist/desk/main.ts',
+  'split-install': 'frontend/split_install/main.ts',
+  'split-install-ask': 'frontend/split_install/ask/main.ts',
+  'drawing-base-compare': 'frontend/drawing_base/compare/main.ts',
+  'drawing-base-item-pick': 'frontend/drawing_base/item_pick/main.ts',
+  'drawing-detail-item-link': 'frontend/drawing_detail/cards/item-link-main.ts',
+  'drawing-detail-transfer-fix': 'frontend/drawing_detail/cards/transfer-fix-main.ts',
 };
 
 // 화면 조각에 들어 있어 화면을 열 때마다 다시 도는 스크립트. <script defer> 로 싣는다.
@@ -35,6 +41,10 @@ const STYLES = {
   'order-extras.css': 'frontend/order_extras/css/main.css',
   'install-checklist-desk.css': 'frontend/install_checklist/css/desk.css',
   'install-checklist-phone.css': 'frontend/install_checklist/css/phone.css',
+  'split-install.css': 'frontend/split_install/css/split-install.css',
+  'split-install-ask.css': 'frontend/split_install/css/ask.css',
+  'drawing-base-compare.css': 'frontend/drawing_base/css/transfer-compare.css',
+  'drawing-base-item-pick.css': 'frontend/drawing_base/css/item-pick.css',
 };
 
 /** 스크립트 하나만 빌드하는 환경. 다른 파일을 부르지 않고 파일 하나에 다 담는다. */

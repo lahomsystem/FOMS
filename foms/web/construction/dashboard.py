@@ -62,7 +62,8 @@ from foms.services.construction_read_model import (
     paginate_construction_orders,
 )
 from foms.services.construction.as_visit_drawings import attach_as_drawings
-from foms.services.construction.phone_home import build_day_cards, build_phone_home
+from foms.services.construction.phone_home import AFTER_PHOTOS_REQUIRED, build_day_cards, build_phone_home
+from foms.services.construction.split_visit import arrange_drawings, attach_split, keep_other_rounds
 from foms.services.installer_pay.home_card import home_pay_card
 from foms.services.construction.my_drawings import other_people_drawing_views
 from foms.services.install_checklist.views import attach_lists
@@ -128,6 +129,7 @@ def _phone_site(db: Any, focus: Any, date_arg: Any, user: Any = None) -> dict | 
     wish = bool(day) and not kinds and has_cons and pending_request_ids_by_date(db.query(Order).filter(Order.id == focus.id), [day]).get(focus.id) == day
     row = _DayRow(focus, day, has_cons=has_cons, has_as=has_as, is_wish=wish)
     site = build_day_cards([row], day=day)[0]
+    attach_split(db, [site], [row], user=user, day=day, today=get_today_kst(), photos_needed=AFTER_PHOTOS_REQUIRED)  # 분할시공 차수
     attach_undo([site], [focus], user, get_today_kst())  # 마지막에 누른 처리의 취소 단추
     attach_as_drawings(db, [site], [row])  # AS 방문 상세 — 도면 탭 맨 앞에 AS 도면(쿼리 많아야 1번)
     attach_card_photos(db, [site], [row], user)  # 도면 탭 — 공장 검수 사진(쿼리 1번)
@@ -319,8 +321,9 @@ def erp_construction_dashboard():
             elif cons_phone["site"] and cons_phone["site"].get("phase") == "done":  # 시공완료 — 올린 사진(12-22)
                 cons_phone["site"]["done_photos"] = build_done_photos(db, orders[0])
                 cons_phone["hide_fab"] = True  # 떠 있는 + 단추가 [사진 다시 올리기]를 가린다
+            cons_phone["hide_fab"] = cons_phone.get("hide_fab") or bool((cons_phone["site"] or {}).get("split_wait"))  # 시작하는 날 글도 가린다
             if cons_phone["site"] and getattr(user, "team", None) == "CONSTRUCTION":  # 시공팀은 그날 내 품목 도면만(12-14)
-                cons_phone["site_hidden_views"] = other_people_drawing_views(orders[0], user, cons_phone["site"].get("day") or "")
+                cons_phone["site_hidden_views"] = keep_other_rounds(cons_phone["site"], orders[0], other_people_drawing_views(orders[0], user, cons_phone["site"].get("day") or ""))
 
     # 첨부 개수는 주문 id 집합에만 의존한다(fetch_construction_attachment_counts 는 ids 로만
     # 집계). uid/mine/stage/q/page 는 그 ids 를 **고르는** 축일 뿐이라 키에 함께 넣으면
@@ -389,9 +392,9 @@ def erp_construction_dashboard():
     if cons_phone.get("site"):  # 현장 상세 도면 탭 — 위에서 실은 전달본 도면 미리보기(시공팀은 도면만)
         _focus_row = next((r for r in enriched if r.get("id") == cons_phone["site"]["id"]), {})
         _hidden = cons_phone.get("site_hidden_views") or set()
-        cons_phone["site_drawings"] = list(cons_phone["site"].get("as_drawings") or []) + [  # AS 방문 집은 AS 도면이 맨 앞
+        cons_phone["site_drawings"] = arrange_drawings(cons_phone["site"], orders[0], list(cons_phone["site"].get("as_drawings") or []) + [  # AS 방문 집은 AS 도면이 맨 앞
             {"url": it["view"], "thumb": it["thumb"], "title": it["label"]}
-            for it in (_focus_row.get("attachment_preview_items") or []) if it["view"] not in _hidden]
+            for it in (_focus_row.get("attachment_preview_items") or []) if it["view"] not in _hidden])
     # detail_payload eager 조립 제거: 템플릿 preload가 lazy fetch(/api/orders/<id>/
     # detail-payload)로 전환되어 이 서버측 계산은 미사용이다(매 요청 50행 낭비 + fragment 174KB).
 

@@ -23,7 +23,7 @@
 from __future__ import annotations
 
 import datetime
-from typing import Any, Optional
+from typing import Any, Collection, Optional
 
 from foms.services.production import mark_crew as mc
 from foms.services.production.part_card_state import hand_cell
@@ -83,8 +83,11 @@ def idle_line(part: str) -> dict[str, Any]:
     return _line(part, f"{PRODUCTION_PART_LABELS[part]} {HOLDER_NONE}", TONE_MISS, done=False)
 
 
-def step_line(sd: Any, marks: list[Any], part: str, today: datetime.date) -> dict[str, Any]:
+def step_line(sd: Any, marks: list[Any], part: str, today: Optional[datetime.date] = None,
+              keys: Optional[Collection[str]] = None) -> dict[str, Any]:
     """파트 하나의 보기 줄.
+
+    ``keys`` 를 주면 그 도면만 세고, 다 끝났을 때도 "1/1 완료" 처럼 센 장수를 적는다.
 
     Returns:
         ``{key, label, text, rest, tone, done, hand[, off]}`` — ``text`` = 줄 글 전부("재단 2/3 완료 · 김재단 11/27 09:30부터 작업 중"), ``rest`` = 이름 칸
@@ -97,8 +100,8 @@ def step_line(sd: Any, marks: list[Any], part: str, today: datetime.date) -> dic
         when = stamp(_step_at(sd, part))
         text = f"{hand['text']}{f' {when}' if when else ''} · {HAND_NOTE}"
         return {**_line(part, text, TONE_OK, done=True, hand=True), "off": idle_line(part)}
-    progress = part_progress(sd, marks, part)
-    rows = [r for k, r in marks_by_part(marks).get(part, {}).items() if k in set(current_keys(sd))]
+    progress = part_progress(sd, marks, part, keys=keys)
+    rows = [r for k, r in marks_by_part(marks).get(part, {}).items() if k in set(current_keys(sd) if keys is None else keys)]
     finished = [r for r in rows if str(getattr(r, "state", "")) == MARK_STATE_DONE]
     held = [r for r in rows if str(getattr(r, "state", "")) == MARK_STATE_NEED]
     basic = sum(1 for r in rows if part in BASIC_ALLOWED_PARTS and str(getattr(r, "state", "")) == MARK_STATE_BASIC)
@@ -108,7 +111,8 @@ def step_line(sd: Any, marks: list[Any], part: str, today: datetime.date) -> dic
     if progress["done"]:
         names, at = _people(finished, done=True)
         who = _who(names, at)
-        return _line(part, " · ".join([f"{label} 완료", *extra, *([who] if who else []), *tail]), TONE_OK, done=True)
+        counted = f"{progress['done_n']}/{progress['total_n']} " if keys is not None else ""
+        return _line(part, " · ".join([f"{label} {counted}완료", *extra, *([who] if who else []), *tail]), TONE_OK, done=True)
     head = f"{label} {progress['done_n']}/{progress['total_n']} 완료" if progress["done_n"] else label
     if held:
         names, at = _people(held, done=False)

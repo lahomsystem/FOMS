@@ -14,7 +14,7 @@
 
   var OFFLINE_TEXT = '연결이 끊겼어요. 다시 연결되면 한 번 더 눌러 주세요.';
 
-  function toArr(list) { return [].slice.call(list); } function pad(n) { return String(n).padStart(2, '0'); }
+  function showRound(th) { var tag = document.querySelector('[data-foms-sheet-dwg-round]'), words = th.getAttribute('data-foms-sheet-dwg-round-words') || ''; if (tag) { tag.textContent = words; tag.hidden = !words; tag.classList.toggle('is-done', !!th.querySelector('.spl-t.is-done')); } } /* 분할시공: 도면마다 '1/6 시공' */ function toArr(list) { return [].slice.call(list); } function pad(n) { return String(n).padStart(2, '0'); }
   function T(s, v) { var L = window.FomsProdLang; return L && L.t ? L.t(s, v) : String(s).replace(/\{(\w+)\}/g, function (m, k) { return v && v[k] != null ? String(v[k]) : m; }); } // 영어 보기(설계서 2026-12-03 §4-4) — 표 없으면 한글
   function fmtAt(iso) {
     var d = new Date(iso || '');
@@ -111,7 +111,7 @@
       mainImg.alt = label;
       thumbs.forEach(function (x, k) { x.classList.toggle('is-on', k === dwgIndex); });
       var title = t.getAttribute('data-foms-sheet-dwg-title') || ''; // 제목 = 품목 이름(파일 이름 아님)
-      if (cap) { cap.textContent = (t.getAttribute('data-foms-sheet-dwg-cap') || T('도면 {i} / {n}', { i: parseInt(t.getAttribute('data-foms-sheet-dwg-no'), 10) || dwgIndex + 1, n: thumbs.length })) + (title ? ' · ' + title : ''); } // AS 주문은 장마다 글을 서버가 준다(AS 도면 1 / 2)
+      if (cap) { cap.textContent = (t.getAttribute('data-foms-sheet-dwg-cap') || T('도면 {i} / {n}', { i: parseInt(t.getAttribute('data-foms-sheet-dwg-no'), 10) || dwgIndex + 1, n: thumbs.length })) + (title ? ' · ' + title : ''); } showRound(t); // AS 주문은 장마다 글을 서버가 준다(AS 도면 1 / 2)
     }
     function openViewer() {
       var viewer = window.GlobalImageViewer;

@@ -1,4 +1,4 @@
-{% from 'order_hold/work_marks.html' import work_line %}{#- 폰 시공 탭 현장 상세(시안 사, 설계서 2026-12-09 §1). 첫 화면 카드 몸통 → ?focus_order=<id>&date=… 로 들어온다.
+{% from 'order_hold/work_marks.html' import work_line %}{% from 'split_install/parts.html' import split_badge, split_rows, split_files, split_more %}{#- 폰 시공 탭 현장 상세(시안 사, 설계서 2026-12-09 §1). 첫 화면 카드 몸통 → ?focus_order=<id>&date=… 로 들어온다.
     받는 값(dashboard.py 폰 갈래가 넘김):
       site          = foms/services/construction/phone_home.py build_day_cards 카드 하나
       site_drawings = [{url, thumb, title}] 전달본 도면
@@ -27,21 +27,26 @@
 {%- set _need = (site.photos_after or 0) + (site.photos_after_left or 0) -%}
 {%- if _need < 2 %}{% set _need = 2 %}{% endif -%}
 {%- set _drawings = site_drawings or [] -%}
+{#- 분할시공이면 도면 탭의 수는 이번 차수 것만 센다. -#}
+{%- set _round = _drawings|rejectattr('is_other')|list if site.split else _drawings -%}
 {%- set _pack = _phase in ['wait', 'doing'] -%}
 {%- set _home = url_for('erp_construction_page.erp_construction_dashboard', date=_day) if _day else url_for('erp_construction_page.erp_construction_dashboard') -%}
-<article class="fld-detail" data-fld-detail data-order-id="{{ _id }}" data-fld-tab="{{ _tab }}" aria-label="{{ site.customer }} 현장 상세"{% if site.remaining_construction_note %} data-remaining-construction="{{ site.remaining_construction_note }}"{% endif %}{% if site.item_done_visit_date %} data-visit-date="{{ site.item_done_visit_date }}"{% endif %}>
+{% if site.split %}{{ split_files() }}{% endif %}<article class="fld-detail" data-fld-detail data-order-id="{{ _id }}"{% if site.split %} data-split-round="{{ site.split.now.no }}"{% endif %} data-fld-tab="{{ _tab }}" aria-label="{{ site.customer }} 현장 상세"{% if site.remaining_construction_note %} data-remaining-construction="{{ site.remaining_construction_note }}"{% endif %}{% if site.item_done_visit_date %} data-visit-date="{{ site.item_done_visit_date }}"{% endif %}>
   <header class="fld-card__head">
     <a class="fld-week__nav" href="{{ _home }}" aria-label="첫 화면으로 돌아가기"><i class="fas fa-chevron-left" aria-hidden="true"></i></a>
     <h2 class="fld-card__name">{{ site.customer }}</h2>
     <span class="fld-card__no">#{{ _id }}</span>
   </header>
   <div class="fld-detail__state">
-    <span class="fld-badge fld-badge--{{ _badge_mod }}"><i class="{{ _badge_icon }}" aria-hidden="true"></i>{{ site.phase_label }}</span>
+    <span class="fld-badge fld-badge--{{ _badge_mod }}"><i class="{{ _badge_icon }}" aria-hidden="true"></i>{{ site.phase_label }}</span>{{ split_badge(site.split) }}
     <span><i class="far fa-clock" aria-hidden="true"></i> {{ _day_label }} {{ site.time_text }}{% if site.time_plan and not site.is_wish %} (예정){% endif %}</span>
     {%- if site.is_wish %}<span class="fld-card__wish" data-cons-wish>협력사 희망</span>{% endif %}
   </div>{{ work_line(site.hold) }}
   {%- if site.address %}
   <p class="fld-card__addr">{{ site.address }}</p>
+  {%- endif %}
+  {%- if site.split %}
+  {{ split_rows(site.split) }}
   {%- endif %}
   {#- 열린 AS 띠(사장님 2026-12-21) — 첫 화면 카드와 같은 글 · 같은 색. AS 방문 상세는 배지가 이미 AS 다. -#}
   {%- if site.as_label and not site.as_visit %}
@@ -52,13 +57,14 @@
     {%- for key, label in [('drawing', '도면'), ('info', '정보'), ('done', '완료')] %}
     <a class="fld-detail__tab{% if _tab == key %} fld-detail__tab--active{% endif %}" role="tab"
       id="fld-tab-{{ key }}-{{ _id }}" href="{{ url_for('erp_construction_page.erp_construction_dashboard', focus_order=_id, date=_day or None, tab=key) }}" data-fld-tab-key="{{ key }}"
-      aria-controls="fld-panel-{{ key }}-{{ _id }}" aria-selected="{{ 'true' if _tab == key else 'false' }}">{{ label }}{% if key == 'drawing' and _drawings %} {{ _drawings|length }}{% endif %}</a>
+      aria-controls="fld-panel-{{ key }}-{{ _id }}" aria-selected="{{ 'true' if _tab == key else 'false' }}">{{ label }}{% if key == 'drawing' and _round %} {{ _round|length }}{% endif %}</a>
     {%- endfor %}
   </nav>
 
   {#- 도면 -#}
   <section class="fld-detail__panel" id="fld-panel-drawing-{{ _id }}" role="tabpanel" aria-labelledby="fld-tab-drawing-{{ _id }}" data-fld-panel="drawing"{% if _tab != 'drawing' %} hidden{% endif %}>
-    {%- if _drawings %}
+    {%- if _round|length < _drawings|length %}{% include 'construction_home/site/split_drawings.html' %}
+    {%- elif _drawings %}
     <a class="fld-detail__drawing" href="{{ _drawings[0].url }}" target="_blank" rel="noopener"
       data-fld-drawing-stage data-fld-index="0" aria-label="도면 크게 보기">
       <img src="{{ _drawings[0].thumb if _drawings[0].is_pdf else _drawings[0].url }}" alt="{{ _drawings[0].title|default('도면') }}" decoding="async" data-fld-drawing-img>
@@ -89,9 +95,7 @@
     {%- endif %}
     {#- 최종 검수 사진(시안 production-inspect-photos.html 682~683줄) — 도면마다 한 칸, 크게 보기는 모든 도면 사진을 이어서. -#}
     {%- set _insp = site.insp or {} %}
-    <div class="fld-insp-all" data-insp-photos="{{ (_insp.viewer or [])|tojson|forceescape }}">
-      {%- set _at = namespace(n=0) %}
-      {%- for g in _insp.groups or [] %}
+    {%- macro insp_group(g, _at) %}
       <section class="fld-insp"><span class="fld-insp__label">공장 검수 사진 {{ g.photos|length }}장 · {{ g.label }} · {{ [g.by, g.at]|select|join(' ') }}</span>
         <div class="fld-insp__strip">
           {%- for p in g.photos %}
@@ -100,9 +104,22 @@
           {%- endfor %}
         </div>
       </section>
+    {%- endmacro -%}
+    <div class="fld-insp-all" data-insp-photos="{{ (_insp.viewer or [])|tojson|forceescape }}">
+      {%- set _at = namespace(n=0) %}
+      {%- for g in _insp.groups or [] %}
+      {{- insp_group(g, _at) }}
       {%- else %}
-      <section class="fld-insp"><span class="fld-insp__label">공장 검수 사진이 아직 없습니다.</span></section>
+      <section class="fld-insp"><span class="fld-insp__label">{% if site.split %}{{ site.split.names }} 검수 사진은 아직 없습니다.{% else %}공장 검수 사진이 아직 없습니다.{% endif %}</span></section>
       {%- endfor %}
+      {%- if site.split and _insp.aside %}
+      {{ split_more(site.split, 'fld-insp-aside-' ~ _id, '제품 사진', _insp.aside|sum(attribute='photos', start=[])|length) }}
+      <div class="fld-insp-all" id="fld-insp-aside-{{ _id }}" hidden>
+        {%- for g in _insp.aside %}
+        {{- insp_group(g, _at) }}
+        {%- endfor %}
+      </div>
+      {%- endif %}
     </div>
   </section>
 
@@ -234,6 +251,8 @@
     {%- elif site.as_done and site.as_done.state == 'done_installer' and site.as_done.can_modify %}
     <button type="button" class="fld-btn fld-btn--primary fld-asdone__save" data-asdone-act="save" hidden><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>고친 내용 저장</button>
     {%- endif %}
+    {%- elif site.split_wait and _can %}
+    <p class="fld-detail__wait">{{ site.split_wait }}</p>
     {%- elif _phase == 'wait' and _can and not site.start_blocked %}
     <button type="button" class="fld-btn fld-btn--primary erp-construction-action" data-order-id="{{ _id }}" data-action="startConstruction">
       <i class="fas fa-play" aria-hidden="true"></i>시공 시작
