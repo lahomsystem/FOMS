@@ -9,6 +9,8 @@
  * (가장자리 NEAR px 여유)이고 MOVE px · HOLD ms 안이면 그때 바로 그 단추를 누른다(el.click()). 뒤따라 오는 브라우저 click 은 한 번 막는다(두 번 실행 없음).
  * 손대지 않는 곳: 쓰는 그림 칸(무대 [data-pp-v-zoom] — 펜 선은 foms-production-pen-ink.js 몫) · pointerdown 을 이미 가져간 곳(defaultPrevented) · 글 칸 ·
  * 잠긴 단추 · 펜 옆 단추(button > 0). 누르는 동안 단추에 .is-pen-down(꼴은 pen-record.css — 쓰기 머리 줄만).
+ * 손가락(2026-12-31 사장님 "펜이나 손가락으로 버튼이 간헐적으로 안 눌려"): 손바닥 · 다른 손가락이 같이 닿아 있거나, 창 안 단추에서 미끄러지거나, 0.5초 넘게 대면
+ *   브라우저가 click 을 안 낸다. 창(도면 크게 보기 · 확인 창) 안 단추와 손이 둘 이상 닿은 때만 뗀 자리에서 바로 누른다. 목록에서 한 손가락은 브라우저 그대로(굴리기).
  * ?pendebug=1 일 때만 센다 — window.FomsPenTapStat.line()(진단 띠가 읽는다, 평소 값 0 · 요청 0). 문서에 한 번만 묶는다(셸 조각 교체에도). */
 (function () {
   'use strict';
@@ -22,8 +24,12 @@
   var GUARD = 800; // 내가 누른 뒤 이 안에 오는 브라우저 click 하나는 막는다
   var ACT = 'button, a[href], [role="button"], [role="tab"], summary, label, input[type="checkbox"], input[type="radio"]';
   var SKIP = '[data-pp-v-zoom], [contenteditable="true"], [data-foms-pen-tap-off]';
+  var WINDOW = '[data-pp-viewer], [role="dialog"]';
+  var PALM_W = 130; // 닿은 폭(px)이 이보다 넓으면 손바닥 — 이 판은 손끝도 122px 까지 잡힌다(pen-touch.js 12-17 실측)
   var DEBUG = /[?&]pendebug=1(&|$)/.test(String((window.location && window.location.search) || ''));
   var cand = null; // 지금 대고 있는 펜 {id, el, x, y, t, maxd, snapped, cancelled}
+  var fingers = {}; // 단추에 대고 있는 손가락들 {pointerId: {el, x, y, t, maxd, win, multi}}
+  var touching = {}; // 지금 닿은 손(손바닥 포함) 번호
   var guard = null; // 브라우저 click 을 막을 찍기 {el, snapped, until}
   var firing = false;
   var n = { tries: 0, hits: 0, native: 0, early: 0, move: 0, out: 0, long: 0, gap: 0, stage: 0, ms: [] };
@@ -62,7 +68,36 @@
     window.requestAnimationFrame(function () { n.ms.push(Math.round(now() - t0)); if (n.ms.length > 200) { n.ms.shift(); } });
   }
 
+  function fingerDown(e) {
+    if (e.isPrimary) { Object.keys(fingers).forEach(function (id) { press(fingers[id].el, false); }); touching = {}; fingers = {}; } // 첫 손 = 새 묶음(끝을 못 봤어도 여기서 푼다)
+    touching[e.pointerId] = true;
+    var multi = Object.keys(touching).length > 1;
+    if (multi) { Object.keys(fingers).forEach(function (id) { fingers[id].multi = true; }); }
+    var ink = window.FomsPen && window.FomsPen.inking && window.FomsPen.inking();
+    var el = cand || ink || e.defaultPrevented || e.width > PALM_W ? null : actOf(e.target); // 펜이 닿아 있는 동안 온 손은 손날
+    if (el) { fingers[e.pointerId] = { el: el, x: e.clientX, y: e.clientY, t: now(), maxd: 0, win: !!el.closest(WINDOW), multi: multi }; press(el, fingers[e.pointerId].win); }
+  }
+  function fingerUp(e) {
+    var f = fingers[e.pointerId];
+    delete fingers[e.pointerId];
+    delete touching[e.pointerId];
+    if (f) { press(f.el, false); }
+    if (!f || e.type !== 'pointerup' || !(f.win || f.multi)) { return; }
+    var moved = Math.max(f.maxd, Math.sqrt(Math.pow(e.clientX - f.x, 2) + Math.pow(e.clientY - f.y, 2)));
+    if (now() - f.t > HOLD || moved > MOVE || !f.el.isConnected || f.el.disabled || gapTo(f.el, e.clientX, e.clientY) > NEAR) { return; }
+    hit(f.el, false, e.clientX, e.clientY, true);
+  }
+  function hit(el, snapped, x, y, finger) { // 단추를 바로 누르고 뒤따라 올 브라우저 click 을 막을 준비
+    guard = { el: el, snapped: snapped, x: x, y: y, finger: finger, until: now() + GUARD };
+    firing = true;
+    try { el.click(); } finally { firing = false; }
+  }
+
   function onDown(e) {
+    if (e.pointerType === 'touch') {
+      if (guard && guard.finger) { guard = null; } // 새 손가락 누름 — 앞 손가락 것의 뒤따라온 click 은 이미 지나갔다([닫기] 뒤 같은 자리 카드)
+      fingerDown(e); return;
+    }
     if (e.pointerType === 'mouse') { guard = null; } // 마우스 누름 — 앞 펜 찍기의 click 막기는 끝(손바닥 touch 는 펜과 같이 올 수 있어 그대로)
     if (e.pointerType !== 'pen') { return; }
     guard = null;
@@ -92,6 +127,8 @@
     cand.x = e.clientX; cand.y = e.clientY; cand.maxd = 0;
   }
   function onMove(e) {
+    var f = fingers[e.pointerId];
+    if (f) { f.maxd = Math.max(f.maxd, Math.sqrt(Math.pow(e.clientX - f.x, 2) + Math.pow(e.clientY - f.y, 2))); return; }
     if (!cand || e.pointerId !== cand.id) { return; }
     var p = typeof e.pressure === 'number' ? e.pressure : null;
     if (p !== null && p >= FIRM && !cand.firm && !cand.cancelled) { cand.firm = true; retarget(e); } // 늦게 눌림 — 그 자리부터 다시 센다
@@ -113,17 +150,17 @@
     if (moved > MOVE) { count('move'); return; }
     if (!c.el.isConnected || c.el.disabled || gapTo(c.el, x, y) > NEAR + (c.snapped ? SNAP : 0)) { count('out'); return; }
     var t0 = now();
-    guard = { el: c.el, snapped: c.snapped, until: t0 + GUARD };
-    firing = true;
-    try { c.el.click(); } finally { firing = false; }
+    hit(c.el, c.snapped, x, y);
     count('hits');
     track(t0);
   }
   function onUp(e) {
+    if (e.pointerType === 'touch') { fingerUp(e); return; }
     if (!cand || e.pointerId !== cand.id) { return; }
     finish(e.clientX, e.clientY);
   }
   function onCancel(e) { // 브라우저가 끌기로 가져갔다 — 뗀 자리는 touchend 로 본다(펜도 터치 사건을 낸다)
+    if (e.pointerType === 'touch') { fingerUp(e); return; }
     if (cand && e.pointerId === cand.id) { cand.cancelled = true; press(cand.el, false); }
   }
   function rolls(el) { // 이 단추를 밀면 굴러갈 화면이 있나 — 고정 창(크게 보기 · 확인 창) 안이고 그 사이에 넘치는 칸이 없으면 없다
@@ -134,8 +171,15 @@
     }
     return true;
   }
+  function fingerOf(e) { // 이 touch 사건이 단추에 댄 손가락의 것이면 그 손가락(터치 번호와 pointerId 가 달라 단추로 찾는다)
+    var ids = Object.keys(fingers);
+    for (var i = 0; i < ids.length; i += 1) { if (e.target && fingers[ids[i]].el.contains && fingers[ids[i]].el.contains(e.target)) { return fingers[ids[i]]; } }
+    return null;
+  }
   function onTouchStart(e) { // 굴러갈 것이 없는 자리(크게 보기 [도면팀에 수정 요청] 등)는 닿을 때부터 끌기를 막는다 — 뜬 채 온 펜이 MOVE 넘게 흔들려도
     // 필압 길이 안 끊긴다(12-21 · 12-23 두 번 안 눌림). 굴러가는 자리는 onTouchMove 가 맡는다
+    var f = fingerOf(e);
+    if (f) { if (e.cancelable && f.win && !rolls(f.el)) { e.preventDefault(); } return; }
     if (!cand || cand.cancelled || !e.cancelable || rolls(cand.el)) { return; }
     var t = e.changedTouches && e.changedTouches[0];
     if (t && t.touchType && t.touchType !== 'stylus') { return; }
@@ -159,7 +203,8 @@
     var g = guard;
     if (now() > g.until) { guard = null; return; }
     var t = e.target;
-    if (!(t === g.el || (g.el.contains && g.el.contains(t)) || (g.snapped && !actOf(t)))) { return; }
+    var same = e.isTrusted && e.detail > 0 && Math.abs(e.clientX - g.x) <= NEAR && Math.abs(e.clientY - g.y) <= NEAR; // 누르자마자 그 자리 단추가 바뀌었다([취소] → [닫기]) — 같은 누름의 click 이다
+    if (!(same || t === g.el || (g.el.contains && g.el.contains(t)) || (g.snapped && !actOf(t)))) { return; }
     guard = null;
     count('native');
     e.preventDefault();
