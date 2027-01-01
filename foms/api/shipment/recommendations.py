@@ -710,7 +710,7 @@ def api_shipment_as_recommendations_apply():
         return jsonify({"success": False, "message": str(err)}), getattr(err, "status_code", 409)
     except Exception as exc:
         logger.exception("[AS-REC] apply 실패: %s", exc)
-        return jsonify({"success": False, "message": str(exc)}), 500
+        return jsonify({"success": False, "message": "AS 일정을 출고 일정에 넣지 못했습니다. 잠시 뒤 다시 해 주세요."}), 500
 
     return jsonify({"success": True, "message": "AS 일정이 출고 일정에 추가되었습니다.", **result})
 
@@ -753,7 +753,7 @@ def api_shipment_as_recommendations_cancel():
         return jsonify({"success": False, "message": str(err)}), getattr(err, "status_code", 409)
     except Exception as exc:
         logger.exception("[AS-REC] cancel 실패: %s", exc)
-        return jsonify({"success": False, "message": str(exc)}), 500
+        return jsonify({"success": False, "message": "AS 일정을 출고 일정에서 빼지 못했습니다. 잠시 뒤 다시 해 주세요."}), 500
 
     # 연결만 풀었으면 result 의 message(한글 안내)가 기본 글을 덮는다.
     return jsonify({"success": True, "message": "AS 일정이 출고 일정에서 삭제되었습니다.", **result})

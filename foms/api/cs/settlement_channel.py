@@ -46,6 +46,7 @@ from foms.services.settlement_channel_export import (
 )
 from foms.web.auth import log_access, login_required
 from foms.services.common.partner_order_filter import partner_filter_value
+from foms.services.error_logging import words_for_screen
 
 #: 조회 기본 구간(오늘 기준). 정산 예정일은 **미래로도 잡히므로** 뒤쪽도 연다.
 _DEFAULT_BACK_DAYS = 30
@@ -95,6 +96,11 @@ settlement_channel_api_bp = Blueprint(
     __name__,
     url_prefix="/api/settlement/channel",
 )
+
+
+def _refused_by_rule(exc: ValueError):
+    """조회가 거절된 까닭을 400 으로 답한다. 컴퓨터가 낸 글이면 정한 글로 바꾸고 기록에 남긴다."""
+    return _error(words_for_screen(exc, "정산 자료를 불러오지 못했습니다. 잠시 뒤 다시 해 주세요.", "settlement"), 400)
 
 
 def _error(message: str, status: int):
@@ -251,8 +257,7 @@ def api_settlement_channel():
         else:
             data = _full_view(today, channel, date_from, date_to)
     except ValueError as exc:
-        # 커널·파서가 사람이 읽는 한글 사유를 담아 던진다(내부 스택 노출 없음).
-        return _error(str(exc), 400)
+        return _refused_by_rule(exc)
 
     resp = jsonify({"success": True, "data": data, "error": None})
     # 응답에 구매자명이 실린다. 서비스 워커의 PII 게이트(``static/sw.js`` responseForbidsStore)는
@@ -548,7 +553,7 @@ def api_settlement_channel_export_csv():
         lines = iter_csv_lines(get_db(), kind=kind, date_from=date_from, date_to=date_to,
                                channel=channel, basis=basis, filters=filters)
     except ValueError as exc:
-        return _error(str(exc), 400)
+        return _refused_by_rule(exc)
 
     # 파일명은 한 번만 만들어 감사 행과 응답 헤더가 **같은 문자열**을 쓴다(감사 G-06·E-06).
     filename = export_filename(kind, date_from, date_to, basis=basis,

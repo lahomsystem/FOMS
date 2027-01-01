@@ -417,9 +417,9 @@ def api_orders_completion():
             "work_days": work_days,
             "data": {"view": view, "today": today.isoformat(), "week": week, "options": options},
         })
-    except Exception as e:
+    except Exception:
         log_handled_exception()
-        return jsonify({"success": False, "message": str(e)}), 500
+        return jsonify({"success": False, "message": "완료 목록을 불러오지 못했습니다. 잠시 뒤 다시 해 주세요."}), 500
 
 
 @erp_orders_completion_bp.route("/<int:order_id>/cash-receipt/issue", methods=["POST"])
@@ -482,11 +482,11 @@ def api_cash_receipt_issue(order_id):
         db.add(SecurityLog(user_id=user_id, message=f"주문 #{order_id} 현금영수증 발행"))
         db.commit()
         return jsonify({"success": True, "data": {"cash_receipt": cash_receipt}})
-    except Exception as e:
+    except Exception:
         if db is not None:
             db.rollback()
         log_handled_exception()
-        return jsonify({"success": False, "error": str(e)}), 500
+        return jsonify({"success": False, "error": "현금영수증 발행 기록을 저장하지 못했습니다. 잠시 뒤 다시 해 주세요."}), 500
 
 
 __all__ = [

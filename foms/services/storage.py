@@ -54,6 +54,9 @@ def _is_missing_object_error(exc: BaseException) -> bool:
 class StorageAdapter:
     """스토리지 추상화 - 로컬 또는 클라우드 스토리지 사용 (자동 감지)"""
 
+    #: 올리지 못했을 때 화면에 나가는 글. 까닭은 ``error`` 와 기록에만 남긴다.
+    _UPLOAD_FAILED = "저장소에 파일을 올리지 못했습니다. 잠시 뒤 다시 해 주세요."
+
     def __init__(self):
         # 자동 감지 로직
         self.storage_type = self._detect_storage_type()
@@ -480,11 +483,8 @@ class StorageAdapter:
                 "filename": unique_filename,
             }
         except ClientError as e:
-            return {
-                "success": False,
-                "error": str(e),
-                "message": f"클라우드 스토리지 업로드 실패: {str(e)}",
-            }
+            log_handled_exception("storage upload")
+            return {"success": False, "error": str(e), "message": self._UPLOAD_FAILED}
 
     def _upload_to_local(self, file_obj, filename, folder):
         """로컬 저장소에 업로드"""
@@ -518,11 +518,8 @@ class StorageAdapter:
                 "path": file_path,
             }
         except Exception as e:
-            return {
-                "success": False,
-                "error": str(e),
-                "message": f"로컬 저장소 업로드 실패: {str(e)}",
-            }
+            log_handled_exception("storage upload")
+            return {"success": False, "error": str(e), "message": self._UPLOAD_FAILED}
 
     def _generate_thumbnail(self, file_obj, filename, folder, file_type, storage_key=None):
         """썸네일 생성 (이미지/동영상)"""

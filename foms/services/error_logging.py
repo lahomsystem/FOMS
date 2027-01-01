@@ -23,6 +23,8 @@ from typing import Any
 
 from flask import has_request_context, request
 
+from foms.core.own_words import own_words
+
 # Dedicated protected logger for handled exceptions. Carries the redaction
 # filter (installed by ``install_protected_logging``) so callers get masking
 # for free.
@@ -120,3 +122,19 @@ def log_handled_exception(context: str = "") -> None:
         return
     endpoint = request.path if has_request_context() else ""
     _logger.error("handled exception endpoint=%s %s", endpoint, context, exc_info=True)
+
+
+def words_for_screen(error: BaseException, otherwise: str, context: str = "") -> str:
+    """잡은 오류로 화면에 보일 글을 고른다. ``except`` 안에서만 부른다.
+
+    우리가 쓴 거절 글이면 그대로 돌려준다. 컴퓨터가 낸 글이면 까닭을 기록에 남기고 ``otherwise`` 를 돌려준다.
+
+    Args:
+        error: 잡은 오류.
+        otherwise: 컴퓨터가 낸 글일 때 대신 보여 줄 글.
+        context: 기록에 적을 짧은 이름표.
+    """
+    words = own_words(error, otherwise)
+    if words != str(error):
+        log_handled_exception(context)
+    return words

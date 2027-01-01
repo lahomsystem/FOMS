@@ -20,6 +20,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from db import get_db
 from foms.api.installer_pay import accounting_user, fail, installer_pay_api_bp, ok
 from foms.api.installer_pay import settings_api
+from foms.core.own_words import own_words
 from foms.services.installer_pay import live_cache
 from foms.services.installer_pay.branch_measure import measure_branch_now
 from foms.services.installer_pay.branch_entries import (branch_entry_dict, branch_worker, save_measure, save_monthly,
@@ -168,5 +169,5 @@ def api_fee_preview():
     except InvalidOperation:
         return fail(400, "거리(km)를 숫자로 넣어 주세요.")
     except ValueError as exc:
-        return fail(400, str(exc))
+        return fail(400, own_words(exc, "칸에 숫자를 적어 주세요."))
     return ok({"rows": [{"km": float(m / 1000), "amount": measure_fee(m, rule)["amount"]} for m in meters]})

@@ -99,6 +99,7 @@ from foms.services.production import defect_write  # 불량 한 건 새 표 한 
 from foms.services.production.defect_board import request_key as _defect_request_key
 from foms.services.notifications import production_defect_notice as defect_notice  # 불량 영업 담당 · 관리자 알림(같은 설계서 §5)
 from foms.api.notifications import invalidate_badge_cache_for_user_ids  # 위 알림 받는 사람 종 배지(API 층 캐시)
+from foms.services.error_logging import log_handled_exception
 from foms.services.production.rework_sheets import ReworkRefusal, apply_pick, read_pick
 from foms.services.production.uncomplete_pick import apply_uncomplete_pick, read_uncomplete_pick, wants_pick
 from foms.services.orders.drawing_factory import has_second_factory
@@ -686,9 +687,10 @@ def api_production_start(order_id):
         db.commit()
         floor_alarm.flush(db)
         return jsonify({"success": True, "message": "제작이 시작됐어요.", "new_status": "PRODUCTION"})
-    except Exception as exc:  # noqa: BLE001 - 최종 방어(구체 전이 예외는 위에서 매핑)
+    except Exception:  # noqa: BLE001 - 최종 방어(구체 전이 예외는 위에서 매핑)
+        log_handled_exception("production-start")
         db.rollback()
-        return jsonify({"success": False, "message": str(exc)}), 500
+        return jsonify({"success": False, "message": "처리하지 못했어요. 잠시 뒤 다시 눌러 주세요."}), 500
 
 
 @erp_orders_production_bp.route("/<int:order_id>/production/complete", methods=["POST"])
@@ -913,9 +915,10 @@ def api_production_rework(order_id: int):
         return jsonify(
             {"success": True, "message": pick.message(), "new_status": order.status}
         )
-    except Exception as exc:
+    except Exception:
+        log_handled_exception("production-rework")
         db.rollback()
-        return jsonify({"success": False, "message": str(exc)}), 500
+        return jsonify({"success": False, "message": "처리하지 못했어요. 잠시 뒤 다시 눌러 주세요."}), 500
 
 
 @erp_orders_production_bp.route("/<int:order_id>/production/cancel", methods=["POST"])
@@ -1011,9 +1014,10 @@ def api_production_cancel(order_id: int):
             "message": "제작을 취소했어요. (제작 대기 복귀)",
             "new_status": "PRODUCTION",
         })
-    except Exception as exc:  # noqa: BLE001 - 최종 방어(구체 전이 예외는 위에서 매핑)
+    except Exception:  # noqa: BLE001 - 최종 방어(구체 전이 예외는 위에서 매핑)
+        log_handled_exception("production-cancel")
         db.rollback()
-        return jsonify({"success": False, "message": str(exc)}), 500
+        return jsonify({"success": False, "message": "처리하지 못했어요. 잠시 뒤 다시 눌러 주세요."}), 500
 
 
 @erp_orders_production_bp.route("/<int:order_id>/production/uncomplete", methods=["POST"])
@@ -1101,9 +1105,10 @@ def api_production_uncomplete(order_id: int):
                         else "완료를 취소했어요. (제작 중 복귀)"),
             "new_status": "PRODUCTION",
         })
-    except Exception as exc:  # noqa: BLE001 - 최종 방어(구체 전이 예외는 위에서 매핑)
+    except Exception:  # noqa: BLE001 - 최종 방어(구체 전이 예외는 위에서 매핑)
+        log_handled_exception("production-uncomplete")
         db.rollback()
-        return jsonify({"success": False, "message": str(exc)}), 500
+        return jsonify({"success": False, "message": "처리하지 못했어요. 잠시 뒤 다시 눌러 주세요."}), 500
 
 
 @erp_orders_production_bp.route("/<int:order_id>/production/change-ack", methods=["POST"])
@@ -1168,9 +1173,10 @@ def api_production_change_ack(order_id: int):
                           extra={"source": "tablet_kanban"})
         db.commit()
         return jsonify(response_body)
-    except Exception as exc:
+    except Exception:
+        log_handled_exception("production-change-ack")
         db.rollback()
-        return jsonify({"success": False, "message": str(exc)}), 500
+        return jsonify({"success": False, "message": "처리하지 못했어요. 잠시 뒤 다시 눌러 주세요."}), 500
 
 
 @erp_orders_production_bp.route("/<int:order_id>/production/steps", methods=["POST"])
@@ -1259,9 +1265,10 @@ def api_production_steps(order_id: int):
         data = {"steps": steps, "done_count": done_count, "total": len(steps),
                 "complete_ready": captured["complete_ready"], **captured["extras"]}
         return jsonify({"success": True, "data": data})
-    except Exception as exc:
+    except Exception:
+        log_handled_exception("production-steps")
         db.rollback()
-        return jsonify({"success": False, "error": str(exc)}), 500
+        return jsonify({"success": False, "error": "처리하지 못했어요. 잠시 뒤 다시 눌러 주세요."}), 500
 
 
 @erp_orders_production_bp.route("/<int:order_id>/production/defect", methods=["POST"])
@@ -1375,9 +1382,10 @@ def api_production_defect(order_id: int):
         defects = captured["defects"]
         return jsonify({"success": True, "data": {"defects": defects, "latest": captured["entry"], "total": len(defects),
                                                   "defect_id": captured["defect_id"]}})
-    except Exception as exc:
+    except Exception:
+        log_handled_exception("production-defect")
         db.rollback()
-        return jsonify({"success": False, "error": str(exc)}), 500
+        return jsonify({"success": False, "error": "처리하지 못했어요. 잠시 뒤 다시 눌러 주세요."}), 500
 
 
 def _defect_replay_data(db: Any, order_id: int, key: str | None) -> dict[str, Any]:
@@ -1519,9 +1527,10 @@ def api_production_hold(order_id: int):
         db.commit()
         floor_alarm.flush(db)
         return jsonify({"success": True, "data": {"hold": hold}})
-    except Exception as exc:
+    except Exception:
+        log_handled_exception("production-hold")
         db.rollback()
-        return jsonify({"success": False, "error": str(exc)}), 500
+        return jsonify({"success": False, "error": "처리하지 못했어요. 잠시 뒤 다시 눌러 주세요."}), 500
 
 
 @erp_orders_production_bp.route("/<int:order_id>/logistics", methods=["POST"])
@@ -1578,6 +1587,7 @@ def api_set_logistics_status(order_id: int):
                           extra={"logistics_status": target})
         db.commit()
         return jsonify({"success": True, "data": {"logistics_status": target}})
-    except Exception as exc:
+    except Exception:
+        log_handled_exception("logistics-status")
         db.rollback()
-        return jsonify({"success": False, "error": str(exc)}), 500
+        return jsonify({"success": False, "error": "처리하지 못했어요. 잠시 뒤 다시 눌러 주세요."}), 500

@@ -4,10 +4,11 @@ from __future__ import annotations
 
 from typing import Optional
 
+from foms.core.own_words import SpokenError
 from foms.services.orders.items_construction_gate import ItemsConstructionOpen
 
 
-class TransitionError(RuntimeError):
+class TransitionError(SpokenError):
     """전이 계약 위반의 베이스(호출자는 ``status_code`` 로 HTTP 매핑)."""
 
     status_code = 409
@@ -19,6 +20,7 @@ class UnknownTransitionCommandError(TransitionError):
 
     status_code = 422
     error_code = "UNKNOWN_TRANSITION_COMMAND"
+    words = "처리하지 못했습니다. 잠시 뒤 다시 해 주세요."
 
 
 class InvalidTransitionError(TransitionError):
@@ -26,6 +28,7 @@ class InvalidTransitionError(TransitionError):
 
     status_code = 409
     error_code = "INVALID_TRANSITION"
+    words = "지금 단계에서는 할 수 없습니다. 화면을 새로 고친 뒤 다시 해 주세요."
 
 
 class StageConflictError(TransitionError):
@@ -33,6 +36,7 @@ class StageConflictError(TransitionError):
 
     status_code = 409
     error_code = "STAGE_CONFLICT"
+    words = "그사이 이 주문의 상태가 바뀌었습니다. 화면을 새로 고친 뒤 다시 해 주세요."
 
     def __init__(self, axis: str, expected: Optional[str], actual: Optional[str]):
         super().__init__(

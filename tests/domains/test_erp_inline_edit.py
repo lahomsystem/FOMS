@@ -127,7 +127,7 @@ def test_inline_price_save_refreshes_the_saved_totals(client, app, inline_enable
     assert totals["balance_amount"] == 500_000, "잔금이 서지 않았다(돈이 사라진다)"
 
 
-def test_payment_paths_are_not_inline_editable_today(client, app, inline_enabled) -> None:
+def test_payment_paths_are_not_inline_editable_today(client, app, inline_enabled, caplog) -> None:
     """``payment.*`` 는 아직 인라인 경로가 아니다 — 재계산 조건이 **미리** 덮어 둔 자리다.
 
     ``_field_affects_totals`` 는 ``payment.`` 도 재계산 대상으로 본다. 지금은
@@ -144,7 +144,8 @@ def test_payment_paths_are_not_inline_editable_today(client, app, inline_enabled
     )
 
     assert response.status_code == 400
-    assert "unsupported field path" in response.get_json()["error"]
+    assert response.get_json()["error"] == "저장하지 못했습니다. 잠시 뒤 다시 해 주세요."
+    assert "unsupported field path" in caplog.text  # 까닭은 서버 기록에만 남는다.
 
 
 def test_field_affects_totals_covers_both_money_sources() -> None:

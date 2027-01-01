@@ -111,6 +111,7 @@ from foms.services.notifications.production_change import (
 from foms.services.order_geocode import reset_order_geocode_on_address_change
 from foms.services.feature_flags import env_bool
 from foms.services.erp_inline_patch import apply_field_patch, is_critical_field
+from foms.services.error_logging import words_for_screen
 from foms.services.order_draft_service import format_updated_at, parse_updated_at
 from foms.services.orders.revision import (
     PreconditionRequiredError,
@@ -1093,7 +1094,7 @@ def api_get_order_structured(order_id):
         })
     except Exception as e:
         logger.exception("[ERP_ORDER] structured GET 오류: %s", e)
-        return jsonify({'success': False, 'message': str(e)}), 500
+        return jsonify({'success': False, 'message': '주문 내용을 불러오지 못했습니다. 잠시 뒤 다시 해 주세요.'}), 500
 
 
 @erp_orders_structured_bp.route('/orders/<int:order_id>/detail-payload', methods=['GET'])
@@ -1124,7 +1125,7 @@ def api_get_order_detail_payload(order_id: int):
         return jsonify(payload)
     except Exception as e:
         logger.exception("[ERP_ORDER] detail-payload GET 오류: %s", e)
-        return jsonify({'success': False, 'message': str(e)}), 500
+        return jsonify({'success': False, 'message': '주문 내용을 불러오지 못했습니다. 잠시 뒤 다시 해 주세요.'}), 500
 
 
 def _field_affects_totals(field: str) -> bool:
@@ -1299,11 +1300,11 @@ def api_patch_order_structured_fields(order_id: int):
         }), 200
     except ValueError as exc:
         db.rollback()
-        return jsonify({'success': False, 'error': str(exc)}), 400
+        return jsonify({'success': False, 'error': words_for_screen(exc, '저장하지 못했습니다. 잠시 뒤 다시 해 주세요.', 'structured-patch')}), 400
     except Exception as e:
         db.rollback()
         logger.exception("[ERP_ORDER] structured PATCH 오류: %s", e)
-        return jsonify({'success': False, 'message': str(e)}), 500
+        return jsonify({'success': False, 'message': '저장하지 못했습니다. 잠시 뒤 다시 해 주세요.'}), 500
 
 
 def _denied_flag_paths(
@@ -1963,7 +1964,7 @@ def api_put_order_structured(order_id):
     except Exception as e:
         db.rollback()
         logger.exception("[ERP_ORDER] structured PUT 오류: %s", e)
-        return jsonify({'success': False, 'message': str(e)}), 500
+        return jsonify({'success': False, 'message': '주문을 저장하지 못했습니다. 잠시 뒤 다시 해 주세요.'}), 500
 
 
 @erp_orders_structured_bp.route('/orders/<int:order_id>/payment-confirm', methods=['POST'])
@@ -2064,7 +2065,7 @@ def api_payment_confirm(order_id):
     except Exception as e:
         db.rollback()
         logger.exception("[ERP_ORDER] payment-confirm 오류: %s", e)
-        return jsonify({'success': False, 'message': str(e)}), 500
+        return jsonify({'success': False, 'message': '입금 확인을 저장하지 못했습니다. 잠시 뒤 다시 해 주세요.'}), 500
 
 
 @erp_orders_structured_bp.route('/orders/erp/draft', methods=['POST'])
@@ -2575,7 +2576,7 @@ def api_erp_get_draft():
         })
     except Exception as e:
         logger.warning("[ERP_ORDER] draft get error: %s", e, exc_info=True)
-        return jsonify({'success': False, 'message': str(e)}), 500
+        return jsonify({'success': False, 'message': '임시 저장한 주문을 확인하지 못했습니다. 잠시 뒤 다시 해 주세요.'}), 500
 
 
 @erp_orders_structured_bp.route('/orders/erp/draft/discard', methods=['POST'])
@@ -2621,4 +2622,4 @@ def api_erp_discard_draft():
         except Exception as rb_err:
             logger.warning("draft discard: rollback failed: %s", rb_err, exc_info=True)
         logger.warning("[ERP_ORDER] draft discard error: %s", e, exc_info=True)
-        return jsonify({'success': False, 'message': str(e)}), 500
+        return jsonify({'success': False, 'message': '임시 저장한 주문을 버리지 못했습니다. 잠시 뒤 다시 해 주세요.'}), 500

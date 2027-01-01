@@ -44,6 +44,7 @@ from sqlalchemy import inspect as sa_inspect
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from foms.core.own_words import SpokenError
 from foms.services.datetime_kst import now_utc_naive
 from models import Order, OrderMutationReadResource, OrderMutationReceipt
 
@@ -68,8 +69,11 @@ IF_MATCH_ENFORCED_CONFIG = "REV_IF_MATCH_ENFORCED"
 # family 목록을 돌려준다(REV-00 은 family 를 계산하지 않고 보관만 한다). None/누락은 [].
 MutationCallable = Callable[[Session, "list[Order]"], "Optional[Mapping[int, Sequence[str]]]"]
 
+# 같은 누름이 다시 왔는데 처음 누른 것이 이미 저장돼 있을 때 직원에게 보여 주는 글.
+ALREADY_SAVED_WORDS = "앞서 누른 것은 이미 저장되었습니다. 화면을 새로 고쳐 확인한 뒤 다시 해 주세요."
 
-class RevisionError(RuntimeError):
+
+class RevisionError(SpokenError):
     """REV-00 helper 계약 위반의 베이스(호출자는 status_code 로 HTTP 매핑)."""
 
     status_code = 409
@@ -81,6 +85,7 @@ class RevisionConflictError(RevisionError):
 
     status_code = 409
     error_code = "REVISION_CONFLICT"
+    words = "그사이 이 주문이 바뀌었습니다. 화면을 새로 고친 뒤 다시 해 주세요."
 
     def __init__(self, current_versions: Mapping[int, int]):
         super().__init__(f"mutation_version mismatch; current={dict(current_versions)}")
@@ -92,6 +97,7 @@ class PreconditionRequiredError(RevisionError):
 
     status_code = 428
     error_code = "PRECONDITION_REQUIRED"
+    words = "열어 둔 화면이 오래되어 저장하지 못했습니다. 화면을 새로 고친 뒤 다시 해 주세요."
 
 
 class IdempotencyKeyExpiredError(RevisionError):
@@ -99,6 +105,7 @@ class IdempotencyKeyExpiredError(RevisionError):
 
     status_code = 409
     error_code = "IDEMPOTENCY_KEY_EXPIRED"
+    words = ALREADY_SAVED_WORDS
 
 
 class IdempotencyKeyConflictError(RevisionError):
@@ -106,6 +113,7 @@ class IdempotencyKeyConflictError(RevisionError):
 
     status_code = 409
     error_code = "IDEMPOTENCY_KEY_CONFLICT"
+    words = ALREADY_SAVED_WORDS
 
 
 class OrderNotFoundError(RevisionError):
@@ -113,6 +121,7 @@ class OrderNotFoundError(RevisionError):
 
     status_code = 404
     error_code = "ORDER_NOT_FOUND"
+    words = "주문을 찾을 수 없습니다."
 
 
 @dataclass(frozen=True)

@@ -49,6 +49,7 @@ class StandaloneStageAdvanceError(TransitionError):
 
     status_code = 409
     error_code = "STAGE_COMMAND_REQUIRED"
+    words = "이 단계는 승인만으로 넘길 수 없습니다. 도면 화면에서 처리해 주세요."
 
 
 class QuestIncompleteError(TransitionError):
@@ -56,6 +57,7 @@ class QuestIncompleteError(TransitionError):
 
     status_code = 409
     error_code = "QUEST_INCOMPLETE"
+    words = "필수 승인이 완료되지 않아 다음 단계로 넘길 수 없습니다."
 
 
 class OrderNotFoundError(TransitionError):
@@ -63,6 +65,7 @@ class OrderNotFoundError(TransitionError):
 
     status_code = 404
     error_code = "ORDER_NOT_FOUND"
+    words = "주문을 찾을 수 없습니다."
 
 
 # stage(영문 코드) → (transition command, expected_from, target_value, 다음 stage quest 생성 여부).

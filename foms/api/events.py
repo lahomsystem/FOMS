@@ -8,7 +8,7 @@ import json
 import uuid
 from typing import Any, Dict, List
 
-from foms.services.error_logging import log_handled_exception
+from foms.services.error_logging import log_handled_exception, words_for_screen
 from flask import Blueprint, request, jsonify, session
 from sqlalchemy.orm.attributes import flag_modified
 
@@ -153,9 +153,9 @@ def api_order_events(order_id):
                 'created_at': format_datetime_kst(r.created_at) if r.created_at else None
             })
         return jsonify({'success': True, 'events': events})
-    except Exception as e:
+    except Exception:
         log_handled_exception()
-        return jsonify({'success': False, 'message': str(e)}), 500
+        return jsonify({'success': False, 'message': '주문 기록을 불러오지 못했습니다. 잠시 뒤 다시 해 주세요.'}), 500
 
 
 #: 한 번에 돌려줄 change set(저장 묶음) 상한. 주문 하나의 이력이라 페이지네이션 없이도
@@ -293,9 +293,9 @@ def api_order_field_changes(order_id: int):
             # 상한에 걸렸다면 더 오래된 이력이 남아 있다는 뜻이다(화면이 그 사실을 표시한다).
             'truncated': len(ordered_sets) >= _FIELD_CHANGE_SET_LIMIT,
         }})
-    except Exception as e:
+    except Exception:
         log_handled_exception()
-        return jsonify({'success': False, 'error': str(e)}), 500
+        return jsonify({'success': False, 'error': '서버에서 문제가 생겼습니다. 잠시 뒤 다시 해 주세요.'}), 500
 
 
 @events_bp.route('/orders/change-reason-stats', methods=['GET'])
@@ -313,9 +313,9 @@ def api_change_reason_stats():
     try:
         days = max(1, min(request.args.get('days', 30, type=int) or 30, 365))
         return jsonify({'success': True, 'data': reason_stats(get_db(), days=days)})
-    except Exception as e:
+    except Exception:
         log_handled_exception()
-        return jsonify({'success': False, 'error': str(e)}), 500
+        return jsonify({'success': False, 'error': '서버에서 문제가 생겼습니다. 잠시 뒤 다시 해 주세요.'}), 500
 
 
 @events_bp.route('/orders/change-reason-codes', methods=['GET'])
@@ -371,7 +371,8 @@ def api_set_order_change_reason(order_id: int):
                 is_admin=(user.role == 'ADMIN'),
             )
         except ValueError as invalid:
-            return jsonify({'success': False, 'error': str(invalid)}), 400
+            words = words_for_screen(invalid, '사유를 저장하지 못했습니다. 잠시 뒤 다시 해 주세요.', 'change-reason')
+            return jsonify({'success': False, 'error': words}), 400
         except ReasonAttachError as refused:
             return jsonify({'success': False, 'error': str(refused)}), refused.status
 
@@ -399,9 +400,9 @@ def api_set_order_change_reason(order_id: int):
             'label': reason_label(reason.reason_code),
             'note': reason.reason_note,
         }}})
-    except Exception as e:
+    except Exception:
         log_handled_exception()
-        return jsonify({'success': False, 'error': str(e)}), 500
+        return jsonify({'success': False, 'error': '서버에서 문제가 생겼습니다. 잠시 뒤 다시 해 주세요.'}), 500
 
 
 @events_bp.route('/orders/<int:order_id>/change-events', methods=['GET'])
@@ -471,9 +472,9 @@ def api_order_change_events(order_id):
             'order_id': order_id
         })
 
-    except Exception as e:
+    except Exception:
         log_handled_exception()
-        return jsonify({'success': False, 'message': str(e)}), 500
+        return jsonify({'success': False, 'message': '변경 이력을 불러오지 못했습니다. 잠시 뒤 다시 해 주세요.'}), 500
 
 
 @events_bp.route('/me/change-events', methods=['GET'])
@@ -537,9 +538,9 @@ def api_my_change_events():
 
         return jsonify({'success': True, 'events': events, 'total': len(events)})
 
-    except Exception as e:
+    except Exception:
         log_handled_exception()
-        return jsonify({'success': False, 'message': str(e)}), 500
+        return jsonify({'success': False, 'message': '서버에서 문제가 생겼습니다. 잠시 뒤 다시 해 주세요.'}), 500
 
 
 # ── typed compensation (generic JSON-path revert 대체) ───────────────────────
@@ -751,11 +752,11 @@ def api_compensate_change_event(order_id, event_id):
             'new_value': result['reverted_value']
         })
 
-    except Exception as e:
+    except Exception:
         db = get_db()
         db.rollback()
         log_handled_exception()
-        return jsonify({'success': False, 'message': str(e)}), 500
+        return jsonify({'success': False, 'message': '서버에서 문제가 생겼습니다. 잠시 뒤 다시 해 주세요.'}), 500
 
 
 @events_bp.route('/orders/<int:order_id>/field-changes/<int:change_id>/restore', methods=['POST'])

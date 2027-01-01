@@ -82,5 +82,6 @@ def admin_api_users():
                 ],
             }
         )
-    except Exception as exc:
-        return jsonify({"success": False, "message": str(exc)}), 500
+    except Exception:
+        log_handled_exception("users")
+        return jsonify({"success": False, "message": "사용자 목록을 불러오지 못했습니다. 잠시 뒤 다시 해 주세요."}), 500

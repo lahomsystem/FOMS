@@ -133,9 +133,9 @@ def api_upload_session():
                 "expires_at": expires_at.isoformat().replace("+00:00", "Z"),
             }
         )
-    except Exception as e:
+    except Exception:
         log_handled_exception()
-        return jsonify({"success": False, "message": str(e)}), 500
+        return jsonify({"success": False, "message": "파일을 올리지 못했습니다. 잠시 뒤 다시 해 주세요."}), 500
 
 
 @attachments_bp.route("/upload/session/batch", methods=["POST"])
@@ -203,9 +203,9 @@ def api_upload_session_batch():
             sessions.append(session_payload)
 
         return jsonify({"success": True, "sessions": sessions})
-    except Exception as e:
+    except Exception:
         log_handled_exception()
-        return jsonify({"success": False, "message": str(e)}), 500
+        return jsonify({"success": False, "message": "파일을 올리지 못했습니다. 잠시 뒤 다시 해 주세요."}), 500
 
 
 @attachments_bp.route("/orders/<int:order_id>/attachments/complete", methods=["POST"])

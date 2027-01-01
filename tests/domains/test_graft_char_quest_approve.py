@@ -195,7 +195,7 @@ def test_현재_단계_퀘스트가_없으면_템플릿으로_만들어_승인�
     ("STAFF", {}, "COMMAND_REQUIRED", "도면 단계는 단독 퀘스트 승인이 아니라 전용 command로 진행해야 합니다."),
     ("ADMIN", {}, "COMMAND_REQUIRED", "도면 단계는 단독 퀘스트 승인이 아니라 전용 command로 진행해야 합니다."),
     ("ADMIN", {"admin_override": True, "override_reason": "시험 사유"}, "STAGE_COMMAND_REQUIRED",
-     "DRAWING 단계는 standalone quest 승인이 아니라 전용 command 로만 전이합니다."),
+     "이 단계는 승인만으로 넘길 수 없습니다. 도면 화면에서 처리해 주세요."),
 ])
 def test_도면_단계는_409이고_관리자_뚫기로도_아무것도_남지_않는다(client, out, role, body, code, message):
     gc.login_as(client, gc.make_user("qa-draw", role=role, team="DRAWING"))
@@ -423,7 +423,7 @@ def test_같은_멱등_열쇠를_다른_주문에_쓰면_앞_주문_영수증을
         [("RECEIVED", "OPEN", "team", {"CS": (False, None, None)}, (None, None), "")], done)}}
     resp, d, _ = _approve(client, second, {"team": "CS", "idempotency_key": "k-1"})
     assert _answer(resp) == (409, {"success": False, "code": "IDEMPOTENCY_KEY_CONFLICT",
-                                   "message": "idempotency key reused with a different request hash."})
+                                   "message": "앞서 누른 것은 이미 저장되었습니다. 화면을 새로 고쳐 확인한 뒤 다시 해 주세요."})
     # 감사 줄은 견주지 않는다 — SQLite 레인은 쓰기 전 SAVEPOINT 의 RELEASE 가 커밋돼 롤백 뒤에도 남는다(PG 는 사라진다).
     assert {k: v for k, v in d.items() if k != "audit"} == {}
 

@@ -182,9 +182,10 @@ def test_JSON이_아닌_본문은_500이고_공용_오류_꼴이_나간다(clien
     resp, d, _ = _assign(client, _order(), raw="user_ids=1")
     body = resp.get_json()
     text = "요청을 처리하는 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요."
-    assert resp.status_code == 500 and sorted(body) == ["error", "message", "success"]
-    assert (body["success"], body["message"]) == (False, text)
-    assert sorted(body["error"]) == ["code", "message", "request_id"] and body["error"]["code"] == "INTERNAL_ERROR"
+    assert resp.status_code == 500
+    assert sorted(body) == ["error", "error_code", "message", "request_id", "success"]
+    assert (body["success"], body["message"], body["error"]) == (False, text, text)
+    assert body["error_code"] == "INTERNAL_ERROR"
     assert d == {}
 
 

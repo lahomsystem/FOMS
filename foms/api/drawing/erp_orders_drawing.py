@@ -795,13 +795,14 @@ def api_order_transfer_drawing(order_id):
         if payload.get('success') and stale_keys:
             delete_stale_version_files(stale_keys)  # 커밋 뒤에만
         return jsonify(payload), status
-    except Exception as e:
+    except Exception:
+        log_handled_exception("transfer-drawing")
         if db is not None:
             try:
                 db.rollback()
             except Exception as rb_err:
                 logger.warning("transfer-drawing: rollback failed: %s", rb_err, exc_info=True)
-        return jsonify({'success': False, 'message': f'오류 발생: {str(e)}'}), 500
+        return jsonify({'success': False, 'message': '도면을 전달하지 못했습니다. 잠시 뒤 다시 해 주세요.'}), 500
 
 
 @erp_orders_drawing_bp.route('/<int:order_id>/cancel-transfer', methods=['POST'])
@@ -1092,11 +1093,11 @@ def api_order_cancel_transfer(order_id):
             'message': (f'도면 전달이 취소되었습니다. ({status_label}로 복귀, '
                         f'신규 업로드 파일 {deleted_files_count}개 회수 — 7일 뒤 삭제)')
         })
-    except Exception as e:
+    except Exception:
         log_handled_exception("cancel-transfer")
         if db is not None:
             db.rollback()
-        return jsonify({'success': False, 'message': str(e)}), 500
+        return jsonify({'success': False, 'message': '도면 전달을 취소하지 못했습니다. 잠시 뒤 다시 해 주세요.'}), 500
 
 
 def _audit_drawing_gateway_upload(order, filename: str, key: str) -> None:
@@ -1162,8 +1163,9 @@ def api_drawing_gateway_upload(order_id):
                 'download_url': f"/api/files/download/{key}",
             }
         })
-    except Exception as e:
-        return jsonify({'success': False, 'message': str(e)}), 500
+    except Exception:
+        log_handled_exception("drawing-gateway/upload")
+        return jsonify({'success': False, 'message': '파일을 올리지 못했습니다. 잠시 뒤 다시 해 주세요.'}), 500
 
 
 @erp_orders_drawing_bp.route('/<int:order_id>/drawing-gateway/complete', methods=['POST'])
@@ -1208,6 +1210,6 @@ def api_drawing_gateway_complete(order_id):
                 'download_url': build_file_download_url(key),
             }
         })
-    except Exception as e:
+    except Exception:
         log_handled_exception("drawing-gateway/complete")
-        return jsonify({'success': False, 'message': str(e)}), 500
+        return jsonify({'success': False, 'message': '파일을 올리지 못했습니다. 잠시 뒤 다시 해 주세요.'}), 500

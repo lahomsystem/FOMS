@@ -1,10 +1,13 @@
 """Tests for AS content safety helpers."""
 
+from types import SimpleNamespace
+
 import pytest
 
 from tests.support.as_visits_paths import (
     as_content_html_to_text,
     combined_as_content_text,
+    load_order_structured_data_for_update,
     load_structured_data_dict_or_raise,
     sanitize_as_content_html,
 )
@@ -108,6 +111,14 @@ def test_load_structured_data_dict_or_raise_rejects_non_object_json() -> None:
 def test_load_structured_data_dict_or_raise_propagates_invalid_json_error() -> None:
     with pytest.raises(ValueError):
         load_structured_data_dict_or_raise("{broken")
+
+
+def test_broken_order_content_is_told_in_our_words() -> None:
+    """저장을 멈춘 까닭은 직원 화면에 그대로 나간다. 컴퓨터가 낸 까닭은 스택에 남는다."""
+    with pytest.raises(ValueError) as stopped:
+        load_order_structured_data_for_update(SimpleNamespace(structured_data="{broken"))
+    assert str(stopped.value) == "이 주문에 저장된 내용을 읽지 못해 저장을 멈췄습니다. 관리자에게 알려 주세요."
+    assert stopped.value.__cause__ is not None
 
 
 def test_sanitize_memoized_and_oversized_input_bypasses_cache() -> None:

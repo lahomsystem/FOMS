@@ -263,7 +263,7 @@ def api_shipment_change_ack(order_id: int):
     except Exception as exc:  # noqa: BLE001 - 롤백 후 500(경계에서 본문은 컨테이너가 정리)
         db.rollback()
         logger.exception("[SHIPMENT_ACK] change-ack 실패: %s", exc)
-        return _json_error(str(exc), 500)
+        return _json_error("확인 표시를 저장하지 못했습니다. 잠시 뒤 다시 해 주세요.", 500)
 
     _invalidate_shipment_dashboard_cache()
     return jsonify(response_body)

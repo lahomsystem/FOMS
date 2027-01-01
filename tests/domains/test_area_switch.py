@@ -101,6 +101,15 @@ def test_page_turns_the_switch_and_leaves_a_record(app, auth_client, monkeypatch
     assert db_session.get(SystemSetting, area_switch.SETTING_KEY).setting_value == {"sample": "admin"}
 
 
+def test_page_hides_a_computer_error(auth_client, monkeypatch) -> None:
+    def broken(*_args) -> None:
+        raise ValueError("invalid literal for int() with base 10: '가'")
+
+    monkeypatch.setattr(area_switch, "turn", broken)
+    page = auth_client.post("/admin/area-switches", data={"area": "sample", "mode": "admin"}, follow_redirects=True).text
+    assert "바꾸지 못했습니다. 잠시 뒤 다시 해 주세요." in page and "invalid literal" not in page
+
+
 def test_page_names_broken_areas_without_the_message(app, auth_client, monkeypatch) -> None:
     assert "불러오지 못한 구역" not in auth_client.get("/admin/area-switches").text
     monkeypatch.setitem(app.extensions, "foms_area_failures", {"sample": "OperationalError: postgresql://user:secret@host/db"})
