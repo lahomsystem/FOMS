@@ -8,6 +8,8 @@ type Paper = CanvasRenderingContext2D;
 
 /** 긴 쪽은 이보다 크게 만들지 않는다. */
 const MAX_SIDE = 2956;
+/** 화면에 띄우는 도면은 긴 쪽을 이만큼으로 줄여 온다. */
+const SHOWN_SIDE = 1920;
 
 function fillHead(paper: Paper, line: Line, scale: number): void {
   const [x = 0, y = 0, leftX = 0, leftY = 0, rightX = 0, rightY = 0] = arrowHead(line.points, line.strokeWidth);
@@ -46,9 +48,15 @@ function draw(paper: Paper, object: InkObject, scale: number): void {
   paper.restore();
 }
 
+/** 띄운 도면이 줄인 것이면 원본은 더 클 수 있으므로, 선이 흐려지지 않게 가장 크게 그린다. */
+function longSide({ w, h }: Board['natural']): number {
+  const shown = Math.max(w, h);
+  return shown >= SHOWN_SIDE ? MAX_SIDE : shown;
+}
+
 /** 도면 원본의 긴 쪽에 맞추고 비율은 기록 좌표를 따른다. 만들지 못하면 null 이다. */
 export function toPng({ objs, base, natural }: Board): Promise<Blob | null> {
-  const long = Math.min(Math.max(natural.w, natural.h), MAX_SIDE);
+  const long = longSide(natural);
   const wide = base.w >= base.h;
   const canvas = document.createElement('canvas');
   canvas.width = wide ? long : Math.round((long * base.w) / base.h);

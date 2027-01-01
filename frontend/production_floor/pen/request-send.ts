@@ -5,6 +5,7 @@ import { board } from '../lib/links';
 import { penOwners } from '../lib/pen-links';
 import { OFFLINE } from '../lib/write';
 import { type Block, blockCards, removeSent } from './request-cards';
+import { SLOW, type Reply, post } from './request-wait';
 import { type PartRequestDraft, close, opened, part, setBusy, showError } from './request-window';
 
 interface Sent {
@@ -13,12 +14,7 @@ interface Sent {
   request?: { numbers?: number[] };
 }
 
-interface Answer {
-  success?: boolean;
-  data?: Sent;
-  error?: string;
-  message?: string;
-}
+const WAIT_MS = 20_000;
 
 function newKey(): string {
   // randomUUID 는 크롬 92 · 사파리 15.4 부터 있다.
@@ -37,14 +33,11 @@ function bodyOf(request: PartRequestDraft) {
   };
 }
 
-async function post({ orderId, sentBody, key }: PartRequestDraft): Promise<Answer | null> {
-  const response = await fetch(`/api/orders/${encodeURIComponent(String(orderId))}/production/drawing-request`, {
-    method: 'POST',
-    credentials: 'same-origin',
+function deliver({ orderId, sentBody, key }: PartRequestDraft): Promise<Reply<Sent>> {
+  return post<Sent>(`/api/orders/${encodeURIComponent(String(orderId))}/production/drawing-request`, {
     body: sentBody,
     headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'Idempotency-Key': key },
-  });
-  return response.json().catch(() => null) as Promise<Answer | null>;
+  }, WAIT_MS);
 }
 
 /** 열려 있는 크게 보기도 다시 그려 단추를 맞춘다. */
@@ -61,11 +54,11 @@ function showSent(orderId: string | null, { keys = [], block, request }: Sent): 
 
 async function save(request: PartRequestDraft): Promise<void> {
   try {
-    const answer = await post(request);
+    const { answer, slow } = await deliver(request);
     if (opened !== request) return;
     setBusy(request, false);
     if (answer?.success === true) showSent(request.orderId, answer.data ?? {});
-    else showError(answer?.error || answer?.message || OFFLINE);
+    else showError(answer?.error || answer?.message || (slow ? SLOW : OFFLINE));
   } catch (error) {
     console.warn('[drawing-request] send', error);
     if (opened !== request) return;

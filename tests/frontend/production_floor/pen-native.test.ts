@@ -50,6 +50,14 @@ describe('앱에 알리기', () => {
     expect(toApp(seen)[3].clip).toEqual({ x: 900, y: 900, w: 0, h: 0 });
   });
 
+  it('긴급 알림이나 이동 물음이 덮고 있으면 펜을 놓게 하고, 그때 쓰던 획은 받는다', async () => {
+    const cover = (id: string, name: string): Step => () => { document.body.append(Object.assign(document.createElement('div'), { id, className: name })); };
+    const uncover: Step = () => { document.querySelector('#foms-urgent-alert, .foms-floor-leave')?.remove(); };
+    const seen = await same({ steps: [...opened, cover('foms-urgent-alert', ''), frame, stroke(1, [1, 1], [40, 40]), uncover, frame, cover('', 'foms-floor-leave'), frame, uncover, frame] });
+    expect(toApp(seen).filter(({ t }) => t === 'lock').map(({ on }) => on)).toEqual([true, false, true, false]);
+    expect(objects(seen)).toHaveLength(1);
+  });
+
   it('앱이 다시 답하면 다음 프레임을 기다리지 않고 달라진 자리를 알린다', async () => {
     expect(kinds(await same({ steps: [...opened, place({ svg: [0, 0, 500, 400] }), ready()] }))).toEqual(['hello', 'open', 'rect']);
   });

@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { DAY, doneOrder, order, sheets } from './sheet-data';
-import { LIST, SHEETS, calm, loadScript, notJson, ok, refuse, sameInBoth } from './sheet-screen';
+import { LIST, SHEETS, calm, later, loadScript, notJson, ok, refuse, sameInBoth } from './sheet-screen';
 
 const CUT = '연결이 끊겼어요. 다시 연결되면 한 번 더 눌러 주세요.';
 type Shared = Window & { __fomsMatHeads?: Record<string, string>; __fomsMatBound?: boolean };
@@ -163,4 +163,47 @@ it('영어 표가 있으면 창의 글을 모두 그 표로 바꾼다', async ()
     expect(screen.text('.pkcat')).toBe('[유리·거울]');
     await screen.click('[data-pk-ok]');
   });
+});
+
+it('누르자마자 창이 열려 불러오는 중이라고 알리고, 앞 주문의 내용은 보이지 않는다', async () => {
+  let slow = later(order());
+  const stage = { get replies() { slow = later(order()); return { 'GET /api/orders/8/production/materials': [slow.reply] }; } };
+  await sameInBoth(stage, async (screen) => {
+    await screen.click('#card');
+    await screen.click('[data-mat-add]');
+    await screen.click('[data-mat-close]');
+    await screen.click('#other');
+    expect([screen.modal.hidden, screen.text('[data-mat-head]'), screen.text('[data-mat-count]')]).toEqual([false, '#8', '불러오는 중…']);
+    expect([screen.texts('.dwg'), screen.texts('.mrow'), screen.text('[data-mat-cur]'), screen.text('[data-mat-sum]')]).toEqual([[], [], '', '']);
+    expect([screen.modal.classList.contains('is-ro'), screen.need('[data-mat-picker]').className]).toEqual([true, 'picker']);
+    await screen.click('[data-foms-mat-modal]');
+    for (const name of ['save', 'add', 'copy', 'none']) await screen.click(`[data-mat-${name}]`);
+    await screen.click('[data-pk-ok]');
+    expect(screen.modal.hidden).toBe(false);
+    await slow.send();
+    expect([screen.text('[data-mat-count]'), screen.modal.classList.contains('is-ro')]).toEqual(['도면 3장 — 한 장씩 넣어 주세요', false]);
+  });
+});
+
+it('불러오는 동안 닫으면 나중에 답이 와도 다시 열리지 않는다', async () => {
+  let slow = later(order());
+  const stage = { get replies() { slow = later(order()); return { [SHEETS]: [slow.reply] }; } };
+  const seen = await sameInBoth(stage, async (screen) => {
+    await screen.click('#card');
+    await screen.key('[data-mat-close]', 'Escape');
+    expect(screen.modal.hidden).toBe(true);
+    await slow.send();
+    expect(screen.modal.hidden).toBe(true);
+  });
+  expect(seen.asked).toEqual([]);
+});
+
+it('20초 동안 불러오지 못하면 창을 닫고 알린다', async () => {
+  const stage = { get replies() { return { [SHEETS]: [later(null).reply] }; } };
+  const seen = await sameInBoth(stage, async (screen) => {
+    await screen.click('#card');
+    await screen.wait(20_000);
+    expect(screen.modal.hidden).toBe(true);
+  });
+  expect(seen.asked).toEqual(['alert: 응답이 없어요. 와이파이를 확인하고 다시 눌러 주세요.']);
 });

@@ -18,8 +18,17 @@ function first(card: Card | undefined, settings: Record<string, unknown>): Shown
   return note ? String(note.owner_id) : 'orig';
 }
 
-const src = (card: Card, show: Shown): string => (
-  (noteOf(shownNotes(card), show) ?? oldOf(oldNotes(card), show))?.view_url ?? attr(card, 'data-view-url'));
+const FILE = '/api/files/view/';
+
+/** 펜을 합친 그림은 원본 크기라 무겁다. 같은 그림을 긴 쪽 1,920 으로 줄여 주는 주소를 쓴다. */
+const light = (card: Card, url: string): string => (url.startsWith(FILE)
+  ? `/erp/production/parts/thumb/${attr(card, 'data-order-id')}?note=${encodeURIComponent(url.slice(FILE.length))}`
+  : url);
+
+function src(card: Card, show: Shown): string {
+  const note = noteOf(shownNotes(card), show) ?? oldOf(oldNotes(card), show);
+  return note?.view_url ? light(card, note.view_url) : attr(card, 'data-big-url') || attr(card, 'data-view-url');
+}
 
 /** 머리 줄에 보일 기록과 지금 띄운 기록. 원본을 띄웠으면 `shown` 도 `past` 도 없다. */
 interface Picked {

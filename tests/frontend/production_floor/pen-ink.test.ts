@@ -27,6 +27,13 @@ describe('받은 기록 얹기', () => {
     expect(seen.shots[0]?.stage).toContain('viewBox="0 0 1000 800"');
   });
 
+  it('원본에 쓴 기록을 1,920 그림 위에 열어도 같은 자리에 얹고, 저장할 좌표도 그대로다', async () => {
+    const open = (picture: [number, number]) => same({ objects: EVERY_KIND, picture, note: { base_w: 1478, base_h: 1045 }, steps: [down(200, 200), up()] });
+    const [full, light] = [await open([3508, 2480]), await open([1920, 1357])];
+    expect(light.shots.map((shot) => [shot.stage, shot.objects, shot.marks[4]])).toEqual(full.shots.map((shot) => [shot.stage, shot.objects, shot.marks[4]]));
+    expect(last(light.shots).marks[4]).toEqual({ w: 1478, h: 1045 });
+  });
+
   it('목록이 아니거나 크기를 모르면 빈 판을 그림 비율로 연다', async () => {
     const seen = await same({ objects: { bad: 1 }, note: { base_w: 0, base_h: 5 }, steps: [] });
     expect(last(seen.shots).marks[4]).toEqual({ w: 1478, h: 1000 });
@@ -181,6 +188,13 @@ describe('그림으로 뽑기', () => {
   it('세로로 긴 큰 도면은 긴 쪽을 줄인다', async () => {
     const seen = await same({ objects: EVERY_KIND, picture: [3000, 6000], steps: [png] });
     expect(JSON.stringify(seen.log)).toContain('"toBlob",1478,2956');
+  });
+
+  it('줄여서 띄운 도면(긴 쪽 1,920)은 선이 흐려지지 않게 크게 뽑고, 원래 작은 도면은 그 크기로 뽑는다', async () => {
+    for (const [picture, size] of [[[1920, 1357], '"toBlob",2956,'], [[1357, 1920], ',2956,"image/png"'], [[1400, 990], '"toBlob",1400,']] as const) {
+      const seen = await same({ objects: EVERY_KIND, picture: [...picture], steps: [png] });
+      expect(JSON.stringify(seen.log)).toContain(size);
+    }
   });
 
   it('그리지 못하는 기기에서는 null 을 준다', async () => {

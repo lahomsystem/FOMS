@@ -32,7 +32,6 @@ import io
 import json
 import math
 import time
-from dataclasses import dataclass, field
 from typing import Any, Optional
 
 from foms.services.audit_message_display import describe_order_action
@@ -44,7 +43,8 @@ from foms.services.orders.audit_order_context import order_audit_context
 from foms.services.orders.order_mutation_policy import user_can_read_order
 from foms.services.orders.revision import lock_order_row
 from foms.services.production import pen_record
-from foms.services.production.drawing_notes_read import note_at, note_view_url
+from foms.services.production.drawing_note_job import MESSAGES, NoteJob, NoteRefusal
+from foms.services.production.drawing_notes_read import note_at, note_view_url, replaced_drawing
 from foms.services.production.part_board import is_part_thumb_image
 from foms.services.production.part_mark_notes import actor_name
 from foms.services.sidefx_outbox import enqueue_side_effect
@@ -78,47 +78,6 @@ BASE_RANGE = (1, 10_000)
 MAX_INK_BYTES = 10 * 1024 * 1024  # 플랫폼 본문 캡(request_limits ``pen_note``)이 이보다 크다
 MAX_INK_SIDE = 4096
 MAX_BASE_PIXELS = 40_000_000
-
-MESSAGES = {
-    "PEN_FORBIDDEN": "펜 기록은 정해진 사람만 쓸 수 있어요.",
-    "DRAWING_NOT_CURRENT": "도면이 바뀌었어요. [다시 받기]를 눌러 주세요.",
-    "NOT_AN_IMAGE": "그림 도면에만 적을 수 있어요.",
-    "NOTE_TOO_LARGE": "기록이 너무 많아요. 조금 지우고 다시 저장해 주세요.",
-    "BAD_REQUEST": "보낸 값이 올바르지 않아요.",
-    "SAVE_FAILED": "저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.",
-    "NOT_FOUND": "주문을 찾을 수 없어요.",
-    # 내 줄끼리만 견주니 부딪히는 쪽은 늘 나(다른 태블릿) — 이름 대신 '다른 곳'(설계서 2026-12-19 §6-5)
-    "NOTE_CHANGED": "다른 곳에서 먼저 저장했어요. 닫고 다시 열어 주세요.",
-}
-_STATUS = {"PEN_FORBIDDEN": 403, "DRAWING_NOT_CURRENT": 409, "NOT_AN_IMAGE": 400, "NOTE_TOO_LARGE": 413,
-           "BAD_REQUEST": 400, "SAVE_FAILED": 500, "NOT_FOUND": 404, "NOTE_CHANGED": 409}
-
-
-class NoteRefusal(Exception):
-    """요청을 거절하는 까닭(상태 · 코드 · 글) — API 가 ``{success: false, data: {code}, error: 글}`` 로 바꾼다."""
-
-    def __init__(self, code: str, message: Optional[str] = None) -> None:
-        self.code, self.status = code, _STATUS[code]
-        self.message = message or MESSAGES[code]
-        super().__init__(self.message)
-
-
-@dataclass
-class NoteJob:
-    """한 요청 — 주문 · 장 · 본 버전 + (저장만) 기록 원본 · 좌표 기준 · 펜 기록 PNG. ``uploaded`` = 이 요청이 저장소에 올린 key.
-
-    ``owner`` = 몸에 실려 온 기록 주인(없으면 None = 나). 나 말고 다른 사람이면 403 — 쓰는 줄은 언제나 로그인한 사람의 것이다.
-    """
-
-    order_id: int
-    key: str
-    seen_version: int
-    owner: Optional[int] = None
-    objects: Any = None
-    base_w: Any = None
-    base_h: Any = None
-    ink: bytes = b""
-    uploaded: list[str] = field(default_factory=list)
 
 
 # --------------------------------------------------------------------------- #
@@ -291,10 +250,12 @@ def _find_order(db: Any, order_id: int, *, lock: bool) -> Optional[Order]:
     return db.query(Order).filter(Order.id == order_id).populate_existing().first()
 
 
-def _locked_entry(db: Any, user: Any, job: NoteJob, *, lock: bool = True) -> tuple[Order, dict[str, Any], int]:
+def _locked_entry(db: Any, user: Any, job: NoteJob, *, lock: bool = True,
+                  allow_replaced: bool = False) -> tuple[Order, dict[str, Any], int]:
     """쓰기 문 → (잠금) → 주문 · 확정 도면 · 그림 도면 검사. ``(주문, 확정 도면 항목, 도면 번호)``.
 
     ``lock=False`` 는 저장의 첫 걸음(잠금 없이 미리 보기)이다. 거절 순서와 글은 잠그는 길과 같다.
+    ``allow_replaced`` 는 저장만 쓴다. 쓰는 사이 도면이 바뀌었으면 거절하지 않고 바뀌기 전 도면을 돌려준다.
     """
     if not pen_record.can_write(user) or job.owner not in (None, int(user.id)):
         raise NoteRefusal("PEN_FORBIDDEN")  # 남의 줄은 고칠 수도 지울 수도 없다(설계서 2026-12-19 §5-1)
@@ -302,12 +263,17 @@ def _locked_entry(db: Any, user: Any, job: NoteJob, *, lock: bool = True) -> tup
     if (order is None or order.status == "DELETED" or order.deleted_at is not None or not order.is_erp_order
             or not user_can_read_order(user, order)):
         raise NoteRefusal("NOT_FOUND")
-    for number, entry in enumerate(resolve_final_drawing_files(order.structured_data or {}), 1):
-        if entry["key"] == job.key:
-            if not is_part_thumb_image(entry):
-                raise NoteRefusal("NOT_AN_IMAGE")
-            return order, entry, number
-    raise NoteRefusal("DRAWING_NOT_CURRENT")
+    sd = order.structured_data or {}
+    found = next(((n, e) for n, e in enumerate(resolve_final_drawing_files(sd), 1) if e["key"] == job.key), None)
+    job.replaced = found is None
+    if found is None and allow_replaced:
+        found = replaced_drawing(sd, job.key)
+    if found is None:
+        raise NoteRefusal("DRAWING_NOT_CURRENT")
+    number, entry = found
+    if not is_part_thumb_image(entry):
+        raise NoteRefusal("NOT_AN_IMAGE")
+    return order, entry, number
 
 
 def _note_row(db: Any, order_id: int, key: str, owner_id: int) -> Optional[ProductionDrawingNote]:
@@ -321,6 +287,26 @@ def _compare(row: Optional[ProductionDrawingNote], seen: int) -> None:
     now = int(row.version) if row is not None else 0
     if now != seen:
         raise NoteRefusal("NOTE_CHANGED")
+
+
+def _saved_already(db: Any, row: Optional[ProductionDrawingNote], job: NoteJob) -> Optional[dict[str, Any]]:
+    """저장은 됐는데 답을 못 받아 똑같은 내용을 다시 보낸 것이면 그때의 답. 아니면 None."""
+    if row is None or int(row.version) != job.seen_version + 1:
+        return None
+    if (row.objects, int(row.base_w), int(row.base_h)) != (
+            clean_objects(job.objects), clean_base(job.base_w), clean_base(job.base_h)):
+        return None
+    picture = db.get(OrderAttachment, row.attachment_id) if row.attachment_id else None
+    if picture is None or picture.deleted_at is not None:
+        return None
+    return _saved_reply(row, picture.storage_key, job)
+
+
+def _saved_reply(row: ProductionDrawingNote, storage_key: str, job: NoteJob) -> dict[str, Any]:
+    """저장한 뒤의 답. ``replaced`` 가 참이면 화면이 이전 기록으로 저장했다고 알린다."""
+    return {"note": {"id": int(row.id), "owner_id": int(row.owner_user_id), "version": int(row.version),
+                     "view_url": note_view_url(storage_key), "by": row.owner_name or "", "at": note_at(row.updated_at)},
+            "replaced": job.replaced}
 
 
 def _retire_picture(db: Any, user: Any, attachment_id: Optional[int], event_id: int, now: datetime.datetime) -> None:
@@ -358,18 +344,30 @@ def _store_picture(job: NoteJob, number: int, png: bytes) -> str:
     return key
 
 
+def _ready_to_save(db: Any, user: Any, job: NoteJob, *, lock: bool) -> tuple[
+        Order, dict[str, Any], int, Optional[ProductionDrawingNote], Optional[dict[str, Any]]]:
+    """저장해도 되는지 본다. ``(주문, 도면, 번호, 내 줄, 이미 저장된 답)`` 이고, 마지막이 있으면 더 쓸 것이 없다."""
+    order, entry, number = _locked_entry(db, user, job, lock=lock, allow_replaced=True)
+    row = _note_row(db, job.order_id, job.key, int(user.id))
+    saved = _saved_already(db, row, job)
+    if saved is None:
+        _compare(row, job.seen_version)
+    return order, entry, number, row, saved
+
+
 def save_note(db: Any, user: Any, job: NoteJob) -> dict[str, Any]:
     """저장의 세 걸음(잠금 없이 보기 → 잠금 밖에서 합치기 · 올리기 → 잠그고 다시 보기 · 쓰기). 커밋은 API 가 한다.
 
     Returns:
-        ``{"note": {id, owner_id, version, view_url, by, at}}``(id = 기록 줄 id — 수정 요청 pen_note 가 쓴다).
+        ``{"note": {id, owner_id, version, view_url, by, at}, "replaced": 이전 기록으로 남겼는지}``(id = 기록 줄 id — 수정 요청 pen_note 가 쓴다).
 
     Raises:
         NoteRefusal: 거절(§6-5). sqlalchemy ``IntegrityError``: 같은 사람의 동시 첫 저장(API 가 409 ``NOTE_CHANGED`` 로 바꾼다).
     """
     # 1걸음 — 잠금 없이 먼저 보기. 거절이면 지금과 같은 답, 통과하면 DB 연결을 풀에 돌려준다(합치는 몇 초 동안 쥐지 않게)
-    _, _, number = _locked_entry(db, user, job, lock=False)
-    _compare(_note_row(db, job.order_id, job.key, int(user.id)), job.seen_version)
+    _order, _entry, number, _row, saved = _ready_to_save(db, user, job, lock=False)
+    if saved is not None:
+        return saved
     db.rollback()
     # 2걸음 — 트랜잭션 밖에서 무거운 일(값 검사 · 원본 읽기 · 합치기 · 올리기). DB 를 쓰지 않는다
     objects = clean_objects(job.objects)
@@ -378,13 +376,14 @@ def save_note(db: Any, user: Any, job: NoteJob) -> dict[str, Any]:
         raise NoteRefusal("BAD_REQUEST")
     raw = get_storage().read_file_bytes(job.key)
     if not raw:
-        raise NoteRefusal("SAVE_FAILED")
+        raise NoteRefusal("OLD_DRAWING_UNREADABLE" if job.replaced else "SAVE_FAILED")
     png = run_cpu(compose_note_png, raw, job.ink)  # 순수 계산(바이트 → 바이트)만 진짜 스레드에서
     storage_key = _store_picture(job, number, png)
     # 3걸음 — 잠그고 다시 보기(도면이 그대로인지 · 버전이 그대로인지). 거절이면 올린 그림은 API 가 지운다
-    order, entry, number = _locked_entry(db, user, job)
-    row = _note_row(db, job.order_id, job.key, int(user.id))
-    _compare(row, job.seen_version)
+    order, entry, number, row, saved = _ready_to_save(db, user, job, lock=True)
+    if saved is not None:
+        discard_uploads(job)  # 앞서 보낸 같은 저장이 그사이 끝났다
+        return saved
     now, name = now_utc_naive(), actor_name(user)
     picture = OrderAttachment(order_id=order.id, filename=picture_name(number, name), file_type="image", category="production",
                               file_size=len(png), storage_key=storage_key, thumbnail_key=None, user_id=user.id)
@@ -408,23 +407,22 @@ def save_note(db: Any, user: Any, job: NoteJob) -> dict[str, Any]:
     event = _event_and_audit(db, user, order, SAVED_EVENT, payload,
                              f"도면 {number} · 기록 {len(objects)}개 · {int(row.version)}번째 저장", now)
     _retire_picture(db, user, previous, event.id, now)
-    return {"note": {"id": int(row.id), "owner_id": int(user.id), "version": int(row.version), "view_url": note_view_url(storage_key),
-                     "by": name or "", "at": note_at(now)}}
+    return _saved_reply(row, storage_key, job)
 
 
 def delete_note(db: Any, user: Any, job: NoteJob) -> dict[str, Any]:
     """내 기록 지우기 한 tx 의 커밋 전까지 — 내 줄 삭제 + 그림 지운 표시 · 지우기 예약 + 이벤트 · 감사(남의 줄은 그대로).
 
-    기록이 없고 본 버전도 0 이면 할 일이 없다(200 · 이벤트 없음). 기록이 없는데 본 버전이 있으면 409(그사이 누가 지웠다).
+    기록이 이미 없으면 할 일이 없다(200 · 이벤트 없음). 지웠는데 답을 못 받아 다시 누른 때도 그렇다.
 
     Returns:
         ``{"note": None}``.
     """
     order, _entry, number = _locked_entry(db, user, job)
     row = _note_row(db, job.order_id, job.key, int(user.id))
-    _compare(row, job.seen_version)
     if row is None:
         return {"note": None}
+    _compare(row, job.seen_version)
     now = now_utc_naive()
     count = len(row.objects) if isinstance(row.objects, list) else 0
     payload = {"drawing_key": job.key, "drawing_no": number, "version": int(row.version), "count": count,

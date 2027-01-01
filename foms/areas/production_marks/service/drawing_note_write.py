@@ -7,14 +7,15 @@ import io
 import json
 import math
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any, Optional
 
 from foms.areas.production_base.service import pen_record
-from foms.areas.production_base.service.drawing_notes_read import note_at, note_view_url
+from foms.areas.production_base.service.drawing_notes_read import note_at, note_view_url, replaced_drawing
 from foms.areas.production_base.service.part_board import is_part_thumb_image
 from foms.areas.production_base.service.part_mark_notes import actor_name
 from foms.areas.production_marks.queries.event_trail import add_event_and_audit
+from foms.areas.production_marks.service.drawing_note_job import MESSAGES, NoteJob, NoteRefusal
 from foms.core.files import get_storage
 from foms.core.clock import now_utc_naive
 from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
@@ -60,48 +61,6 @@ BASE_RANGE = (1, 10_000)
 MAX_INK_BYTES = 10 * 1024 * 1024  # 요청 본문 한도(request_limits 의 ``pen_note``)는 이보다 크다
 MAX_INK_SIDE = 4096
 MAX_BASE_PIXELS = 40_000_000
-
-MESSAGES = {
-    "PEN_FORBIDDEN": "펜 기록은 정해진 사람만 쓸 수 있어요.",
-    "DRAWING_NOT_CURRENT": "도면이 바뀌었어요. [다시 받기]를 눌러 주세요.",
-    "NOT_AN_IMAGE": "그림 도면에만 적을 수 있어요.",
-    "NOTE_TOO_LARGE": "기록이 너무 많아요. 조금 지우고 다시 저장해 주세요.",
-    "BAD_REQUEST": "보낸 값이 올바르지 않아요.",
-    "SAVE_FAILED": "저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.",
-    "NOT_FOUND": "주문을 찾을 수 없어요.",
-    # 내 기록끼리만 견주므로 부딪히는 쪽은 늘 다른 태블릿에서 저장한 나다. 그래서 이름 대신 '다른 곳'이라고 적는다
-    "NOTE_CHANGED": "다른 곳에서 먼저 저장했어요. 닫고 다시 열어 주세요.",
-}
-
-_STATUS = {"PEN_FORBIDDEN": 403, "DRAWING_NOT_CURRENT": 409, "NOT_AN_IMAGE": 400, "NOTE_TOO_LARGE": 413,
-           "BAD_REQUEST": 400, "SAVE_FAILED": 500, "NOT_FOUND": 404, "NOTE_CHANGED": 409}
-
-
-class NoteRefusal(Exception):
-    """저장하거나 읽을 수 없는 까닭. 상태 번호와 코드, 화면에 보일 글을 담는다."""
-
-    def __init__(self, code: str, message: Optional[str] = None) -> None:
-        self.code, self.status = code, _STATUS[code]
-        self.message = message or MESSAGES[code]
-        super().__init__(self.message)
-
-
-@dataclass
-class NoteJob:
-    """저장하거나 지우는 요청 하나. ``uploaded`` 에는 이 요청이 저장소에 올린 그림을 적어 둔다.
-
-    ``owner`` 는 화면이 보낸 기록 주인이고 없으면 나다. 다른 사람이면 거절한다. 쓰는 줄은 언제나 로그인한 사람의 것이다.
-    """
-
-    order_id: int
-    key: str
-    seen_version: int
-    owner: Optional[int] = None
-    objects: Any = None
-    base_w: Any = None
-    base_h: Any = None
-    ink: bytes = b""
-    uploaded: list[str] = field(default_factory=list)
 
 
 def _number(value: Any) -> float:
@@ -271,10 +230,12 @@ def _find_order(db: Any, order_id: int, *, lock: bool) -> Optional[Order]:
     return db.query(Order).filter(Order.id == order_id).populate_existing().first()
 
 
-def _locked_entry(db: Any, user: Any, job: NoteJob, *, lock: bool = True) -> tuple[Order, dict[str, Any], int]:
+def _locked_entry(db: Any, user: Any, job: NoteJob, *, lock: bool = True,
+                  allow_replaced: bool = False) -> tuple[Order, dict[str, Any], int]:
     """쓸 수 있는 사람인지, 주문과 도면이 그대로인지 보고 ``(주문, 확정 도면, 도면 번호)`` 를 돌려준다.
 
     ``lock=False`` 는 저장하기 전에 잠그지 않고 미리 볼 때 쓴다. 거절하는 차례와 글은 잠글 때와 같다.
+    ``allow_replaced`` 는 저장만 쓴다. 쓰는 사이 도면이 바뀌었으면 거절하지 않고 바뀌기 전 도면을 돌려준다.
     """
     if not pen_record.can_write(user) or job.owner not in (None, int(user.id)):
         raise NoteRefusal("PEN_FORBIDDEN")  # 남의 기록은 고칠 수도 지울 수도 없다
@@ -282,12 +243,17 @@ def _locked_entry(db: Any, user: Any, job: NoteJob, *, lock: bool = True) -> tup
     if (order is None or order.status == "DELETED" or order.deleted_at is not None or not order.is_erp_order
             or not user_can_read_order(user, order)):
         raise NoteRefusal("NOT_FOUND")
-    for number, entry in enumerate(resolve_final_drawing_files(order.structured_data or {}), 1):
-        if entry["key"] == job.key:
-            if not is_part_thumb_image(entry):
-                raise NoteRefusal("NOT_AN_IMAGE")
-            return order, entry, number
-    raise NoteRefusal("DRAWING_NOT_CURRENT")
+    sd = order.structured_data or {}
+    found = next(((n, e) for n, e in enumerate(resolve_final_drawing_files(sd), 1) if e["key"] == job.key), None)
+    job.replaced = found is None
+    if found is None and allow_replaced:
+        found = replaced_drawing(sd, job.key)
+    if found is None:
+        raise NoteRefusal("DRAWING_NOT_CURRENT")
+    number, entry = found
+    if not is_part_thumb_image(entry):
+        raise NoteRefusal("NOT_AN_IMAGE")
+    return order, entry, number
 
 
 def _note_row(db: Any, order_id: int, key: str, owner_id: int) -> Optional[ProductionDrawingNote]:
@@ -301,6 +267,26 @@ def _compare(row: Optional[ProductionDrawingNote], seen: int) -> None:
     now = int(row.version) if row is not None else 0
     if now != seen:
         raise NoteRefusal("NOTE_CHANGED")
+
+
+def _saved_already(db: Any, row: Optional[ProductionDrawingNote], job: NoteJob) -> Optional[dict[str, Any]]:
+    """저장은 됐는데 답을 못 받아 똑같은 내용을 다시 보낸 것이면 그때의 답. 아니면 None."""
+    if row is None or int(row.version) != job.seen_version + 1:
+        return None
+    if (row.objects, int(row.base_w), int(row.base_h)) != (
+            clean_objects(job.objects), clean_base(job.base_w), clean_base(job.base_h)):
+        return None
+    picture = db.get(OrderAttachment, row.attachment_id) if row.attachment_id else None
+    if picture is None or picture.deleted_at is not None:
+        return None
+    return _saved_reply(row, picture.storage_key, job)
+
+
+def _saved_reply(row: ProductionDrawingNote, storage_key: str, job: NoteJob) -> dict[str, Any]:
+    """저장한 뒤의 답. ``replaced`` 가 참이면 화면이 이전 기록으로 저장했다고 알린다."""
+    return {"note": {"id": int(row.id), "owner_id": int(row.owner_user_id), "version": int(row.version),
+                     "view_url": note_view_url(storage_key), "by": row.owner_name or "", "at": note_at(row.updated_at)},
+            "replaced": job.replaced}
 
 
 def _retire_picture(db: Any, user: Any, attachment_id: Optional[int], event_id: int, now: datetime.datetime) -> None:
@@ -350,7 +336,7 @@ def _make_picture(job: NoteJob, number: int) -> _Picture:
         raise NoteRefusal("BAD_REQUEST")
     raw = get_storage().read_file_bytes(job.key)
     if not raw:
-        raise NoteRefusal("SAVE_FAILED")
+        raise NoteRefusal("OLD_DRAWING_UNREADABLE" if job.replaced else "SAVE_FAILED")
     png = run_cpu(compose_note_png, raw, job.ink)
     return _Picture(objects, base_w, base_h, len(png), _store_picture(job, number, png))
 
@@ -370,6 +356,17 @@ def _write_row(db: Any, order_id: int, job: NoteJob, user: Any, row: Optional[Pr
     return row
 
 
+def _ready_to_save(db: Any, user: Any, job: NoteJob, *, lock: bool) -> tuple[
+        Order, dict[str, Any], int, Optional[ProductionDrawingNote], Optional[dict[str, Any]]]:
+    """저장해도 되는지 본다. ``(주문, 도면, 번호, 내 줄, 이미 저장된 답)`` 이고, 마지막이 있으면 더 쓸 것이 없다."""
+    order, entry, number = _locked_entry(db, user, job, lock=lock, allow_replaced=True)
+    row = _note_row(db, job.order_id, job.key, int(user.id))
+    saved = _saved_already(db, row, job)
+    if saved is None:
+        _compare(row, job.seen_version)
+    return order, entry, number, row, saved
+
+
 def save_note(db: Any, user: Any, job: NoteJob) -> dict[str, Any]:
     """내 기록을 저장한다. 커밋은 부르는 쪽이 한다.
 
@@ -377,19 +374,21 @@ def save_note(db: Any, user: Any, job: NoteJob) -> dict[str, Any]:
     그림을 합치는 몇 초 동안 주문과 연결을 쥐고 있지 않으려는 차례다. 다시 볼 때 거절되면 올린 그림은 부르는 쪽이 지운다.
 
     Returns:
-        ``{"note": {id, owner_id, version, view_url, by, at}}``. ``id`` 는 도면 요청에 펜 기록을 붙일 때 쓴다.
+        ``{"note": {id, owner_id, version, view_url, by, at}, "replaced": 이전 기록으로 남겼는지}``. ``id`` 는 도면 요청에 펜 기록을 붙일 때 쓴다.
 
     Raises:
         NoteRefusal: 저장할 수 없는 까닭.
         IntegrityError: 같은 사람의 첫 저장 둘이 겹쳤다. 부르는 쪽이 ``NOTE_CHANGED`` 로 바꾼다.
     """
-    _, _, number = _locked_entry(db, user, job, lock=False)
-    _compare(_note_row(db, job.order_id, job.key, int(user.id)), job.seen_version)
+    _order, _entry, number, _row, saved = _ready_to_save(db, user, job, lock=False)
+    if saved is not None:
+        return saved
     db.rollback()
     made = _make_picture(job, number)
-    order, entry, number = _locked_entry(db, user, job)
-    row = _note_row(db, job.order_id, job.key, int(user.id))
-    _compare(row, job.seen_version)
+    order, entry, number, row, saved = _ready_to_save(db, user, job, lock=True)
+    if saved is not None:
+        discard_uploads(job)  # 앞서 보낸 같은 저장이 그사이 끝났다
+        return saved
     now, name = now_utc_naive(), actor_name(user)
     picture = OrderAttachment(order_id=order.id, filename=picture_name(number, name), file_type="image", category="production",
                               file_size=made.size, storage_key=made.storage_key, thumbnail_key=None, user_id=user.id)
@@ -404,23 +403,22 @@ def save_note(db: Any, user: Any, job: NoteJob) -> dict[str, Any]:
     event = add_event_and_audit(db, user, order, SAVED_EVENT, _event_payload(user, job, number, version, count, picture.id),
                                 f"도면 {number} · 기록 {count}개 · {version}번째 저장", now)
     _retire_picture(db, user, previous, event.id, now)
-    return {"note": {"id": int(row.id), "owner_id": int(user.id), "version": version,
-                     "view_url": note_view_url(made.storage_key), "by": name or "", "at": note_at(now)}}
+    return _saved_reply(row, made.storage_key, job)
 
 
 def delete_note(db: Any, user: Any, job: NoteJob) -> dict[str, Any]:
     """내 기록 지우기 한 tx 의 커밋 전까지 — 내 줄 삭제 + 그림 지운 표시 · 지우기 예약 + 이벤트 · 감사(남의 줄은 그대로).
 
-    기록이 없고 본 버전도 0 이면 할 일이 없다(200 · 이벤트 없음). 기록이 없는데 본 버전이 있으면 409(그사이 누가 지웠다).
+    기록이 이미 없으면 할 일이 없다(200 · 이벤트 없음). 지웠는데 답을 못 받아 다시 누른 때도 그렇다.
 
     Returns:
         ``{"note": None}``.
     """
     order, _entry, number = _locked_entry(db, user, job)
     row = _note_row(db, job.order_id, job.key, int(user.id))
-    _compare(row, job.seen_version)
     if row is None:
         return {"note": None}
+    _compare(row, job.seen_version)
     now = now_utc_naive()
     count = len(row.objects) if isinstance(row.objects, list) else 0
     attachment_id = row.attachment_id

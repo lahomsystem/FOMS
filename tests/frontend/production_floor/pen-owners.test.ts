@@ -37,6 +37,21 @@ describe('누구의 기록을 볼지', () => {
     expect(askHidden()).toBe(false);
   });
 
+  it('원본도 기록도 가벼운 그림으로 띄우고, 저장할 때 쓰는 원본 주소는 그대로 둔다', async () => {
+    const seen: unknown[] = [];
+    const note: Step = () => { seen.push(picture()); };
+    await request([view('1/3'), note, show('orig'), note], { swap: WITH_CALLERS, before: () => {
+      seen.length = 0;
+      notes(FIRST, { owner: MINE })();
+      const list = JSON.parse(card('1/3').getAttribute('data-notes') ?? '[]') as { view_url: string }[];
+      list.forEach((one) => { one.view_url = '/api/files/view/notes/가.png'; });
+      card('1/3').setAttribute('data-notes', JSON.stringify(list));
+      card('1/3').setAttribute('data-big-url', '/big/1/3');
+    } });
+    expect(seen).toEqual(['/erp/production/parts/thumb/1?note=notes%2F%EA%B0%80.png', '/big/1/3']);
+    expect(original('1/3')).not.toContain('/big/');
+  });
+
   it('내 기록이 없으면 가장 늦은 기록을 띄우고, 기록이 없는 장은 원본을 띄운다', async () => {
     await request([view('1/3')], { before: notes(FIRST, { owner: MATE }, { owner: 13 }) });
     expect(picture()).toBe('/note/1/3/15.png');

@@ -1,6 +1,6 @@
 /** 도면에 쓰고 저장하는 화면을 옛 `pen` 과 견준다. */
 import { describe, expect, it } from 'vitest';
-import { type Seen, changed, click, fire, key, ok, refuse, sentOf, together, type, wait } from './home-screen';
+import { type Answer, type Seen, type Step, changed, click, fire, key, ok, refuse, sentOf, together, type, wait } from './home-screen';
 import { act, asked, empty, memos, noteStep, noted, onBoard, restart, shown, startNow, stroke, tool, writing } from './pen-page';
 
 const LINES = stroke(onBoard, [200, 100], [260, 140], [320, 160]);
@@ -9,6 +9,10 @@ const toast = (): string => shown('[data-pp-ptoast]').textContent ?? '';
 const isEditing = (): boolean => shown('[data-pp-viewer]').classList.contains('is-pen-edit');
 const button = (name: string): HTMLButtonElement => shown(`[data-pp-pen="${name}"]`) as HTMLButtonElement;
 const card = (): HTMLElement => shown('[data-pp-card]');
+const picture = (): HTMLImageElement => shown('[data-pp-v-img]') as HTMLImageElement;
+const UNREAD = '생산 기록을 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.';
+const NO_ANSWER = '응답이 없어요. 와이파이를 확인하고 다시 눌러 주세요.';
+const TO_OLD = '도면이 바뀌어서 이전 기록으로 저장했어요.';
 const payloads = (seen: Seen): Record<string, unknown>[] => seen.log.filter(([kind]) => kind === 'Blob').map(([, [text]]: any) => JSON.parse(text));
 
 describe('쓰기를 연다', () => {
@@ -21,12 +25,35 @@ describe('쓰기를 연다', () => {
     expect(seen.shots[2]?.[0].focus).toContain('pp-pb--plain');
   });
 
-  it.each([['끊김', 'cut'], ['거절', refuse('안 돼요', 403)], ['글이 아닌 답', [200, '<html>']], ['빈 답', [200, null]], ['성공이 아닌 답', [200, { success: false }]]] as const)(
-    '기록을 받지 못하면 닫는다(%s)', async (_, answer) => {
-      await writing([], { answers: [answer as never] });
-      expect(isEditing()).toBe(false);
-      expect(toast()).toContain('연결이 끊겼어요');
-    });
+  it.each([
+    ['끊김', 'cut', '연결이 끊겼어요. 다시 연결되면 한 번 더 눌러 주세요.'],
+    ['거절', refuse('안 돼요', 403), '안 돼요'],
+    ['글이 아닌 답', [200, '<html>'], UNREAD],
+    ['빈 답', [200, null], UNREAD],
+    ['성공이 아닌 답', [200, { success: false }], UNREAD],
+  ] as const)('기록을 받지 못하면 닫고 까닭을 말한다(%s)', async (_, answer, text) => {
+    await writing([], { answers: [answer as never] });
+    expect([isEditing(), toast()]).toEqual([false, text]);
+  });
+
+  it('가벼운 그림이 있으면 그 위에 쓴다', async () => {
+    await writing([], { more: () => card().setAttribute('data-big-url', '/big/1.webp') });
+    expect(picture().getAttribute('src')).toBe('/big/1.webp');
+  });
+
+  it('그림을 받지 못하거나 너무 늦으면 잠긴 채 두지 않고 닫는다', async () => {
+    const broken = fire(picture, () => new Event('error'));
+    const never = (): void => { Object.defineProperty(picture(), 'complete', { value: false, configurable: true }); };
+    await writing([broken], { more: never });
+    expect([isEditing(), toast()]).toEqual([false, '그림을 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.']);
+    await writing([wait(20000)], { more: never });
+    expect([isEditing(), toast()]).toEqual([false, NO_ANSWER]);
+  });
+
+  it('쓸 준비가 됐으면 그 뒤로는 그만 지켜본다', async () => {
+    await writing([wait(25000)], { answers: [noted()] });
+    expect(isEditing()).toBe(true);
+  });
 
   it('받는 사이 그만두면 늦게 온 기록을 버리고, 쓰는 중에는 또 열지 않는다', async () => {
     const opened: unknown[] = [];
@@ -126,6 +153,103 @@ describe('저장한다', () => {
     const seen = await writing([...LINES, act('save')], { answers: [noted(huge)] });
     expect(sentOf(seen)).toHaveLength(1);
     expect(toast()).toContain('기록이 너무 많아요');
+  });
+});
+
+describe('쓰는 사이 도면이 바뀐다', () => {
+  const replaced = ok({ note: { id: 9, version: 1, by: '김철수', at: '12.16 14:00', view_url: '/note/9.png' }, replaced: true });
+  const gone: Answer = [409, { success: false, data: { code: 'DRAWING_NOT_CURRENT' } }];
+  const status = (): string => shown('[data-foms-home-status]').textContent ?? '';
+  /** 판을 다시 받아 첫 장이 새 도면으로 바뀐 것과 같다. */
+  const arrive: Step = () => {
+    const fresh = card().cloneNode(true) as HTMLElement;
+    fresh.setAttribute('data-key', 'new-key');
+    card().replaceWith(fresh);
+  };
+  const reload = (log: unknown[]) => (): void => {
+    Object.assign(window, { __FOMS_PROD_PARTS_BOUND: { flowReload: () => { log.push('다시 받기'); return true; } } });
+  };
+
+  it('이전 기록으로 저장했다고 알리고 새 도면을 연다', async () => {
+    const calls: unknown[] = [];
+    const seen = await writing([...LINES, reload(calls), act('save'), noteStep(() => [shown('[data-pp-viewer]').hidden, status()]), arrive, wait(300)], { answers: [empty, replaced] });
+    expect(memos(seen)).toEqual([[true, TO_OLD]]);
+    expect(calls).toEqual(['다시 받기', '다시 받기']);
+    expect(card().hasAttribute('data-note-id')).toBe(false);
+    expect([shown('[data-pp-viewer]').hidden, isEditing(), toast()]).toEqual([false, false, TO_OLD]);
+  });
+
+  it('기다리는 사이 다른 곳을 누르면 열지 않는다', async () => {
+    const touch = fire(() => document.body, () => new Event('pointerdown', { bubbles: true }));
+    await writing([...LINES, reload([]), act('save'), touch, arrive, wait(13000)], { answers: [empty, replaced] });
+    expect(shown('[data-pp-viewer]').hidden).toBe(true);
+  });
+
+  it('쓰기를 누를 때 바뀌어 있으면 연결이 아니라 도면이 바뀌었다고 말한다', async () => {
+    await writing([arrive, wait(300)], { answers: [gone] });
+    expect([isEditing(), toast()]).toEqual([false, '도면이 바뀌었어요. 새 도면을 불러올게요.']);
+  });
+
+  it('바뀐 도면의 기록은 지우지 않고 새 도면을 연다', async () => {
+    await writing([tool('erase'), onBoard('down', 200, 110), onBoard('up', 0, 0), act('save'), arrive, wait(300)], { answers: [noted(), gone] });
+    expect([isEditing(), toast()]).toEqual([false, '도면이 바뀌었어요. 새 도면을 불러올게요.']);
+  });
+});
+
+describe('다른 화면에 알린다', () => {
+  /** 옛것과 새것이 낸 알림을 차례대로 모은다. */
+  async function heard(steps: Step[], answers: Answer[]): Promise<unknown[]> {
+    const details: unknown[] = [];
+    await writing(steps, { answers, more: () => document.addEventListener('foms:prod-parts-written', (event) => details.push((event as CustomEvent).detail)) });
+    return details;
+  }
+
+  it('저장하거나 지우면 알리고, 거절되면 알리지 않는다', async () => {
+    const wrote = (action: string): unknown => ({ action, key: expect.any(String) });
+    expect(await heard([...LINES, act('save')], [empty, saved])).toEqual([wrote('note-save'), wrote('note-save')]);
+    const erase = [tool('erase'), onBoard('down', 200, 110), onBoard('up', 0, 0), act('save')];
+    expect(await heard(erase, [noted(), ok(null)])).toEqual([wrote('note-delete'), wrote('note-delete')]);
+    expect(await heard([...LINES, act('save')], [empty, refuse()])).toEqual([]);
+  });
+
+  it('쓴 것이 있을 때만 저장하지 않은 것이 있다고 답한다', async () => {
+    const unsaved = noteStep(() => asked<{ pen: () => boolean }>('fomsUnsaved').pen());
+    const typed: Step = () => { (shown('[data-pp-ptext]') as HTMLInputElement).value = '여기'; };
+    expect(memos(await writing([unsaved, ...LINES, unsaved, act('save'), unsaved], { answers: [empty, saved] }))).toEqual([false, true, false]);
+    expect(memos(await writing([tool('text'), onBoard('down', 200, 100), onBoard('up', 200, 100), unsaved, typed, unsaved]))).toEqual([false, true]);
+  });
+});
+
+describe('답이 오지 않는다', () => {
+  it('저장 답이 없으면 쓴 것을 두고 응답이 없다고 말한다', async () => {
+    const slow = (): void => { Object.assign(window, { fomsMutationFetch: () => Promise.resolve({ ok: false, kind: 'timeout', status: 0, data: {} }) }); };
+    await writing([...LINES, act('save')], { more: slow });
+    expect([isEditing(), button('save').disabled, toast()]).toEqual([true, false, NO_ANSWER]);
+  });
+
+  it('답을 못 받은 뒤 더 쓰고 저장하면, 앞의 것을 다시 보내 번호를 맞추고 이어서 저장한다', async () => {
+    const more = stroke(onBoard, [200, 300], [260, 340]);
+    const seen = await writing([...LINES, act('save'), ...more, act('save')], { answers: [empty, 'cut', saved, saved] });
+    expect(sentOf(seen).map(([method]: any) => method)).toEqual(['GET', 'PUT', 'PUT', 'PUT']);
+    expect(payloads(seen).map(({ seen_version, objects }) => [seen_version, (objects as unknown[]).length])).toEqual([[0, 1], [1, 2]]);
+    expect(isEditing()).toBe(false);
+  });
+
+  it('번호를 맞춘 뒤 이어 보낸 저장이 실패해도, 다음 저장은 맞춘 번호로 보낸다', async () => {
+    const more = stroke(onBoard, [200, 300], [260, 340]);
+    const seen = await writing([...LINES, act('save'), ...more, act('save'), act('save')], { answers: [empty, 'cut', saved, refuse('', 500), saved] });
+    expect(payloads(seen).map(({ seen_version }) => seen_version)).toEqual([0, 1, 1]);
+    expect(isEditing()).toBe(false);
+  });
+
+  it('더 쓰지 않았으면 똑같은 것을 한 번만 다시 보내고, 또 끊기거나 거절되면 쓴 것을 둔다', async () => {
+    const same = await writing([...LINES, act('save'), act('save')], { answers: [empty, 'cut', saved] });
+    expect([sentOf(same).length, payloads(same).length, isEditing()]).toEqual([3, 1, false]);
+    const more = stroke(onBoard, [200, 300], [260, 340]);
+    await writing([...LINES, act('save'), ...more, act('save')], { answers: [empty, 'cut', 'cut'] });
+    expect([isEditing(), button('save').disabled]).toEqual([true, false]);
+    await writing([...LINES, act('save'), ...more, act('save'), act('save')], { answers: [empty, 'cut', refuse('먼저 저장했어요.', 409), saved] });
+    expect(isEditing()).toBe(false);
   });
 });
 

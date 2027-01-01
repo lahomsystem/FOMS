@@ -59,6 +59,9 @@ export function isLocked({ inside: { s, stage } }: Joined): boolean {
   return Boolean(asking && !asking.hidden);
 }
 
+/** 긴급 알림이나 이동할지 묻는 창이 도면을 덮고 있다. 앱이 펜을 놓아야 그 단추가 눌린다. 창이 뜰 때 쓰던 획은 그대로 받는다. */
+const isCovered = (): boolean => document.querySelector('#foms-urgent-alert, .foms-floor-leave') !== null;
+
 export function placeOf(node: Element): Place {
   const { left, top, width, height } = node.getBoundingClientRect();
   return { x: tenth(left), y: tenth(top), w: tenth(width), h: tenth(height) };
@@ -132,7 +135,7 @@ export function tell(board: Joined): void {
   const view = magnified();
   // 돋보기를 켜거나 끄거나 틀을 옮기면 앱이 받는 자리가 통째로 바뀌므로 처음부터 다시 연다.
   if (!board.open || (view ? JSON.stringify(view) : '') !== board.magnified) tellOpen(board, s.svg);
-  const locked = isLocked(board);
+  const locked = isLocked(board) || isCovered();
   if (locked !== board.locked) {
     board.locked = locked;
     post({ t: 'lock', on: locked });

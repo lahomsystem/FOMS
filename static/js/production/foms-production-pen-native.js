@@ -40,6 +40,8 @@
     var ask = v && v.querySelector ? v.querySelector('[data-pp-pask]') : null;
     return !!(ask && !ask.hidden); // 묻는 줄(저장 안 하고 닫을까요?)
   }
+  // 긴급 알림이나 '이동할까요?' 창이 도면을 덮으면 앱이 펜을 놓아야 그 단추가 눌린다. 창이 뜰 때 쓰던 획은 버리지 않는다(stroke 는 locked 만 본다)
+  function covered() { return !!document.querySelector('#foms-urgent-alert, .foms-floor-leave'); }
   function rectOf(c) {
     var r = c.x.s.svg.getBoundingClientRect();
     return { x: r1(r.left), y: r1(r.top), w: r1(r.width), h: r1(r.height) };
@@ -77,7 +79,7 @@
     if (!c.open) { if (!s.enabled) { return; } opened(c); }
     var v = mag();
     if ((v ? JSON.stringify(v) : '') !== c.mk) { opened(c); } // 돋보기 켜고 끄기 · 틀 · 배율 · 칸 크기가 바뀜 — 앱이 받는 자리를 통째로 다시
-    var lk = locked(c);
+    var lk = locked(c) || covered();
     if (lk !== c.lock) { c.lock = lk; post({ t: 'lock', on: lk }); }
     var r = JSON.stringify([rectOf(c), clipOf(c)]);
     if (!v && r !== c.rect) { c.rect = r; post({ t: 'rect', rect: rectOf(c), clip: clipOf(c), dpr: dpr() }); }

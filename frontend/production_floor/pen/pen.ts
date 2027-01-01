@@ -3,14 +3,14 @@ import { ask, offer } from '../../shell/hub';
 import { attr } from '../lib/dom';
 import { zoom } from '../lib/links';
 import type { Pen, Shown } from '../lib/pen-links';
-import { OFFLINE } from '../lib/write';
 import { createInk } from './ink';
 import { statLine } from './live';
 import { startMag } from './mag';
 import { part, say, showBar, syncBar } from './pen-bar';
 import { markCards } from './pen-card';
 import { startLog } from './pen-log';
-import { type Sent, TOO_LARGE, isTooLarge, loadNote, saveNote, whyFailed } from './pen-send';
+import { NO_ANSWER, type Sent, TOO_LARGE, type Unanswered, WAIT_MS, isReplaced, isTooLarge, loadNote, saveNote, whyFailed } from './pen-send';
+import { openNew } from './pen-swap';
 import { startTouch } from './touch';
 import type { Choices, Ink } from './types';
 
@@ -24,10 +24,17 @@ interface Writing extends Page {
   /** 저장하는 중이다. */
   busy: boolean;
   version: number;
+  /** 바로 앞 저장이 답을 받지 못했으면 그것. */
+  unanswered: Unanswered | null;
+  /** 그림이 오지 않는지 그만 지켜본다. */
+  stopWait: () => void;
 }
 
 const SAVED = "저장했어요. 주문 첨부 '생산'에도 들어갔어요.";
 const CLEARED = '생산 기록을 지웠어요. 원본 도면만 남아요.';
+const TO_OLD = '도면이 바뀌어서 이전 기록으로 저장했어요.';
+const REPLACED = '도면이 바뀌었어요. 새 도면을 불러올게요.';
+const NO_PICTURE = '그림을 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.';
 const ERASING = '닿은 선이나 글은 통째로 지워져요. 크기는 옆에서 고를 수 있어요.';
 
 /** 화면이 갈려도 이 묶음은 남으므로, 쓰기를 마치면 꼭 비운다. */
@@ -42,8 +49,9 @@ function sync(): void {
 /** 쓰기를 닫는다. `show` 는 이어서 보일 그림이고, null 이면 보던 것을 그대로 보인다. */
 function leave(show: Shown | null): void {
   if (!current) return;
-  const { ink, viewer, done } = current;
+  const { ink, viewer, done, stopWait } = current;
   current = null;
+  stopWait();
   ink.destroy();
   showBar(viewer, 'view');
   zoom()?.reset();
@@ -65,17 +73,33 @@ function cancel(): void {
   part(viewer, '[data-pp-pen="keep"]')?.focus();
 }
 
+/** 쓰던 도면이 바뀌었으면 쓰기를 닫고 새 도면을 연다. */
+function moveToNew({ card, viewer }: Writing, text: string): void {
+  leave(null);
+  openNew(card, viewer, text);
+}
+
+/** 저장하는 사이 먼저 떠난 옛 화면 요청의 답이 방금 쓴 기록을 덮지 않게 알린다. */
+function tellSaved({ card }: Writing, cleared: boolean): void {
+  const detail = { action: cleared ? 'note-delete' : 'note-save', key: attr(card, 'data-key') };
+  document.dispatchEvent(new CustomEvent('foms:prod-parts-written', { detail }));
+}
+
 function finishSave(mine: Writing, cleared: boolean, sent: Sent): void {
   if (current !== mine) return;
   mine.busy = false;
   const { ok, data } = sent;
   const note = cleared ? null : data?.data?.note ?? null;
   if (ok && data?.success === true && (cleared || note)) {
-    markCards(mine.card, note);
+    const toOld = data.data?.replaced === true;
+    if (!toOld) markCards(mine.card, note);
+    tellSaved(mine, cleared);
+    if (toOld) return moveToNew(mine, TO_OLD);
     leave(cleared ? 'orig' : 'note');
-    say(mine.viewer, cleared ? CLEARED : SAVED);
-    return;
+    return say(mine.viewer, cleared ? CLEARED : SAVED);
   }
+  // 이전 기록은 지우지 않는다.
+  if (cleared && isReplaced(sent)) return moveToNew(mine, REPLACED);
   // 쓴 것은 그대로 두어 다시 저장할 수 있게 한다.
   mine.ink.enable(true);
   sync();
@@ -85,7 +109,7 @@ function finishSave(mine: Writing, cleared: boolean, sent: Sent): void {
 function save(): void {
   const mine = current;
   if (!mine || mine.busy || !mine.ready) return;
-  const { ink, viewer, card, version } = mine;
+  const { ink, viewer, card, version, unanswered } = mine;
   ink.commitText();
   if (!ink.dirty()) {
     sync();
@@ -100,7 +124,11 @@ function save(): void {
   ink.enable(false);
   say(viewer, '');
   sync();
-  void saveNote({ card, version, objects }, ink).then((sent) => finishSave(mine, !objects.length, sent));
+  void saveNote({ card, version, objects, unanswered }, ink).then((saved) => {
+    mine.unanswered = saved.unanswered;
+    mine.version = saved.version ?? mine.version;
+    finishSave(mine, !objects.length, saved.sent);
+  });
 }
 
 const PICKS: [name: keyof Choices, attribute: string][] = [
@@ -167,13 +195,31 @@ function listen(viewer: HTMLElement, stage: HTMLElement): void {
   stage.addEventListener('touchend', sync);
 }
 
+/** 쓸 준비가 되기 전에 막히면 쓰기를 닫는다. */
+function giveUp(mine: Writing, text: string): void {
+  if (current !== mine || mine.ready) return;
+  leave(null);
+  say(mine.viewer, text, true);
+}
+
+/** 그림이 오지 않으면 도구가 잠긴 채 남으므로 지켜본다. 그만 지켜보는 함수를 돌려준다. */
+function watchPicture(img: HTMLImageElement, failed: (text: string) => void): () => void {
+  const broken = (): void => failed(NO_PICTURE);
+  const late = window.setTimeout(() => failed(NO_ANSWER), WAIT_MS);
+  img.addEventListener('error', broken);
+  return () => {
+    window.clearTimeout(late);
+    img.removeEventListener('error', broken);
+  };
+}
+
 /** 저장된 기록을 받아 얹고 쓰기를 켠다. 받지 못하면 쓰기를 닫는다. */
 async function fill(mine: Writing): Promise<void> {
   const got = await loadNote(mine.card);
   if (current !== mine) return;
-  if (!got) {
-    leave(null);
-    say(mine.viewer, OFFLINE, true);
+  if ('failed' in got) {
+    if (got.replaced) moveToNew(mine, REPLACED);
+    else giveUp(mine, got.failed);
     return;
   }
   const { note } = got;
@@ -181,6 +227,7 @@ async function fill(mine: Writing): Promise<void> {
   const mounted = await mine.ink.mount(note?.objects ?? [], note);
   if (current !== mine || !mounted) return;
   mine.ready = true;
+  mine.stopWait();
   mine.ink.enable(true);
   sync();
 }
@@ -189,7 +236,7 @@ async function fill(mine: Writing): Promise<void> {
 function showOriginal({ viewer, img, card }: Page): void {
   const title = part(viewer, '[data-pp-pen-title]');
   if (title) title.textContent = `도면 ${attr(card, 'data-no')}/${attr(card, 'data-of')} · 생산 기록`;
-  const original = attr(card, 'data-view-url');
+  const original = attr(card, 'data-big-url') || attr(card, 'data-view-url');
   if (img.getAttribute('src') !== original) img.src = original;
   zoom()?.reset();
 }
@@ -199,22 +246,35 @@ function start(page: Page): boolean {
   const stage = part(viewer, '[data-pp-v-zoom]');
   // 쓰던 창이 화면과 함께 갈렸으면 남은 판을 치운다. 그냥 두면 새 창에서 쓰기가 열리지 않는다.
   if (current && current.viewer !== viewer) {
+    current.stopWait();
     current.ink.destroy();
     current = null;
   }
   if (current || !stage || !part(viewer, '[data-pp-pedit]')) return false;
   listen(viewer, stage);
   say(viewer, '');
+  // 받지 못해 숨은 그림은 크게 보기가 다시 그려야 새로 받는다.
+  if (img.hidden) page.done(null);
   showBar(viewer, 'edit');
   showOriginal(page);
   const ink = createInk({
     stage, img, text: part<HTMLInputElement>(viewer, '[data-pp-ptext]'), onChange: sync, onLimit: () => say(viewer, TOO_LARGE, true),
   });
-  current = { ...page, ink, ready: false, busy: false, version: 0 };
+  const mine: Writing = {
+    ...page, ink, ready: false, busy: false, version: 0, unanswered: null, stopWait: watchPicture(img, (text) => giveUp(mine, text)),
+  };
+  current = mine;
   sync();
   part(viewer, '[data-pp-pen="cancel"]')?.focus();
-  void fill(current);
+  void fill(mine);
   return true;
+}
+
+/** 저장하지 않은 것이 있는지. 알림이나 뒤로 가기가 화면을 옮기기 전에 묻는다. */
+function isUnsaved(): boolean {
+  if (!current || !document.contains(current.viewer)) return false;
+  const field = part<HTMLInputElement>(current.viewer, '[data-pp-ptext]');
+  return current.ink.dirty() || !!(field && !field.hidden && field.value);
 }
 
 /** 이 묶음이 문서에 붙었는지 적어 두는 이름. `FomsPen` 은 도면 '최종 확인' 화면도 걸어 두므로 그것으로는 알 수 없다. */
@@ -230,6 +290,8 @@ export function startPen(): void {
   startMag();
   window.addEventListener('resize', () => current?.ink.fit()); // perf-ok: 위 표시로 탭마다 한 번만 묶는다
   startLog();
+  const shared = window as { fomsUnsaved?: Record<string, () => unknown> };
+  (shared.fomsUnsaved ??= {}).pen = isUnsaved;
   offer<Pen>('FomsPen', {
     start, cancel,
     editing: (viewer) => current !== null && (!viewer || current.viewer === viewer),

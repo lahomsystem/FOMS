@@ -11,8 +11,8 @@ export interface Photo {
   filename: string;
   /** 고르자마자 보여 줄 그림. */
   url: string;
-  /** 올리지 못했다. `big` 은 사진이 너무 큰 것이다. */
-  bad?: 'big' | 'bad';
+  /** 올리지 못했다. `big` 은 사진이 너무 큰 것, `slow` 는 답이 오지 않은 것이다. */
+  bad?: 'big' | 'slow' | 'bad';
 }
 
 export interface PartRequestDraft extends RequestState {

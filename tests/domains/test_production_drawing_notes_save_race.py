@@ -79,8 +79,112 @@ def test_stale_version_is_refused_before_any_heavy_work(client, storage, switch_
     _login(client, _person("김재단"))
     assert put(client, body(order_id, keys[0])).status_code == 200
     monkeypatch.setattr(writer, "compose_note_png", lambda *a: pytest.fail("낡은 버전인데 합쳤다"))
-    stale = put(client, body(order_id, keys[0], seen=0))
+    stale = put(client, body(order_id, keys[0], seen=0, objects=[pen(width=9)]))
     assert stale.status_code == 409 and code(stale) == "NOTE_CHANGED" and storage.deleted == []
+
+
+def _swap_first_drawing(order_id: int, keys: list[str]) -> str:
+    """도면팀이 첫 도면을 새 도면으로 바꿔 넘긴 뒤의 주문으로 만든다. 새 도면의 key 를 돌려준다."""
+    order = db_session.get(Order, order_id)
+    before = order.structured_data["drawing_current_files"]
+    fresh = {"key": keys[0].replace("a.png", "a2.png"), "filename": "a2.png", "sheet_id": "sheet-a"}
+    if before[0]["key"] == fresh["key"]:
+        return fresh["key"]
+    order.structured_data = {**order.structured_data, "drawing_current_files": [fresh, *before[1:]],
+                             "drawing_transfer_history": [{"action": "TRANSFER", "files": [fresh], "previous_current_files": before}]}
+    db_session.commit()
+    return fresh["key"]
+
+
+def _old_keys_on(order_id: int, key: str, user_id: int) -> list[dict]:
+    """그 도면 카드의 [이전] 단추에 실리는 기록."""
+    db_session.expire_all()
+    read = module("drawing_notes_read")
+    sd = db_session.get(Order, order_id).structured_data
+    index = read.index_notes(read.fetch_note_heads(db_session, [order_id]))
+    files = sd["drawing_current_files"]
+    number, entry = next((n, e) for n, e in enumerate(files, 1) if e["key"] == key)
+    return read.note_fields(index, order_id, entry, number, {e["key"] for e in files}, user_id)["old_notes"]
+
+
+def test_note_written_while_the_drawing_was_replaced_is_kept_as_the_earlier_record(client, storage, switch_on):
+    """쓰는 사이 도면이 바뀌면 버리지 않고 바뀌기 전 도면의 기록으로 남긴다. 새 도면의 [이전] 단추에서 보인다."""
+    order_id, keys = order_with_drawings(storage)
+    me = _person("김재단")
+    _login(client, me)
+    fresh = _swap_first_drawing(order_id, keys)
+    kept = put(client, body(order_id, keys[0]))
+    assert kept.status_code == 200, kept.get_json()
+    assert kept.get_json()["data"]["replaced"] is True
+    row = note_row(order_id, keys[0], me.id)
+    assert (row.sheet_id, row.drawing_no, row.version) == ("sheet-a", 1, 1) and note_row(order_id, fresh) is None
+    assert [p.filename for p in pictures(order_id)] == ["도면1_생산기록_김재단.png"]
+    assert [n["by"] for n in _old_keys_on(order_id, fresh, me.id)] == ["김재단"]
+    opened = client.get(URL, query_string={"order_id": order_id, "drawing_key": keys[0]})  # 이전 기록은 다시 열어 고치지 못한다
+    assert opened.status_code == 409 and code(opened) == "DRAWING_NOT_CURRENT"
+    normal = put(client, body(order_id, fresh))
+    assert normal.status_code == 500  # 새 도면 파일은 저장소 대역에 없다
+    storage.objects[fresh] = storage.objects[keys[0]]
+    assert put(client, body(order_id, fresh)).get_json()["data"]["replaced"] is False
+
+
+def test_note_is_kept_when_the_drawing_is_replaced_while_composing(client, storage, switch_on, monkeypatch):
+    order_id, keys = order_with_drawings(storage)
+    _login(client, _person("김재단"))
+    real = writer.compose_note_png
+    monkeypatch.setattr(writer, "compose_note_png", lambda *a: (_swap_first_drawing(order_id, keys), real(*a))[1])
+    kept = put(client, body(order_id, keys[0]))
+    assert kept.status_code == 200 and kept.get_json()["data"]["replaced"] is True and storage.deleted == []
+
+
+def test_only_drawings_this_order_really_had_are_accepted(client, storage, switch_on):
+    """주문의 확정 도면이었던 적이 없는 key 와, 이미 바뀐 도면의 기록 지우기는 그대로 거절한다."""
+    order_id, keys = order_with_drawings(storage)
+    _other, foreign = order_with_drawings(storage)
+    _login(client, _person("김재단"))
+    _swap_first_drawing(order_id, keys)
+    for key in (foreign[0], f"orders/{order_id}/drawing/never.png"):
+        refused = put(client, body(order_id, key))
+        assert refused.status_code == 409 and code(refused) == "DRAWING_NOT_CURRENT"
+    gone = client.delete(URL, json={"order_id": order_id, "drawing_key": keys[0], "seen_version": 0})
+    assert gone.status_code == 409 and code(gone) == "DRAWING_NOT_CURRENT"
+    storage.objects.pop(keys[0])
+    unreadable = put(client, body(order_id, keys[0]))
+    assert unreadable.status_code == 409 and code(unreadable) == "OLD_DRAWING_UNREADABLE"
+    assert pictures(order_id) == []
+
+
+def test_same_save_sent_again_after_a_lost_reply_succeeds_once(client, storage, switch_on):
+    """저장은 됐는데 답이 안 와 같은 내용을 다시 보내면 앞의 답을 그대로 준다. 기록 · 첨부 · 이력이 늘지 않는다."""
+    order_id, keys = order_with_drawings(storage)
+    me = _person("김재단")
+    _login(client, me)
+    first = put(client, body(order_id, keys[0])).get_json()
+    again = put(client, body(order_id, keys[0]))
+    assert again.status_code == 200 and again.get_json() == first
+    assert note_row(order_id, keys[0], me.id).version == 1 and len(pictures(order_id)) == 1 and storage.deleted == []
+    sent = {"order_id": order_id, "drawing_key": keys[0], "seen_version": 1}
+    assert client.delete(URL, json=sent).status_code == 200
+    assert client.delete(URL, json=sent).get_json() == {"success": True, "data": {"note": None}, "error": None}
+
+
+def test_same_save_that_finished_meanwhile_drops_the_second_picture(client, storage, switch_on, monkeypatch):
+    """앞 저장이 아직 끝나지 않았을 때 다시 눌러도, 둘째가 올린 그림만 지우고 앞의 답을 준다."""
+    order_id, keys = order_with_drawings(storage)
+    _login(client, _person("김재단"))
+    real, calls = writer._saved_already, []
+
+    def blind_at_first(*args):
+        calls.append(1)
+        return real(*args) if len(calls) != 3 else None  # 둘째 요청의 첫 걸음에서는 앞 저장이 아직 안 보였다
+
+    compared = writer._compare
+    monkeypatch.setattr(writer, "_saved_already", blind_at_first)
+    monkeypatch.setattr(writer, "_compare", lambda row, seen: None if len(calls) == 3 else compared(row, seen))
+    first = put(client, body(order_id, keys[0])).get_json()
+    again = put(client, body(order_id, keys[0]))
+    assert again.status_code == 200 and again.get_json() == first
+    assert len(pictures(order_id)) == 1 and len(storage.deleted) == 1
 
 
 def test_clean_objects_running_size_sum_equals_one_shot_dump():
@@ -121,6 +225,7 @@ def _good_story(order_id: int, keys: list[str], other: int) -> list[tuple]:
     return asks + [
         ("kim", _erase, {**gone, "seen_version": 0}), ("kim", _erase, {**gone, "seen_version": 1}),
         ("kim", put, body(order_id, first)), ("kim", put, body(order_id, first)),
+        ("kim", put, body(order_id, first, objects=[text])),
         ("kim", put, body(order_id, first, seen=1, objects=[pen(), text])), ("lee", put, body(order_id, first)),
         ("lee", put, body(order_id, first, seen=1, owner=other)), ("lee", _erase, {**gone, "seen_version": 1, "owner": other}),
         ("kim", put, body(order_id, second, owner=other)), ("kim", put, body(order_id, second, seen=1, objects=[])),
@@ -174,7 +279,7 @@ def test_new_code_saves_and_erases_the_same(client, switch_on, monkeypatch):
     people = _people()
     old, new = _both(client, monkeypatch, people, lambda order_id, keys: _good_story(order_id, keys, people["kim"].id))
     assert new == old
-    assert [step[0] for step in old[0]] == [401, 401, 403, 403, 403, 403, 200, 409, 200, 409, 200, 200, 403, 403, 200, 400, 409, 200, 409, 200]
+    assert [step[0] for step in old[0]] == [401, 401, 403, 403, 403, 403, 200, 200, 200, 200, 409, 200, 200, 403, 403, 200, 400, 409, 200, 200, 200]
     assert [len(rows) for rows in old[2][:5]] == [3, 5, 6, 6, 2] and len(old[3]) == 7 and old[4] == []
     saved = old[1][old[1].index("compose_note_png"):]
     assert saved.index("upload_file") < saved.index("lock_order_row") < saved.index("INSERT order_attachments") < saved.index("COMMIT")
@@ -197,6 +302,23 @@ def _no_original(_patch, fake, _order_id, keys):
 
 def _broken_original(_patch, fake, _order_id, keys):
     fake.objects[keys[0]] = b"not a picture"
+
+
+def _drawing_is_swapped(patch, _fake, order_id, keys):
+    """그림을 합치는 사이에 도면팀이 첫 도면을 새 도면으로 바꿨다."""
+    for code in WRITERS:
+        def compose(raw, drawn, real=code.compose_note_png):
+            _swap_first_drawing(order_id, keys)
+            return real(raw, drawn)
+        patch.setattr(code, "compose_note_png", compose)
+
+
+def test_new_code_keeps_the_earlier_record_the_same(client, switch_on, monkeypatch):
+    old, new = _both(client, monkeypatch, _people(), lambda order_id, keys: [
+        ("kim", put, body(order_id, keys[0])), ("kim", put, body(order_id, keys[0])),
+        ("kim", put, body(order_id, keys[0], seen=1, objects=[pen(width=9)]))], _drawing_is_swapped)
+    assert new == old
+    assert [step[0] for step in old[0]] == [200, 200, 200] and all(step[1]["data"]["replaced"] for step in old[0])
 
 
 def _raise_at_retire(error):

@@ -28,7 +28,7 @@ function hide(box: HTMLElement, image: HTMLImageElement): void {
 function render(box: HTMLElement, image: HTMLImageElement): void {
   const request = partRequest()?.state();
   const sheet = request?.opts.find(({ no }) => request.picked[no]);
-  const url = request && sheet ? penOwners()?.penUrl(request, sheet) || attr(cardOf(request, sheet), 'data-view-url') : '';
+  const url = request && sheet ? penOwners()?.penUrl(request, sheet) || attr(cardOf(request, sheet), 'data-big-url') || attr(cardOf(request, sheet), 'data-view-url') : '';
   if (!sheet || !url) {
     hide(box, image);
     return;

@@ -18,6 +18,7 @@ import html as html_lib
 import json
 import re
 from pathlib import Path
+from urllib.parse import quote
 
 from sqlalchemy.orm.attributes import flag_modified
 
@@ -239,6 +240,11 @@ def _page(client, monkeypatch, tmp_path: Path, **pen) -> Path:
     return page
 
 
+def _light(url: str) -> str:
+    """크게 보기가 부르는 가벼운 기록 그림 주소 — 저장된 주소를 그 주문의 작은 그림 길로 바꾼 것."""
+    return "/erp/production/parts/thumb/1?note=" + quote(url.removeprefix("/api/files/view/"), safe="")
+
+
 def _payload(write: dict) -> dict:
     v = next(e["v"] for e in write["form"] if e["k"] == "payload")
     return json.loads(v["blob"] if isinstance(v, dict) else v)  # 12-17 파일 칸(Blob) — 옛 길은 글
@@ -279,7 +285,7 @@ def test_펜_마우스는_쓰고_손가락은_안_쓴다_되돌리기_저장_잠
     assert (saved["editing"], saved["vbot_hidden"], saved["view_hidden"], saved["ink"]) == (False, False, False, False)
     assert saved["toast"] == "저장했어요. 주문 첨부 '생산'에도 들어갔어요."
     assert saved["card"]["v"] == "1" and saved["card"]["tag"] and saved["card"]["aria"].endswith("· 생산 기록")
-    assert saved["src"] == "/api/files/view/orders/1/production/n1.png" and saved["show"] == "me" and saved["meta"] == "김재단 11/28 10:00"
+    assert saved["src"] == _light("/api/files/view/orders/1/production/n1.png") and saved["show"] == "me" and saved["meta"] == "김재단 11/28 10:00"
     assert saved["names"] == ["원본", "김재단"] and saved["req"] is False  # 저장하면 내 이름 단추가 생기고 [도면팀에 수정 요청]이 보인다
     assert saved["write"]["text"] == "내 기록 고치기" and [s["dot"] for s in saved["sheets"]] == [True, True, False]
 
@@ -340,11 +346,11 @@ def test_다_지우고_저장은_DELETE_먼저_보기와_바꾸기(client, cohor
                writes=[{"ok": True, "kind": "ok", "status": 200, "data": {"success": True, "data": {"note": None}, "error": None}, "message": ""}])
     opened, orig, note, editing = out[0], out[1], out[2], out[3]
     # 먼저 보기 켠 사람 = 생산 기록이 먼저(2번 답) · 누구나 눌러 바꿈(6번 답) — 그림 주소만 바뀐다
-    assert (opened["src"], opened["show"], opened["meta"]) == (NOTE["view_url"], "me", "김재단 11/27 16:40")
+    assert (opened["src"], opened["show"], opened["meta"]) == (_light(NOTE["view_url"]), "me", "김재단 11/27 16:40")
     assert opened["sheets"] == [{"text": "도면 1", "pressed": "true", "label": "도면 1 · 생산 기록", "dot": True},
                                 {"text": "도면 2", "pressed": "false", "label": "도면 2", "dot": False},
                                 {"text": "도면 3", "pressed": "false", "label": "도면 3", "dot": False}]
-    assert (orig["src"], orig["show"]) == (opened["view_url"], "orig") and note["src"] == NOTE["view_url"]
+    assert (orig["src"], orig["show"]) == (opened["view_url"], "orig") and note["src"] == _light(NOTE["view_url"])
     assert editing["src"] == opened["view_url"] and len(editing["objs"]) == 2  # 쓰기는 원본 위 · 받은 기록을 얹는다
     cleared = out[6]
     assert cleared["objs"] == [] and cleared["save"]["disabled"] is False  # 다 지움도 바뀐 것
@@ -364,7 +370,7 @@ def test_받아_오기가_다시_그려도_쓰기_화면_유지_Esc_는_묻는_�
                       {"do": "escape"}, {"do": "btn", "v": "keep"}, {"do": "synced"}, {"do": "btn", "v": "cancel"}, {"do": "btn", "v": "drop"}],
                get_note={"objects": [], "base_w": 1478, "base_h": 1056, "version": 3, "by": "김재단", "at": "11/27 16:40"})
     opened, drawn = out[0], out[2]
-    assert opened["src"] == NOTE["view_url"] and drawn["src"] == opened["view_url"]  # 보기 = 합친 그림, 쓰기 = 원본 위
+    assert opened["src"] == _light(NOTE["view_url"]) and drawn["src"] == opened["view_url"]  # 보기 = 합친 그림, 쓰기 = 원본 위
     for synced in (out[3], out[4], out[7]):  # 30초 받아 오기 뒤 카드 고침 사건 — 다시 그리지 않는다
         assert (synced["editing"], synced["edit_hidden"], synced["vbot_hidden"], synced["view_hidden"]) == (True, False, True, True)
         assert synced["objs"] == drawn["objs"] and synced["src"] == opened["view_url"] and synced["ink"] and synced["hidden"] is False
@@ -374,7 +380,7 @@ def test_받아_오기가_다시_그려도_쓰기_화면_유지_Esc_는_묻는_�
     assert out[8]["ask_hidden"] is False
     dropped = out[9]
     assert (dropped["editing"], dropped["view_hidden"], dropped["vbot_hidden"], dropped["ink"], dropped["writes"]) == (False, False, False, False, [])
-    assert dropped["src"] == NOTE["view_url"] and dropped["card"]["v"] == "3"  # 버리면 보던 쪽(생산 기록) 그대로 · 카드 그대로
+    assert dropped["src"] == _light(NOTE["view_url"]) and dropped["card"]["v"] == "3"  # 버리면 보던 쪽(생산 기록) 그대로 · 카드 그대로
 
 
 def test_409_NOTE_CHANGED_때_쓴_것_유지_저장_중_잠김(client, cohort, monkeypatch, tmp_path) -> None:
@@ -433,7 +439,7 @@ def test_내_기록을_고르면_도면팀에_수정_요청_창에_내_펜_기�
     opened, orig, mine, asked = out
     assert (opened["names"], opened["show"], opened["req"], opened["meta"]) == (["원본", "김재단"], "me", False, "김재단 11/27 16:40")
     assert (orig["show"], orig["req"], orig["src"], orig["meta"]) == ("orig", True, opened["view_url"], None)  # 원본을 고르면 숨김
-    assert (mine["show"], mine["req"], mine["src"]) == ("me", False, NOTE["view_url"])
+    assert (mine["show"], mine["req"], mine["src"]) == ("me", False, _light(NOTE["view_url"]))
     assert asked["rq"] == {"open": True, "hidden": False, "cap": "펜 기록 붙음 · 도면 1 · 김재단 11/27 16:40"}  # 그림은 글 한 줄로 바뀌고 큰 칸이 보인다
     assert asked["big"] == {"hidden": False, "src": NOTE["view_url"]}  # 위쪽 단추로 열면 펜 기록이 합쳐진 그림을 크게
     assert asked["pen_note"] == {"pen_note": {"note_id": 7}}  # 보낼 때 몸에 붙는 것(drawing-request.js body())
@@ -450,9 +456,9 @@ def test_남의_펜_기록도_이름_단추로_골라_보고_수정_요청_단�
     out = _run(page, [{"do": "open", "no": 1}, {"do": "show", "v": str(OTHER["owner_id"])}, {"do": "show", "v": "me"}], rq=True)
     opened, other, mine = out
     assert opened["names"] == ["원본", "박반장", "김재단"]
-    assert (other["show"], other["src"], other["meta"], other["req"]) == (str(OTHER["owner_id"]), OTHER["view_url"], "박반장 11/27 17:05", True)
+    assert (other["show"], other["src"], other["meta"], other["req"]) == (str(OTHER["owner_id"]), _light(OTHER["view_url"]), "박반장 11/27 17:05", True)
     assert other["write"]["text"] == "내 기록 고치기"  # 남의 기록을 보면서도 내 기록 쓰기는 내 것
-    assert (mine["show"], mine["src"], mine["req"]) == ("me", NOTE["view_url"], False)
+    assert (mine["show"], mine["src"], mine["req"]) == ("me", _light(NOTE["view_url"]), False)
 
 
 def test_펜_권한이_없는_생산팀도_남의_펜_기록을_이름으로_골라_본다(client, cohort, monkeypatch, tmp_path) -> None:
@@ -461,7 +467,7 @@ def test_펜_권한이_없는_생산팀도_남의_펜_기록을_이름으로_골
     out = _run(page, [{"do": "open", "no": 1}, {"do": "show", "v": str(OTHER["owner_id"])}], rq=True)
     opened, other = out
     assert opened["names"] == ["원본", "박반장", "김재단"]
-    assert (other["src"], other["meta"], other["req"]) == (OTHER["view_url"], "박반장 11/27 17:05", True)
+    assert (other["src"], other["meta"], other["req"]) == (_light(OTHER["view_url"]), "박반장 11/27 17:05", True)
 
 
 def test_아래_줄_도면_수정_요청은_펜_기록_없이_그대로(client, cohort, monkeypatch, tmp_path) -> None:

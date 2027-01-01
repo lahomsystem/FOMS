@@ -7,7 +7,7 @@ from typing import Any, Iterable, Optional
 
 from foms.areas.production_base.service import pen_record
 from foms.core.clock import md_hm
-from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
+from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files, superseded_drawing_keys
 from models import OrderAttachment, ProductionDrawingNote
 
 #: 도면이 바뀌기 전에 쓴 기록 그림에 주문 첨부 목록이 붙이는 글.
@@ -81,6 +81,20 @@ def _earlier_keys(key: str, successors: dict[str, str]) -> set[str]:
     while (key := successors.get(key, "")) and key not in found:
         found.add(key)
     return found
+
+
+def replaced_drawing(structured_data: Any, key: str) -> Optional[tuple[int, dict[str, str]]]:
+    """이 주문의 확정 도면이었다가 바뀐 도면이면 ``(그때 도면 번호, 그때 도면)``. 아니면 None.
+
+    번호는 바뀌기 바로 전 목록에서 세고, 그 목록이 없으면 그 도면을 넘긴 목록에서 센다.
+    """
+    if key not in superseded_drawing_keys(structured_data):
+        return None
+    history = [row for row in structured_data.get("drawing_transfer_history") or [] if isinstance(row, dict)]
+    lists = [row.get(field) for field in ("previous_current_files", "files") for row in reversed(history)]
+    return next(((number, entry) for files in lists
+                 for number, entry in enumerate(resolve_final_drawing_files({"drawing_current_files": files}), 1)
+                 if entry["key"] == key), None)
 
 
 def _is_old_twin(head: Any, entry: dict[str, Any], number: int, current_keys: set[str], successors: dict[str, str]) -> bool:
@@ -191,4 +205,5 @@ __all__ = [
     "note_view",
     "note_view_url",
     "pen_config",
+    "replaced_drawing",
 ]

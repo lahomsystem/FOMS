@@ -31,7 +31,7 @@ const document = {
 function FormData() { this.parts = []; }
 FormData.prototype.append = function (k, v, name) { this.parts.push([k, name || '']); };
 const ctx = {
-  console, JSON, Promise, Date, Math, Object, Array, String, Number, Boolean, Error, setTimeout, document, FormData,
+  console, JSON, Promise, Date, Math, Object, Array, String, Number, Boolean, Error, setTimeout, clearTimeout, document, FormData,
   crypto: { randomUUID: () => 'key-' + (++uuid) },
   URL: { createObjectURL: (f) => 'blob:' + f.name },
   fetch: (url, opts) => {

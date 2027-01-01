@@ -22,7 +22,7 @@ const document = {
 let now = null; // 지금 요청하는 {card, key, no}
 const block = { kind: 'revise', text: '도면 고치는 중', why: '도면팀이 고치고 있어요.' };
 const ctx = {
-  console, JSON, Promise, Date, Math, Object, Array, String, Number, Boolean, Error, setTimeout, document,
+  console, JSON, Promise, Date, Math, Object, Array, String, Number, Boolean, Error, setTimeout, clearTimeout, document,
   crypto: { randomUUID: () => 'key-' + now.no },
   fetch: () => Promise.resolve({ status: 200, json: () => Promise.resolve({ success: true, data: { keys: [now.key], block, request: { id: 'fr_x', numbers: [now.no] } } }) }),
   FomsPartsBoard: { cfg: JSON.parse(body.querySelector('[data-foms-parts-config]').getAttribute('data-foms-parts-config')), current: () => now.card },

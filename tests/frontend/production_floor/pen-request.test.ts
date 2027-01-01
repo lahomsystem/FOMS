@@ -1,8 +1,9 @@
 /** 크게 보기에서 도면팀에 수정을 요청하는 일을 옛 `drawing-request` 와 견준다. */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { need } from '../support/screen';
 import type { Log } from './browser';
-import { type Answer, type Seen, type Step, click, key, ok, refuse, sentOf, together } from './home-screen';
+import { type Answer, type Seen, type Step, click, key, ok, refuse, sentOf, together, wait } from './home-screen';
+import { SLOW, hangOnce } from './lost-answer';
 import {
   CLOSE, REQUEST, SEND, WITH_CALLERS, box, card, errorText, files, mark, pick, reason, request, setConfig, view, windowOpen,
 } from './request-scene';
@@ -149,6 +150,11 @@ describe('사진', () => {
     }
   });
 
+  it('사진 답이 없으면 1분 뒤에 그 사진을 빼고 보낼 수 있게 한다', async () => {
+    await request([...ready(), files('가', '나'), wait(60_000)], { before: hangOnce, answers: [photo('나.jpg')] });
+    expect([errorText(), thumbs(), (box('send') as HTMLButtonElement).disabled]).toEqual([SLOW, ['pp-rq__thumb|나.jpg'], false]);
+  });
+
   it('다시 고르면 앞 사진을 바꿔 넣는다', async () => {
     await request([...ready(), files('가', '나'), files('다')], { answers: [photo('가.jpg'), photo('나.jpg'), photo('다.jpg')] });
     expect(thumbs()).toEqual(['pp-rq__thumb|다.jpg']);
@@ -265,6 +271,26 @@ describe('보내기', () => {
     const seen = await request([...ready(), together(SEND, SEND, CLOSE, key('Escape', '[data-pp-rq-note]'))], { answers: [refuse()] });
     expect(sentOf(seen)).toHaveLength(1);
     expect(windowOpen()).toBe(true);
+  });
+
+  it('답이 없으면 20초 뒤에 풀리고, 다시 보내면 같은 열쇠라 한 건이다', async () => {
+    const seen = await request([...ready(), SEND, wait(20_000), SEND], { before: hangOnce, answers: [sent(1, 3)] });
+    const waited = seen.shots.slice(-2)[0]?.[1];
+    expect(waited?.html).toContain(SLOW);
+    const keys = keysOf(seen);
+    expect([keys.length, keys[0] === keys[1]]).toEqual([2, true]);
+    expect([windowOpen(), status()]).toEqual([false, '도면팀에 수정 요청을 보냈어요.']);
+  });
+
+  it('요청을 끊지 못하는 브라우저에서도 20초 뒤에 풀린다', async () => {
+    const noAbort = (log: Log): void => { vi.stubGlobal('AbortController', undefined); hangOnce(log); };
+    await request([...ready(), SEND, wait(20_000)], { before: noAbort });
+    expect([errorText(), (box('send') as HTMLButtonElement).disabled]).toEqual([SLOW, false]);
+  });
+
+  it('답이 없어 못 보냈으면 창을 닫을 수 있다', async () => {
+    await request([...ready(), SEND, wait(20_000), CLOSE], { before: hangOnce });
+    expect(windowOpen()).toBe(false);
   });
 
   it('보내는 사이 사진을 고르면 옛것처럼 창을 닫을 수 있다', async () => {
