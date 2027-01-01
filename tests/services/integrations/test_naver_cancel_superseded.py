@@ -18,6 +18,7 @@
 
 from __future__ import annotations
 
+import pytest
 
 from db import db_session
 from foms.services.integrations.naver_commerce.fulfillment import (
@@ -56,6 +57,36 @@ def _cancel_axis(link_id: int) -> dict:
     db_session.expire_all()
     link = db_session.get(ExternalOrderLink, link_id)
     return (link.triage_state or {}).get("cancel") or {}
+
+
+@pytest.mark.parametrize(("answer", "reason"), [
+    ({"successProductOrderIds": []}, "네이버가 성공 목록에 넣지 않았습니다. 사유: 처리할 수 없음"),
+    ({}, "네이버가 실패를 알렸으나 우리 주문에 없는 번호입니다: 처리할 수 없음 "
+         "— 다시 보내기 전에 판매자센터에서 처리 상태를 확인하세요."),
+], ids=["성공 목록이 비어 있음", "성공 목록이 없음"])
+def test_a_refusal_of_an_unknown_number_keeps_what_was_canceled(app, answer, reason):
+    """우리 주문에 없는 번호를 거절했다는 답이 섞여 와도, 앞에서 취소된 상품의 기록은 남는다.
+
+    그 번호는 고객이 먼저 취소를 요청한 상품일 수도 있다. 누구를 거절했는지 모르므로 청한 상품을 취소됐다고 적지 않는다.
+    """
+    canceled = _link("PO-SUP-KEEP", order_no="N-SUP-ODD")
+    odd = _link("PO-SUP-ODD", order_no="N-SUP-ODD")
+    refusal = {"failProductOrderInfos": [{"productOrderId": "모르는 번호", "message": "처리할 수 없음"}]}
+
+    class _OddClient(_ClaimAwareClient):
+        def request_cancel_product_order(self, product_order_id, **kwargs):
+            done = super().request_cancel_product_order(product_order_id, **kwargs)
+            return {"data": {**answer, **refusal}} if product_order_id == "PO-SUP-ODD" else done
+
+    client = _OddClient(fresh={"모르는 번호": "CANCEL_REQUEST"})
+    with pytest.raises(FulfillmentError) as error:
+        cancel_order(db_session, client, link_id=canceled, reason="INTENT_CHANGED")
+    db_session.commit()
+
+    assert _state(canceled)["canceled_at"], "네이버가 취소한 상품의 기록이 사라졌다"
+    assert "canceled_at" not in _state(odd) and _state(odd)["last_error"] == reason
+    assert str(error.value) == f"취소 일부가 실패했습니다: PO-SUP-ODD: {reason}"
+    assert client.lookup_calls == [["PO-SUP-ODD"]], "우리 주문에 없는 번호를 네이버에 물었다"
 
 
 def _run(link_id: int, client) -> None:

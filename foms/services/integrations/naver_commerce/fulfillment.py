@@ -1545,7 +1545,8 @@ def cancel_order(session: Session, client: Any, *, link_id: int, reason: str,
             failures[pid] = str(exc)[:500]
             continue
         # 커머스API 는 HTTP 200 안에 건별 실패를 담는다 — 발주확인·발송처리와 같은 파서를 쓴다.
-        succeeded, failed = _split_result(response, [pid])
+        # 우리 주문에 없는 번호의 거절로 멈추면 앞에서 취소된 제품의 기록까지 사라진다.
+        succeeded, failed = _split_result(response, [pid], known=by_id)
         failures.update(failed)
         ok_ids.extend(succeeded)
 
