@@ -93,7 +93,8 @@
   }
 
   function addForm(d) {
-    var form = attr(attr(el('form', 'foms-packing-add foms-pf__add'), 'data-pf-add'), 'autocomplete', 'off');
+    // no-shell — 셸은 method 없는 폼을 찾기 폼으로 보고 화면을 옮긴다(휴대폰 출고 · 시공 화면에서 창이 닫혔다)
+    var form = attr(attr(attr(el('form', 'foms-packing-add foms-pf__add'), 'data-pf-add'), 'autocomplete', 'off'), 'data-foms-erp-no-shell', '1');
     var label = attr(attr(el('input', 'form-control foms-packing-add__label'), 'placeholder', '항목 추가 (예: 상판 유리)'), 'aria-label', '추가 항목 이름');
     label.name = 'label';
     form.appendChild(label);
