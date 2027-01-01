@@ -76,6 +76,6 @@ it('스크립트를 두 번 실어도 옛것처럼 한 번만 묶는다', async 
   const seen = await same({ twice: true, answers: [], steps: [] });
   expect(seen.log).toEqual([
     ['listen', 'click', true], ['listen', 'change', false], ['listen', 'submit', false],
-    ['listen', 'click', false], ['listen', 'change', false], ['listen', 'submit', false],
+    ['listen', 'click', false], ['listen', 'change', false], ['listen', 'submit', false], ['listen', 'keydown', false],
   ]);
 });

@@ -1,16 +1,15 @@
 import { expect, it } from 'vitest';
 import { need, textOf } from '../support/screen';
 import { ALL_CHECKED, DEPARTED, FORM, LIST, LOADED, ONLY_SECOND, answer, check, group, issue, load } from './factory-data';
-import { click, fill, ok, refuse, same, sentOf, submit, together, wait } from './packing-screen';
-import type { Answer, Seen, Step } from './packing-screen';
+import { click, fill, ok, refuse, same, savedBodies, sentOf, submit, together, wait } from './packing-screen';
+import type { Answer, Step } from './packing-screen';
 
 const ERROR = '[data-pf-error]';
 const OPEN = click('#split1');
-const posted = (seen: Seen) => (sentOf(seen) as unknown[][]).filter(([method]) => method === 'POST').map(([, , body]) => body);
 
 it('줄을 체크하고 풀면 옛것과 같은 요청을 보내고 받은 값으로 다시 그린다', async () => {
   const seen = await same({ writer: true, answers: [answer(), answer(ALL_CHECKED), answer()], steps: [OPEN, check('b'), check('a')] });
-  expect(posted(seen)).toEqual([{ updates: [{ key: 'b', checked: true }] }, { updates: [{ key: 'a', checked: false }] }]);
+  expect(savedBodies(seen)).toEqual([{ updates: [{ key: 'b', checked: true }] }, { updates: [{ key: 'a', checked: false }] }]);
   expect(seen.log.filter(([kind]) => kind === 'fomsWriteFetch')).toHaveLength(2);
 });
 
@@ -34,7 +33,7 @@ it('누락 까닭을 펴고 고르고 거두는 일이 옛것과 같다', async 
     answers: [answer(), answer(), answer(), refuse(), answer()],
     steps: [OPEN, issue('a', '-toggle'), issue('a', '-toggle'), issue('a', '-toggle'), issue('a', '="missing"'), issue('b', '="damaged"'), issue('a', '="short"')],
   });
-  expect(posted(seen)).toEqual([
+  expect(savedBodies(seen)).toEqual([
     { updates: [{ key: 'a', issue: 'missing' }] }, { updates: [{ key: 'b', issue: null }] }, { updates: [{ key: 'a', issue: 'short' }] },
   ]);
 });
@@ -45,12 +44,12 @@ it('항목을 추가하면 옛것처럼 고른 공장과 함께 한 번만 보�
     steps: [OPEN, fill(FORM, { label: '  상판  ', qty: '3', factory: '2' }), together(submit(FORM), submit(FORM)), fill(FORM, { label: '유리', qty: '-2' }), submit(FORM),
       fill(FORM, { label: '문짝', qty: '' }), submit(FORM)],
   });
-  expect(posted(seen)).toEqual([{ add: { label: '상판', qty: 3, factory: 2 } }, { add: { label: '유리', qty: 1, factory: 1 } }, { add: { label: '문짝', qty: 1 } }]);
+  expect(savedBodies(seen)).toEqual([{ add: { label: '상판', qty: 3, factory: 2 } }, { add: { label: '유리', qty: 1, factory: 1 } }, { add: { label: '문짝', qty: 1 } }]);
 });
 
 it('추가할 이름이 비었으면 옛것처럼 보내지 않고 이름 칸으로 옮긴다', async () => {
   const seen = await same({ answers: [answer()], steps: [OPEN, fill(FORM, { label: '   ' }), submit(FORM)] });
-  expect(posted(seen)).toEqual([]);
+  expect(savedBodies(seen)).toEqual([]);
   expect(document.activeElement?.getAttribute('name')).toBe('label');
 });
 
@@ -74,26 +73,26 @@ it('상차 완료는 옛것처럼 두 번 눌러야 나가고, 마지막 공장�
   });
   expect(seen.shots[1]?.[0].html).toContain('한 번 더 탭해 확정');
   expect(seen.shots[2]?.[0].html).toContain('처리 중...');
-  expect(posted(seen)).toEqual([{ loaded: 1 }, { loaded: 2 }]);
+  expect(savedBodies(seen)).toEqual([{ loaded: 1 }, { loaded: 2 }]);
   expect(textOf(document, '#split1')).toBe('출발 보고됨');
 });
 
 it('확인을 묻는 사이 다른 공장을 누르거나 줄을 체크하면 옛것처럼 앞 단추를 되돌린다', async () => {
   const seen = await same({ answers: [answer(ALL_CHECKED), answer(ALL_CHECKED)], steps: [OPEN, load(1), load(2), check('b')] });
   expect(seen.shots[2]?.[0].html.match(/한 번 더 탭해 확정/g)).toHaveLength(1);
-  expect(posted(seen)).toEqual([{ updates: [{ key: 'b', checked: true }] }]);
+  expect(savedBodies(seen)).toEqual([{ updates: [{ key: 'b', checked: true }] }]);
 });
 
 it('확인을 묻고 정해진 시간이 지나면 옛것처럼 공장 이름 칩까지 되돌린다', async () => {
   const seen = await same({ answers: [answer(ALL_CHECKED)], steps: [OPEN, load(1), wait(3199), wait(1), load(1)] });
   expect(seen.shots[2]?.[1].html).toContain('한 번 더 탭해 확정');
   expect(seen.shots[3]?.[1].html).not.toContain('한 번 더 탭해 확정');
-  expect(posted(seen)).toEqual([]);
+  expect(savedBodies(seen)).toEqual([]);
 });
 
 it('상차 완료를 저장하지 못하면 옛것처럼 다시 두 번 누를 수 있게 되돌린다', async () => {
   const seen = await same({ answers: [answer(ALL_CHECKED), refuse(), answer(ALL_CHECKED), 'cut', 'cut'], steps: [OPEN, load(1), load(1), load(1), load(1)] });
-  expect(posted(seen)).toEqual([{ loaded: 1 }, { loaded: 1 }]);
+  expect(savedBodies(seen)).toEqual([{ loaded: 1 }, { loaded: 1 }]);
   expect(need<HTMLButtonElement>(document, '[data-pf-load="1"]').disabled).toBe(false);
 });
 

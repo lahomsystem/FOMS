@@ -9,7 +9,7 @@ from flask import Response, jsonify, request, session
 
 from foms.areas.packing.queries.packing_access import can_view_packing
 from foms.areas.packing.schemas.packing_access import PACKING_DENIED_MESSAGE
-from foms.areas.packing.service.packing_factory import PackingRefusal
+from foms.areas.packing.service.packing_factory import PackingRefusal, row_not_here
 from foms.areas.packing.service.packing_request import BadPackingRequest, read_request
 from foms.areas.packing.service.packing_save import (
     PACKING_WRITE_POLICY_ID,
@@ -62,17 +62,21 @@ def packing_get(order_id: int) -> Answer:
 def packing_save(order_id: int) -> Answer:
     """체크, 누락 신고, 줄 더하기, 상차 완료, 출발 보고를 저장한다.
 
-    본문은 `{updates?, add?, departed?, loaded?}` 다. `If-Match` 를 보내면 그 버전일 때만 쓰고,
+    본문은 `{updates?, add?, departed?, loaded?, order_id?}` 다. `order_id` 는 화면이 보고 누른 줄의 주문이다. `If-Match` 를 보내면 그 버전일 때만 쓰고,
     `Idempotency-Key` 가 같은 요청은 한 번만 쓴다.
     """
     user = get_user_by_id(session.get("user_id"))
     decision = evaluate_policy(POLICY_REGISTRY[PACKING_WRITE_POLICY_ID], user)
     if not decision.allowed:
         return _refuse(decision.reason, decision.status, data=None, message=decision.reason, code=decision.code)
+    body = request.get_json(silent=True) or {}
     try:
-        wanted = read_request(request.get_json(silent=True) or {})
+        wanted = read_request(body)
     except BadPackingRequest as bad:
         return _refuse(bad.message, 400, **({} if bad.data is None else {"data": bad.data}))
+    # '철물' 같은 줄은 열쇠가 주문마다 같아 열쇠로는 가릴 수 없다. 배포 전에 연 화면은 이 칸을 보내지 않는다.
+    if str(body.get("order_id") or order_id) != str(order_id):
+        return _not_saved(row_not_here())
     order = _find_order(order_id)
     if not order:
         return _refuse("주문을 찾을 수 없습니다.", 404)

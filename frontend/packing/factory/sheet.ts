@@ -139,12 +139,14 @@ async function reload(id: string | null): Promise<void> {
   }
 }
 
-/** 저장하고 다시 그린다. 못 하면 서버 값으로 다시 그려 묵은 화면에서 또 누르지 않게 하고, 적던 항목은 살려 둔다. */
+/** 저장하고 다시 그린다. 못 하면 서버 값으로 다시 그려 묵은 화면에서 또 누르지 않게 하고, 적던 항목은 살려 둔다. 그사이 다른 주문을 열었으면 아무것도 그리지 않는다. */
 export async function post(change: FactoryChange): Promise<void> {
   showError('');
   const id = state.id;
   try {
-    state.data = await call(change);
+    const saved = await call(change);
+    if (id !== state.id) return;
+    state.data = saved;
     // 체크하는 사이 적던 항목은 남긴다.
     const typing = 'add' in change ? null : readDraft();
     render(() => restoreDraft(typing));

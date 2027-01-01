@@ -166,6 +166,15 @@ export function sentOf(seen: Seen): unknown[] {
   });
 }
 
+/** 저장할 때 보낸 것. 줄의 주문(order_id)은 어느 저장에나 똑같이 붙으므로 여기서 확인하고 뺀다. */
+export function savedBodies(seen: Seen): unknown[] {
+  return (sentOf(seen) as [string, string, { order_id?: string }][]).filter(([method]) => method === 'POST').map(([, url, body]) => {
+    const { order_id: rowsOf, ...change } = body;
+    expect(url).toContain(`/packing/${encodeURIComponent(String(rowsOf))}`);
+    return change;
+  });
+}
+
 // 서버 답
 
 export const ok = (data: unknown): Answer => [200, { success: true, data }];

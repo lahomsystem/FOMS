@@ -29,6 +29,9 @@ export type PackingChange =
   | { add: { label: string; qty: number } }
   | { departed: true };
 
+/** 화면이 보고 누른 줄의 주문. 줄 열쇠는 주문이 달라도 같아서, 서버가 이것으로 다른 주문의 줄을 가려낸다. */
+export type RowsOf = { order_id: string | null | undefined };
+
 interface PackingAnswer {
   success?: boolean;
   data?: PackingData | null;
@@ -43,12 +46,32 @@ interface SheetState {
   date: string;
   /** 창을 열 때마다 꺼 두고, 서버가 체크해도 된다고 답한 뒤에만 켠다. */
   canCheck: boolean;
+  /** 다른 주문이나 같은 주문의 다른 날을 열 때마다 오른다. 누른 단추와 적던 칸을 되돌릴 때 본다. */
+  turn: number;
+  /** 지금 그려 둔 줄이 어느 주문의 것인지. */
+  rowsOf: string | null;
+  /** 마지막으로 받은 개수와 출발 보고. 아직 받지 못했으면 null. */
+  counts: Counts | null;
 }
 
-export const state: SheetState = { orderId: null, trigger: null, items: [], date: '', canCheck: false };
+export interface Counts {
+  checked: number;
+  total: number;
+  departedAt?: string | null;
+  departedByName?: string | null;
+}
 
-function apiUrl(orderId: string): string {
+export const state: SheetState = {
+  orderId: null, trigger: null, items: [], date: '', canCheck: false, turn: 0, rowsOf: null, counts: null,
+};
+
+export function apiUrl(orderId: string): string {
   return '/api/erp/shipment/packing/' + encodeURIComponent(orderId) + (state.date ? '?date=' + encodeURIComponent(state.date) : '');
+}
+
+/** 답이 왔을 때 그 주문의 그 날 목록이 열려 있는지. 아니면 앞 주문의 답이라 버린다. */
+export function isShowing(url: string): boolean {
+  return !!state.orderId && apiUrl(state.orderId) === url;
 }
 
 /** 저장만 공용 저장 함수로 보낸다. 끊긴 저장을 기기에 모아 두지는 않으므로, 끊기면 저장되지 않고 창에 까닭이 남는다. */

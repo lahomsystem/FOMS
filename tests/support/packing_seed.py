@@ -75,15 +75,16 @@ def _check(client, oid: int, keys: list[str], on: bool = True):
     return client.post(URL.format(oid), json={"updates": [{"key": k, "checked": on} for k in keys]})
 _STAMP = re.compile(r"\d{4}-\d\d-\d\dT[\d:.]+(\+00:00)?|custom_\d+")
 _ALL = "모두"
-_LIST = [{"updates": [{"key": "item0_body", "checked": True}, {"key": "없는 줄", "checked": True}, "글자"]},
+_LIST = [{"updates": [{"key": "item0_body", "checked": True}, "글자"]},
+         {"updates": [{"key": "item0_door", "checked": True}, {"key": "없는 줄", "checked": True}]},
          {"updates": [{"key": "item0_door", "issue": "damaged"}]}, {"updates": [{"key": "item0_door", "issue": ""}]},
          {"add": {"label": " 유리 ", "qty": "3"}}, {"add": {"label": "나사", "qty": -2}}, {"add": {"label": "피스", "qty": "여럿"}},
          {"departed": True}, {"updates": _ALL, "departed": True}, {"departed": True}, {"loaded": 1}]
-_FACTORY = [{"updates": [{"key": "hardware:1", "checked": True}]}, {"updates": [{"key": "hardware:2", "issue": "short"}]},
+_FACTORY = [{"updates": [{"key": "hardware:1", "checked": True}]}, {"updates": [{"key": "hardware:1", "issue": "short"}, {"key": "sheet:남"}, "글자"]}, {"updates": [{"key": "hardware:2", "issue": "short"}]},
             {"add": {"label": "유리", "factory": 2}}, {"add": {"label": "유리"}}, {"loaded": 1}, {"departed": True},
             {"updates": _ALL, "loaded": 1}, {"loaded": 1}, {"loaded": 2}, {"departed": True},
             {"updates": [{"key": "hardware:1", "checked": False}]}]
-_WRONG = [{}, {"updates": "글자"}, {"add": []}, {"add": {"label": " "}}, {"loaded": 3}, {"updates": [{"key": "x", "issue": "분실"}]}]
+_WRONG = [{}, {"order_id": "987654", "add": {"label": "남의 줄"}}, {"order_id": 987654, "loaded": 1}, {"updates": "글자"}, {"add": []}, {"add": {"label": " "}}, {"loaded": 3}, {"updates": [{"key": "x", "issue": "분실"}]}]
 
 
 def _play(client, sd: dict, bodies: list[dict]) -> list:
