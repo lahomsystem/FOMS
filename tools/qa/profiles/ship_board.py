@@ -40,13 +40,19 @@ def orders_of(get: Get, *days: date) -> list[str]:
 def busy_day(get: Get) -> date:
     """출고가 많은 날. 스테이징의 자료는 몇 달 전에 담은 것이라 두 주씩 거슬러 올라가며 찾는다.
 
-    못 찾으면 멈춘다. 빈 화면끼리 견주면 늘 '같다'고 나온다.
+    그만큼 바쁜 때가 없으면 본 것 가운데 가장 바쁜 두 주를 쓴다. 한 건도 없으면 멈춘다. 빈 화면끼리 견주면 늘 '같다'고 나온다.
     """
+    most, best = 0, []
     for weeks in range(0, 60, 2):
         days = [date.today() - timedelta(weeks=weeks, days=back) for back in range(14)]
-        if len(orders_of(get, days[-1], days[0])) >= ENOUGH:
-            return max(days, key=lambda day: len(orders_of(get, day)))
-    raise RuntimeError("출고가 많은 날을 찾지 못해 견줄 것이 없습니다")
+        count = len(orders_of(get, days[-1], days[0]))
+        if count > most:
+            most, best = count, days
+        if most >= ENOUGH:
+            break
+    if not best:
+        raise RuntimeError("출고가 있는 날을 찾지 못해 견줄 것이 없습니다")
+    return max(best, key=lambda day: len(orders_of(get, day)))
 
 
 def stage_addresses(get: Get) -> list[str]:

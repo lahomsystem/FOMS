@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 from tools.qa.area_profiles import NEW_YEAR, ApiRun, AreaProfile, BehaveRun
+from tools.qa.real_orders import plan
 
 PROFILE = AreaProfile(
     page="/erp/dashboard",
@@ -18,4 +19,7 @@ PROFILE = AreaProfile(
         ApiRun("read-pg", "order_quest_read.txt", NEW_YEAR, pg=True),
         ApiRun("write", "order_quest_write.txt"),
         ApiRun("write-pg", "order_quest_write.txt", pg=True)),
-    behave=(BehaveRun("card", "order_quest"),))
+    behave=(BehaveRun("card", "order_quest"),),
+    stage_addresses=plan("/api/orders/{order}/quest"),
+    # 할 일이 아직 없는 주문은 물을 때마다 그 시각으로 지어 답한다.
+    without_text=(r'\s*"(?:created|updated)_at": "[^"]*",?',))

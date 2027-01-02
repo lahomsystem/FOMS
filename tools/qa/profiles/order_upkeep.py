@@ -2,6 +2,9 @@
 from __future__ import annotations
 
 from tools.qa.area_profiles import AreaProfile
+from tools.qa.real_orders import plan
 
 #: 뒷일은 화면 없이 때맞춰 도는 일이다. 결과가 보이는 주문 고치기 화면만 적고, 견줄 주소는 두지 않는다.
-PROFILE = AreaProfile(page="/edit/31", root="#erpEditShell", fixture="orders", tests="order_upkeep.txt", away="/erp/completion")
+PROFILE = AreaProfile(page="/edit/31", root="#erpEditShell", fixture="orders", tests="order_upkeep.txt", away="/erp/completion",
+    stage_addresses=plan(
+        "/", "/trash", "/?status=COMPLETED", "/api/orders/{order}/structured", "/api/orders/{order}/events", most=40))

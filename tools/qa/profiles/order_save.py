@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from tools.qa.area_profiles import NEW_YEAR, ApiRun, AreaProfile, BehaveRun
+from tools.qa.real_orders import plan
 
 MUST_MATCH = ("REV_IF_MATCH_ENFORCED=1",)
 #: 저장에는 제 화면이 없어 저장을 부르는 주문 고치기 화면을 적는다.
@@ -16,4 +17,6 @@ PROFILE = AreaProfile(
         ApiRun("write-pg", "order_save_write.txt", pg=True),
         ApiRun("version", "order_save_version.txt", env=MUST_MATCH),
         ApiRun("version-pg", "order_save_version.txt", pg=True, env=MUST_MATCH)),
-    behave=(BehaveRun("sheet", "order_save"),))
+    behave=(BehaveRun("sheet", "order_save"),),
+    stage_addresses=plan(
+        "/", "/api/orders/erp/draft", "/api/orders/{order}/structured", "/api/orders/{order}/detail-payload", most=50))

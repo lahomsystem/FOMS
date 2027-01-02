@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from tools.qa.area_profiles import FIRST, ApiRun, AreaProfile, BehaveRun, ScreenRun, Shot
 from tools.qa.page_steps import click
+from tools.qa.real_orders import plan
 
 ORDER = click("#order-list-content .order-item")
 ADDRESS = click("#order-list-content .btn-edit-address")
@@ -35,4 +36,23 @@ PROFILE = AreaProfile(
         Shot("list", "목록을 올림", (click(".map-right-panel .order-list-header"),))),
     # 지도에서 Esc 는 열린 것이 없으면 앞 화면으로 돌아간다. 그래서 여기서는 누르지 않는다.
     presses=(ORDER, click("#order-list-content .order-item", 1), ADDRESS),
-    phone_presses=(click(".map-right-panel .order-list-header"), ORDER))
+    phone_presses=(click(".map-right-panel .order-list-header"), ORDER),
+    stage_addresses=plan(
+        "/map_view?dashboard=as&bucket=pending", "/api/map_data", "/api/map_data?limit=2", "/api/map_data?status=MEASURED",
+        "/api/map_data?date={today}", "/api/map_data?date={today}&status=MEASURE", "/api/map_data?date={today}&limit=2",
+        "/api/map_data?dashboard=as&avail_days=weekday&avail_time=pm",
+        "/api/map_data?dashboard=as&bucket=unassigned&avail_days=weekend",
+        "/api/map_data?dashboard=measurement&date={today}&limit=3", "/api/map_data?manager={manager}", "/api/map_data?q={name}",
+        "/api/map_data?manager={manager}&q={name}", "/api/map_data?dashboard=as&manager={manager}",
+        "/api/map_data?dashboard=measurement&date={measured}&q={name}",
+        "/api/map_data?dashboard=measurement&date={measured}&search={name}", "/api/map_data?dashboard=shipment&o={order}-1",
+        "/api/map_data?dashboard=shipment&date={built}&o={order}-1", "/api/calculate_route",
+        "/map_view", "/api/map_data?dashboard=as", "/api/map_data?dashboard=as&bucket=visit_confirmed",
+        "/api/map_data?dashboard=as&bucket=pending", "/api/map_data?dashboard=as&bucket=unassigned",
+        "/api/map_data?dashboard=as&bucket=paid_unconfirmed", "/api/map_data?dashboard=as&avail_days=weekend",
+        "/api/map_data?dashboard=as&avail_time=am", "/api/map_data?dashboard=as&mine=1",
+        "/api/map_data?dashboard=measurement&limit=5", "/api/map_data?dashboard=measurement&date={measured}",
+        "/api/map_data?dashboard=measurement&date={measured}&manager={manager}",
+        "/api/map_data?dashboard=measurement&q={name}", "/api/map_data?dashboard=shipment&date={built}",
+        "/api/map_data?dashboard=shipment&date={built}&mine=1", "/api/map_data?dashboard=as&search={address}",
+        "/map_view?dashboard=measurement&date={measured}", "/map_view?dashboard=shipment&date={built}", most=60))

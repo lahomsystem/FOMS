@@ -104,5 +104,7 @@ PROFILE = AreaProfile(
     phone_shots=SHOTS,
     presses=PRESSES,
     phone_presses=PRESSES,
+    # 받아 오는 중이면 걸린 시간을 지금까지로 세어 열 때마다 는다. 시작하고 끝난 시각은 그대로 견준다.
+    without_text=(r'\s*"elapsed_seconds": \d+,?',),
     stage_addresses=stage_addresses,
     stage_steps=stage_steps)

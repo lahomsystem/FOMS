@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 from tools.qa.area_profiles import NEW_YEAR, ApiRun, AreaProfile, BehaveRun
+from tools.qa.real_orders import plan
 
 PROFILE = AreaProfile(
     page="/erp/shipment",
@@ -21,4 +22,7 @@ PROFILE = AreaProfile(
         ApiRun("write-year", "ship_assign_api.txt", NEW_YEAR)),
     behave=(
         BehaveRun("pc", "ship_assign", ("pc_*",)),
-        BehaveRun("hand", "ship_assign", ("tab_*", "phone_*"))))
+        BehaveRun("hand", "ship_assign", ("tab_*", "phone_*"))),
+    stage_addresses=plan(
+        "/erp/shipment", "/erp/shipment?date={today}", "/erp/shipment?date={built}", "/api/orders/{order}/structured",
+        most=40))

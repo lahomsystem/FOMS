@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 from tools.qa.area_profiles import ApiRun, AreaProfile
+from tools.qa.real_orders import plan
 
 PROFILE = AreaProfile(
     page="/erp/dashboard",
@@ -15,4 +16,6 @@ PROFILE = AreaProfile(
     away="/erp/completion",
     api=(
         ApiRun("write-pg", "order_field_write.txt", pg=True),
-        ApiRun("status-pg", "order_stage_field.txt", pg=True)))
+        ApiRun("status-pg", "order_stage_field.txt", pg=True)),
+    stage_addresses=plan(
+        "/erp/dashboard", "/api/orders/{order}/events", "/api/orders/{order}/structured", most=50))

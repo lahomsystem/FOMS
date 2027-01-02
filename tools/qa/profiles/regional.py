@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from tools.qa.area_profiles import FIRST, NEW_YEAR, ApiRun, AreaProfile, BehaveRun, ScreenRun, Shot
 from tools.qa.page_steps import click
+from tools.qa.real_orders import plan
 
 OTHERS = click("button:has(#toggle-text)")
 JUMP = click("#regional-jumpbar a", 2)
@@ -32,4 +33,10 @@ PROFILE = AreaProfile(
         FIRST,
         Shot("card", "주문 카드를 펼침", (CARD,))),
     presses=(OTHERS, OTHERS, JUMP),
-    phone_presses=(CARD, JUMP, CARD))
+    phone_presses=(CARD, JUMP, CARD),
+    stage_addresses=plan(
+        "/regional_dashboard", "/regional_dashboard?missing=1", "/regional_dashboard?search_query={name}",
+        "/regional_dashboard?search_query={tail}", "/regional_dashboard?search_query={address}",
+        "/regional_dashboard?search_query={order}", "/self_measurement_dashboard", "/self_measurement_dashboard?missing=1",
+        "/self_measurement_dashboard?search_query={name}", "/self_measurement_dashboard?search_query={tail}",
+        "/self_measurement_dashboard?search_query={address}", "/self_measurement_dashboard?search_query={order}", most=40))

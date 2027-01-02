@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from tools.qa.area_profiles import FIRST, NEW_YEAR, ApiRun, AreaProfile, BehaveRun, ScreenRun, Shot
 from tools.qa.page_steps import click, key
+from tools.qa.real_orders import plan
 
 ROW = click(".measurement-chevron")
 UNDATED = click("#btn-undated-measurement")
@@ -39,4 +40,16 @@ PROFILE = AreaProfile(
         FIRST,
         Shot("sheet", "한눈 목록에서 주문 창", (GLANCE,), optional=True)),
     presses=(ROW, click(".measurement-chevron", 1), ROW, UNDATED, CLOSE, click("td.manager-cell"), CLOSE),
-    phone_presses=(click("[data-meas-glance-tab]", 1), click("[data-meas-glance-tab]"), GLANCE, click("[data-meas-sheet-step]", 1)))
+    phone_presses=(click("[data-meas-glance-tab]", 1), click("[data-meas-glance-tab]"), GLANCE, click("[data-meas-sheet-step]", 1)),
+    stage_addresses=plan(
+        "/erp/measurement?date={today}&open_map=1", "/api/erp/measurement/undated?mine=1",
+        "/erp/measurement?date_from={week_ago}&date_to={today}&date={yesterday}", "/erp/measurement?q={name}",
+        "/erp/measurement?manager={manager}", "/erp/measurement?manager_filter={manager}",
+        "/erp/measurement?focus_order={order}",
+        "/erp/measurement", "/erp/measurement?mine=1", "/erp/measurement?date={today}",
+        "/erp/measurement?date_from={month_ago}&date_to={next_week}", "/erp/measurement?date_from={week_ago}",
+        "/api/erp/measurement/summary", "/api/erp/measurement/summary?mine=1", "/api/erp/measurement/undated",
+        "/erp/measurement?date={measured}", "/erp/measurement?date={measured}&q={name}", "/erp/measurement?search={tail}",
+        "/erp/measurement?date={measured}&manager={manager}", "/erp/measurement?date={measured}&manager_filter={manager}",
+        "/erp/measurement?date={measured}&focus_order={order}", "/api/erp/measurement/undated?q={name}",
+        "/api/erp/measurement/undated?manager_filter={manager}", most=50))

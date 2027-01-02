@@ -5,6 +5,7 @@ from dataclasses import dataclass
 
 from tools.qa.area_profiles import ApiRun, AreaProfile, BehaveRun, ScreenRun, Shot
 from tools.qa.page_steps import Step, click, go, narrow
+from tools.qa.real_orders import plan
 
 LOCAL = ("FOMS_QA_LOCAL_FILES=1",)  # 서버가 파일을 바로 내주는 저장소
 
@@ -59,4 +60,6 @@ PROFILE = _ShareProfile(
     shots=(*SHOTS, *_send_shots(PC_OPEN)),
     phone_shots=(*SHOTS, *_send_shots(PHONE_OPEN)),
     presses=(*PC_OPEN, *PRESSES),
-    phone_presses=(*PHONE_OPEN, *PRESSES))
+    phone_presses=(*PHONE_OPEN, *PRESSES),
+    stage_addresses=plan(
+        "/api/share/list/{order}", "/api/share/history/{order}", "/api/share/history/{order}/page"))

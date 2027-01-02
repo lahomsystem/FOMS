@@ -10,12 +10,24 @@ from tools.qa.area_profiles import (
     ApiRun,
     AreaProfile,
     BehaveRun,
+    Get,
     ScreenRun,
 )
 from tools.qa.page_steps import click
+from tools.qa.real_orders import Row, json_at, order_numbers, plan, turn
 
 #: 실제 자료에 제안이 하나도 없으면 누를 칩이 없다.
 CHIP = "[data-graft-slot]:not([hidden])"
+
+
+def _cards(get: Get) -> list[Row]:
+    """받은 편지함의 제안과 그 주문. `some` 은 여러 주문을 한꺼번에 물을 때 쓴다."""
+    cards = turn(json_at(get, "/api/erp-actions/inbox?status=all", "data", "cards"), 20)
+    numbers = order_numbers(get)
+    some = [{"some": ",".join(numbers[start:start + 5])} for start in range(0, len(numbers), 5)]
+    return [*({"card": card["id"], "order": card["order_id"]} for card in cards if card.get("order_id")),
+            *({"order": number} for number in numbers[:20]), *some]
+
 
 PROFILE = AreaProfile(
     page="/erp/dashboard",
@@ -38,4 +50,8 @@ PROFILE = AreaProfile(
     shots=(FIRST,),
     phone_shots=(FIRST,),
     presses=(click(CHIP),),
-    phone_presses=(click(CHIP),))
+    phone_presses=(click(CHIP),),
+    stage_addresses=plan(
+        "/api/erp-actions/badge", "/api/erp-actions/inbox", "/api/erp-actions/inbox?status=all",
+        "/api/erp-actions/inbox?limit=2", "/api/erp-actions/open", "/api/erp-actions/open?order_ids={some}",
+        "/api/erp-actions/proposals/{card}", "/api/orders/{order}/events", more=_cards, most=50))

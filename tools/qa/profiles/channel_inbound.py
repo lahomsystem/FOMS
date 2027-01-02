@@ -18,4 +18,8 @@ PROFILE = AreaProfile(
     api=(
         ApiRun("all", "channel_inbound.txt"),
         ApiRun("all-pg", "channel_inbound.txt", pg=True),
-        ApiRun("new-gate", "channel_inbound.txt", env=NEW_GATE_ALONE)))
+        ApiRun("new-gate", "channel_inbound.txt", env=NEW_GATE_ALONE)),
+    # 채널톡이 부르는 나머지 주소는 서명이 있어야 열린다. `/w/<토큰>` 은 짧은 링크라 여기서 만들 수 없다.
+    stage_addresses=lambda _get: [
+        "/channel/wam/", "/channel/wam/?launch_token=abc", "/w/broken-token", "/api/channel/functions", "/api/channel/functions/v1",
+        "/api/channel/webhooks"])

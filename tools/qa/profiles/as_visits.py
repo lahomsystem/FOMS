@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 from tools.qa.area_profiles import NEW_YEAR, ApiRun, AreaProfile
+from tools.qa.real_orders import plan
 
 PROFILE = AreaProfile(
     page="/erp/as",
@@ -14,4 +15,6 @@ PROFILE = AreaProfile(
     new_mark=None,
     api=(
         ApiRun("write", "as_visits_write.txt", pg=True),
-        ApiRun("write-newyear", "as_visits_write.txt", NEW_YEAR, pg=True)))
+        ApiRun("write-newyear", "as_visits_write.txt", NEW_YEAR, pg=True)),
+    stage_addresses=plan(
+        "/erp/as", "/api/orders/{order}/as/finish-ask", "/api/orders/{order}/structured", most=50))

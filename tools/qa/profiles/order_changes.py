@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from tools.qa.area_profiles import NEW_YEAR, ApiRun, AreaProfile, BehaveRun
 from tools.qa.page_steps import click
+from tools.qa.real_orders import plan
 
 PROFILE = AreaProfile(
     page="/edit/31",
@@ -21,4 +22,14 @@ PROFILE = AreaProfile(
         ApiRun("read-pg", "order_changes_read.txt", NEW_YEAR, pg=True),
         ApiRun("write", "order_changes_write.txt"),
         ApiRun("write-pg", "order_changes_write.txt", pg=True)),
-    behave=(BehaveRun("look", "order_changes", ("reading", "counting")), BehaveRun("save", "order_changes", ("restoring",))))
+    behave=(BehaveRun("look", "order_changes", ("reading", "counting")), BehaveRun("save", "order_changes", ("restoring",))),
+    # 며칠 전부터 셌는지를 지금 시각에서 거꾸로 세어 적는다. 센 건수는 그대로 견준다.
+    without_text=(r'\s*"since": "[^"]*",?',),
+    stage_addresses=plan(
+        "/api/orders/{order}/events?event_type=DRAWING_ASSIGNEE_SET,STAGE_CHANGED&limit=3",
+        "/api/orders/change-reason-stats", "/api/orders/change-reason-stats?days=1",
+        "/api/orders/change-reason-stats?days=9999", "/api/orders/change-reason-stats?days=x",
+        "/api/orders/change-reason-codes", "/api/me/change-events", "/api/me/change-events?limit=1",
+        "/api/orders/{order}/events", "/api/orders/{order}/events?limit=2",
+        "/api/orders/{order}/events?event_type=STAGE_CHANGED", "/api/orders/{order}/field-changes",
+        "/api/orders/{order}/change-events", "/api/orders/{order}/change-events?limit=1"))

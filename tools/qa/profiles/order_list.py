@@ -12,6 +12,7 @@ from tools.qa.area_profiles import (
     Shot,
 )
 from tools.qa.page_steps import Step, click, fill, narrow, pick
+from tools.qa.real_orders import plan
 
 SEARCH = "#order-search-input"
 OPTIONS, NOTES, EVERY = (click(spot) for spot in ("#toggle-all-options", "#toggle-all-notes", "#select-all"))
@@ -50,4 +51,16 @@ PROFILE = AreaProfile(
         OPTIONS, NOTES, OPTIONS, EVERY, click('[name="selected_order"]', 1), pick("#bulk-action", 2), click("tr[data-order-id] .th-id", 2),
         fill(SEARCH, "없는말"), fill(SEARCH, ""), pick('[name="filter_status"]', 2), click("#apply-column-filters-btn"),
         click('[title="컬럼 필터 초기화"]'), narrow(-240), narrow(240)),
-    stage_steps=stage_steps)
+    stage_steps=stage_steps,
+    stage_addresses=plan(
+        "/orders", "/orders/", "/orders?status=MEASURE", "/?filter_measurement_date={month}", "/?sort_by=없는칸",
+        "/?search={name}&page=2",
+        "/", "/?page=2", "/?status=RECEIVED", "/?status=DRAWING", "/?status=PRODUCTION", "/?status=CS", "/?status=COMPLETED",
+        "/?status=AS_RECEIVED", "/?status=SCHEDULED", "/?status=ON_HOLD", "/?status=CANCELLED", "/?status=ALL",
+        "/?region=metro", "/?region=regional", "/?region=regional&status=CONSTRUCTION",
+        "/?sort_by=customer_name&sort_order=asc", "/?sort_by=scheduled_date&sort_order=desc",
+        "/?sort_by=payment_amount&sort_order=desc", "/?filter_status=MEASURE", "/?filter_received_date={week_ago}",
+        "/?filter_product=장", "/?filter_notes=문", "/?filter_options=도어", "/?filter_payment_amount=1000000", "/?search={name}",
+        "/?search={phone}", "/?search={address}", "/?search={order}", "/?q={tail}", "/?filter_id={order}",
+        "/?filter_customer_name={name}", "/?filter_phone={tail}", "/?filter_address={address}",
+        "/?filter_manager_name={manager}", "/?filter_measurement_date={measured}", "/?filter_scheduled_date={built}", most=45))

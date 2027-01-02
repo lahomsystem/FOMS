@@ -11,6 +11,7 @@ from tools.qa.area_profiles import (
     Shot,
 )
 from tools.qa.page_steps import click, fill
+from tools.qa.real_orders import plan
 
 SUMMARY, ESTIMATE, SHEET = (click(spot) for spot in (
     "#erp-md-rail-summary-btn", "#erp-estimate-tab", "#erp-order-tab"))
@@ -37,4 +38,8 @@ PROFILE = AreaProfile(
         Shot("estimate", "견적서", (ESTIMATE,), optional=True)),
     phone_shots=(FIRST, Shot("estimate", "견적서", (ESTIMATE,), optional=True)),
     presses=(SUMMARY, ESTIMATE, SHEET, CALENDAR, fill("#erp-notes", "비고를 적음")),
-    phone_presses=(ESTIMATE, SHEET, fill("#erp-notes", "비고를 적음")))
+    phone_presses=(ESTIMATE, SHEET, fill("#erp-notes", "비고를 적음")),
+    stage_addresses=plan(
+        "/erp/orders/{order}",
+        "/edit/{order}", "/edit/{order}?open=erp-order", "/edit/{order}?open=erp-order&return_to=/erp/dashboard",
+        "/edit/{order}?return_to=/", "/api/foms/fragment/order/{order}/edit", "/api/orders/{order}/events", most=36))

@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from tools.qa.area_profiles import FIRST, AreaProfile, BehaveRun, ScreenRun, Shot
 from tools.qa.page_steps import click
+from tools.qa.real_orders import plan
 
 CARD = click(".foms-tablet-measure-card", 1)
 NEXT_CARD = click(".foms-tablet-measure-card", 2)
@@ -26,4 +27,7 @@ PROFILE = AreaProfile(
         Shot("tab", "금액 계산 칸", (click("[data-foms-tmf-tab]", 1),))),
     presses=(
         CARD, click("[data-foms-tmf] summary"), click("[data-foms-tmf-tab]", 1), click("[data-foms-tmf-tab]"), NEXT_CARD,
-        click("[data-measure-bucket]")))
+        click("[data-measure-bucket]")),
+    stage_addresses=plan(
+        "/erp/measurement", "/erp/measurement?date={today}", "/erp/measurement?date={measured}",
+        "/erp/measurement?date={measured}&focus_order={order}", "/api/orders/{order}/structured", most=40))

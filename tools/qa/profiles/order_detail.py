@@ -11,6 +11,7 @@ from tools.qa.area_profiles import (
     Shot,
 )
 from tools.qa.page_steps import click
+from tools.qa.real_orders import plan
 
 EXPAND = click(".foms-product-item__expand")
 
@@ -31,4 +32,7 @@ PROFILE = AreaProfile(
         BehaveRun("look", "order_detail", ("reading", "pictures", "label", "timeline")),
         BehaveRun("save", "order_detail", ("approve_refused", "override", "approving"))),
     phone_shots=(FIRST, Shot("item", "제품을 펼치거나 접음", (EXPAND,), optional=True)),
-    phone_presses=(EXPAND, EXPAND))
+    phone_presses=(EXPAND, EXPAND),
+    stage_addresses=plan(
+        "/erp/orders/{order}/mobile", "/erp/orders/{order}/mobile?return_to=/erp/construction", "/erp/orders/{order}/label",
+        "/api/foms/fragment/order/{order}/timeline", "/api/orders/{order}/qr.svg"))

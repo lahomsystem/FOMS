@@ -11,6 +11,7 @@ from tools.qa.area_profiles import (
     Shot,
 )
 from tools.qa.page_steps import click, fill
+from tools.qa.real_orders import plan
 
 SEARCH, EVERY = '[name="search"]', click("#select-all-trash")
 
@@ -46,4 +47,7 @@ PROFILE = AreaProfile(
         Shot("picked", "모두 고름", (EVERY,)),
         Shot("empty", "없는 말로 찾음", (fill(SEARCH, "없는말"),))),
     presses=(EVERY, EVERY, click('[name="selected_order"]', 1), fill(SEARCH, "없는말"), fill(SEARCH, "")),
-    phone_presses=(EVERY, click('[name="selected_order"]'), fill(SEARCH, "없는말"), fill(SEARCH, "")))
+    phone_presses=(EVERY, click('[name="selected_order"]'), fill(SEARCH, "없는말"), fill(SEARCH, "")),
+    stage_addresses=plan(
+        "/trash", "/trash?search=없는글", "/trash?search=장", "/trash?search=서울", "/trash?search={order}", "/trash?search={name}",
+        "/trash?search={tail}", most=30))

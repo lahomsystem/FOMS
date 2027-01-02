@@ -33,4 +33,6 @@ PROFILE = AreaProfile(
     behave=(BehaveRun("all", "operations"),),
     shots=(FIRST,),
     phone_shots=(FIRST,),
+    # 마지막 신호 뒤로 흐른 초라서 열 때마다 는다. 무엇이 실패했는지 글로 적힌 `detail` 은 그대로 견준다.
+    without_text=(r'\s*"(?:age_seconds|detail)": \d+,?',),
     stage_addresses=stage_addresses)

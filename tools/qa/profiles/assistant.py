@@ -35,4 +35,9 @@ PROFILE = AreaProfile(
         Shot("send", "보내기 화면", (go("/cs-agent/turns/11/send?c=uc-11"),)),
         Shot("edit", "수정하기 화면", (go("/cs-agent/turns/11/edit?c=uc-11"),))),
     presses=(BRAIN, RECORDS, click("[data-cs-reload]"), SWITCH),
-    phone_presses=(BRAIN, RECORDS, SWITCH))
+    phone_presses=(BRAIN, RECORDS, SWITCH),
+    # 상담 차례의 화면(`/cs-agent/turns/<번호>/…`)은 번호를 알려 주는 목록이 없어 넣지 못한다.
+    stage_addresses=lambda _get: [
+        "/admin/cs-agent", *(f"/api/admin/cs-agent/{name}" for name in ("state", "missing-products", "fix-proposals")),
+        *(f"/channel/wam/cs-draft{name}" for name in ("", "/", "/app.js", "/app-handoff.js", "/app-graft.js", "/app.css")),
+        "/api/cs-agent/pc-switch"])

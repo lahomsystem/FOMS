@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from tools.qa.area_profiles import ApiRun, AreaProfile
+from tools.qa.real_orders import plan
 
 PROFILE = AreaProfile(
     page="/api/orders/1/estimate-preview",
@@ -11,4 +12,6 @@ PROFILE = AreaProfile(
     tests="order_estimate.txt",
     api=(
         ApiRun("read", "order_estimate_read.txt"),
-        ApiRun("read-pg", "order_estimate_read.txt", pg=True)))
+        ApiRun("read-pg", "order_estimate_read.txt", pg=True)),
+    stage_addresses=plan(
+        "/api/orders/abc/estimate-preview","/api/orders/{order}/estimate-preview"))

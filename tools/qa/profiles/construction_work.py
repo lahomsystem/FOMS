@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from tools.qa.area_profiles import NEW_YEAR, ApiRun, AreaProfile, BehaveRun
 from tools.qa.page_steps import click
+from tools.qa.real_orders import plan
 
 READ, WRITE = "construction_work_read.txt", "construction_work_write.txt"
 SCRIPT = "construction_work"
@@ -28,4 +29,10 @@ PROFILE = AreaProfile(
         BehaveRun("gate", SCRIPT, ("phone_start", "phone_gate*", "phone_items")),
         BehaveRun("after", SCRIPT, ("phone_fail", "phone_undo", "phone_as_*"))),
     presses=(click('[data-bs-toggle="collapse"]'),),
-    phone_presses=(click(".fld-card__name"),))
+    phone_presses=(click(".fld-card__name"),),
+    stage_addresses=plan(
+        "/erp/construction/dashboard?view=fragment", "/erp/construction/dashboard?focus_order={order}",
+        "/erp/api/notifications", "/api/orders/completion?period=recent", "/api/orders/completion?period=recent&q={name}",
+        "/api/orders/{order}/structured", "/api/orders/{order}/attachments?category=construction",
+        "/api/orders/{order}/construction/visit-items", "/api/orders/{order}/construction/visit-items?date={built}",
+        "/api/orders/{order}/detail-payload", "/erp/construction/dashboard?focus_order={order}&view=fragment", most=50))

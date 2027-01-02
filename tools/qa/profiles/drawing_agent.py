@@ -28,4 +28,5 @@ PROFILE = AreaProfile(
     presses=(CHOOSE_LEFT, CHOOSE_BOTH),
     phone_presses=(CHOOSE_LEFT, CHOOSE_BOTH),
     # 누르면 곧바로 진짜 답으로 저장된다. 스테이징에서는 열어 보기만 한다.
-    stage_steps=lambda get, size: [])
+    stage_steps=lambda get, size: [],
+    stage_addresses=lambda _get: ["/erp/drawing-workbench/agent-note", "/api/drawing-agent/digest"])

@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from tools.qa.area_profiles import FIRST, ApiRun, AreaProfile, BehaveRun, ScreenRun, Shot
 from tools.qa.page_steps import click, key
+from tools.qa.real_orders import plan
 
 #: 날짜 고르기 창은 body 끝에 늦게 붙어, 바쁠 때는 찍힌 자리가 다르다.
 LATE = (".flatpickr-calendar",)
@@ -33,4 +34,8 @@ PROFILE = AreaProfile(
     shots=(FIRST, Shot("user", "내 메뉴", (click("#userDropdown"),), optional=True)),  # 태블릿에는 이 단추가 없다
     phone_shots=(FIRST,),
     presses=(click("#userDropdown"), key("Escape")),
-    phone_presses=())
+    phone_presses=(),
+    stage_addresses=plan(
+        "/admin", "/profile", "/erp/construction/dashboard", "/erp/completion", "/erp/drawing-workbench", "/erp/measurement",
+        "/erp/dashboard", "/add", "/erp/production/home", "/erp/shipment", "/wdcalculator", "/edit/{order}",
+        "/edit/{order}?embedded=1", most=21))

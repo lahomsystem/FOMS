@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 from tools.qa.area_profiles import ApiRun, AreaProfile
+from tools.qa.real_orders import plan
 
 PROFILE = AreaProfile(
     page="/api/channel/health",
@@ -17,4 +18,9 @@ PROFILE = AreaProfile(
         ApiRun("read-pg", "channel_push_read.txt", pg=True),
         ApiRun("send", "channel_push_send.txt"),
         ApiRun("send-pg", "channel_push_send.txt", pg=True),
-        ApiRun("busy-pg", "channel_push_busy.txt", pg=True)))
+        ApiRun("busy-pg", "channel_push_busy.txt", pg=True)),
+    stage_addresses=plan(
+        "/api/channel/health", "/api/channel/admin/delivery-status", "/api/channel/admin/delivery-status?limit=2",
+        "/api/channel/admin/delivery-status?limit=abc", "/api/channel/push-preview?order_id={order}",
+        "/api/channel/push-preview?order_id={order}&push_kind=as",
+        "/api/channel/push-preview?order_id={order}&push_kind=drawing_room", most=40))
