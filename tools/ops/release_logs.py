@@ -11,6 +11,7 @@ from collections import Counter, defaultdict
 from datetime import date, datetime, timedelta, timezone
 from itertools import count
 
+from tools.cron.compare_areas import SWITCH, WEB_PREFIX
 from tools.ops.railway_api import LIVE, TARGETS, commit_of, deployment, graphql
 from tools.ops.release_common import KST, TRIES, Service, korean_time, list_services, recent
 
@@ -56,6 +57,10 @@ query($environment: String!, $filter: String, $now: String, $count: Int) { envir
   environmentId: $environment, filter: $filter, anchorDate: $now, beforeLimit: $count) {
   message timestamp tags { deploymentId deploymentInstanceId } } }
 """
+_SETTINGS = """
+query($project: String!, $environment: String!, $service: String!) {
+  variables(projectId: $project, environmentId: $environment, serviceId: $service, unrendered: true) }
+"""
 
 
 def check_logs(target: str) -> bool:
@@ -91,11 +96,12 @@ def night_job(target: str) -> int:
 
 
 def night_areas(target: str) -> int:
-    """구역마다 며칠 밤 내리 똑같았는지 센다. 구역을 켤지 정할 때 본다. 지난밤에 견준 기록이 없으면 1.
+    """구역마다 며칠 밤 내리 똑같았는지 센다. 구역을 켤지 정할 때 본다. 지난밤에 견준 기록이 없거나 모르는 스위치가 있으면 1.
 
     다른 것이나 못 본 것이 있던 밤, 견주지 못한 밤, 웹 서버의 스위치를 받지 못한 밤에서 끊긴다.
     """
-    cron = next(service for service in list_services(target) if service.key == "cron")
+    services = {service.key: service for service in list_services(target)}
+    cron = services["cron"]
     nights: dict[date, set[str]] = {}
     for line in _from_cron(target, cron, '"미리 견주기 모음"', _MOST_NIGHTS):
         found, day = _GATHERED.match(line["message"].strip()), korean_time(line["timestamp"]).date()
@@ -112,7 +118,19 @@ def night_areas(target: str) -> int:
         rows[next(row for row in count() if area not in nights.get(last - timedelta(days=row), ()))].append(area)
     for row, areas in sorted(rows.items(), reverse=True):
         print(f"  {row}밤 내리 같음 {len(areas)}개: {', '.join(areas)}")
-    return 0
+    unknown = _not_handed_over(target, services)
+    if unknown:
+        print(f"실패: 웹 서버의 스위치 {len(unknown)}개를 새벽 작업이 모른다: {', '.join(unknown)}\n"
+              f"  이 스위치로 달라지는 화면은 견주지 못했다. {cron.name} 에 {WEB_PREFIX}<이름> 을 이어 준 뒤의 밤부터 센다.")
+    return int(bool(unknown))
+
+
+def _not_handed_over(target: str, services: dict[str, Service]) -> list[str]:
+    """웹 서버에는 있는데 새벽 견주기에 넘기지 않은 기능 스위치의 이름. 값은 어디에도 남기지 않는다."""
+    project, environment, _names = TARGETS[target]
+    web, cron = (graphql(_SETTINGS, {"project": project, "environment": environment, "service": services[key].id},
+                         tries=TRIES)["variables"] for key in ("web", "cron"))
+    return sorted(name for name in web if SWITCH.fullmatch(name) and WEB_PREFIX + name not in cron)
 
 
 def _that_night(place: dict, wanted: str) -> list[dict]:

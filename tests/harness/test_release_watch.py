@@ -41,6 +41,7 @@ class FakeServer:
         self.night: list[str] = []
         self.night_image = NEW
         self.gathered: list[dict] = []  # 새벽 견주기가 밤마다 맨 끝에 남긴 줄
+        self.settings = {"FOMS": ["FOMS_ORDER_HOLD", "SECRET_KEY"], "FOMS-cron": ["WEB__FOMS_ORDER_HOLD"]}
         self.answers_rollback = True
         self.rollbacks: list[str] = []
 
@@ -73,6 +74,8 @@ class FakeServer:
             if "모음" in asked["filter"]:
                 return {"environmentLogs": self.gathered}
             return {"environmentLogs": [_line(text, f"FOMS-cron {self.night_image}") for text in self.night]}
+        if "variables(" in query:
+            return {"variables": dict.fromkeys(self.settings[asked["service"]], CUSTOMER)}
         if "deployments(" in query:
             name = asked["input"]["serviceId"]
             states = self.states[name]
@@ -283,6 +286,15 @@ def test_a_night_that_ran_twice_must_be_clean_both_times(server: FakeServer, cap
                        *_nights(_gathered("completion", "records"))]
     assert release_watch.main(["--target", "staging", "night-areas"]) == 0
     assert capsys.readouterr().out.endswith("  2밤 내리 같음 1개: completion\n  0밤 내리 같음 1개: records\n")
+
+
+def test_night_areas_tells_which_switches_the_night_did_not_know(server: FakeServer, capsys: pytest.CaptureFixture[str]) -> None:
+    server.gathered = _nights(_gathered("completion"))
+    server.settings["FOMS"] += ["FOMS_NEW_THING", "FOMS_SHARED_KEY"]
+    assert release_watch.main(["--target", "staging", "night-areas"]) == 1
+    said = capsys.readouterr().out
+    assert "1밤 내리 같음 1개: completion\n실패: 웹 서버의 스위치 1개를 새벽 작업이 모른다: FOMS_NEW_THING\n" in said
+    assert CUSTOMER not in said
 
 
 def test_night_areas_fails_without_last_night(server: FakeServer) -> None:
