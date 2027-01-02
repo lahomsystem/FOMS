@@ -3,8 +3,11 @@ from __future__ import annotations
 
 import json
 
-from tools.qa.behave.production_floor_open import GUARD, NO, REASON, REASON_OK, YES, again, click_and_wait, home, later, send, sheet
+from tools.qa.behave.production_floor_open import GUARD, NO, REASON_OK, YES, again, click_and_wait, home, later, send, sheet
 from tools.qa.behave.tab import Tab
+
+#: 보류 창의 까닭과 [보류하기] · [보류 풀기].
+HOLD_REASON, HOLD_OK = "label.hd-r", '[data-press="ok"]'
 
 
 def pane(number: int) -> str:
@@ -46,38 +49,40 @@ def steps_row(tab: Tab) -> None:
     click_and_wait(tab, '[data-foms-prod-edit="off"]', "고치기 끔")
 
 
-def hold_button(number: int) -> str:
-    return f'{pane(number)} [data-tablet-sheet-action="production-hold"]'
+def hold_button(number: int, act: str = "hold") -> str:
+    return f'{pane(number)} [data-hold-do="{act}"]'
 
 
 def steps_hold(tab: Tab) -> None:
-    """까닭을 적어 보류하고 푼다. 그만두면 그대로다."""
+    """까닭을 골라 보류하고 푼다. 그만두면 그대로다."""
     steps(tab, 8, "cut")
-    tab.click(hold_button(8), name="보류 창")
+    tab.click(hold_button(8), name="보류 창", ms=1200)
     tab.key("Escape", "그만둠")
-    tab.press(hold_button(8))
-    tab.visible(REASON).first.fill("색을 다시 고르는 중")
-    click_and_wait(tab, REASON_OK, "보류")
-    tab.click(hold_button(8), name="보류 해제 창", ms=GUARD)
-    later(tab)
-    tab.click(NO, name="해제를 그만둠")
-    tab.press(hold_button(8), ms=GUARD)
-    later(tab)
-    click_and_wait(tab, YES, "보류 해제")
+    tab.press(hold_button(8), ms=1200)
+    tab.click(HOLD_REASON, 0, name="까닭 첫째")
+    click_and_wait(tab, HOLD_OK, "보류")
+    tab.click(hold_button(8, "free"), name="보류 해제 창", ms=GUARD)
+    tab.key("Escape", "해제를 그만둠")
+    tab.press(hold_button(8, "free"), ms=GUARD)
+    click_and_wait(tab, HOLD_OK, "보류 해제")
 
 
 def steps_refused(tab: Tab) -> None:
-    """그사이 다른 창에서 보류해 완료가 거절된다. 고장 난 저장과 거절된 보류도 본다."""
+    """고장 난 저장과 거절된 보류. 그사이 다른 창에서 보류해도 완료는 저장된다."""
     steps(tab, 15, "inspect")
     tab.answer("**/production/steps", 500, json.dumps({"success": False, "error": "저장하지 못했습니다"}))
     finish(tab, "고장", 1500)
     tab.real_answer("**/production/steps")
+    tab.press(hold_button(15), ms=1200)
+    tab.press(HOLD_REASON)
+    tab.answer("**/api/orders/15/hold", 403, json.dumps({"success": False, "error": "반장만 할 수 있습니다"}))
+    tab.click(HOLD_OK, name="거절된 보류", ms=1500)
+    tab.real_answer("**/api/orders/15/hold")
+    steps(tab, 15, "inspect")
     send(tab, "먼저 보류", "/api/orders/15/production/hold", {"active": True, "reason": "먼저 멈춤"})
     finish(tab, "보류된 줄 모르고 완료", 1500)
     send(tab, "보류 풀기", "/api/orders/15/production/hold", {"active": False})
-    tab.answer("**/production/hold", 403, json.dumps({"success": False, "error": "반장만 할 수 있습니다"}))
-    tab.press(hold_button(15))
-    tab.click(REASON_OK, name="거절된 보류", ms=1500)
+    send(tab, "처음대로", "/api/orders/15/production/steps", {"key": "assemble", "done": False})  # 다음 장면이 이 공정을 다시 끝낸다
 
 
 def steps_undo_refused(tab: Tab) -> None:

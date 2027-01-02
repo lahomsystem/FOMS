@@ -94,7 +94,10 @@ def customer_ok_part(tab: Tab) -> None:
     desk.press('[data-bs-target="#dwTransferModal"]', ms=1200)
     desk.put("#dw-transfer-files", picture("left.png", 51), picture("right.png", 52))
     desk.pick("#dw-transfer-mode", "APPEND")
-    desk.click("#btn-submit-transfer", name="전달하기", ms=5000)
+    for name in ("왼쪽", "오른쪽"):
+        desk.click("#btn-submit-transfer", name=f"제품을 묻는 {name} 도면", ms=2500)
+        desk.click('#dwTransferModal [data-dc="item"][aria-pressed="false"]', 0, name=f"{name} 도면의 제품", ms=900)
+    desk.click("#btn-submit-transfer", name="전달하기", ms=6500)
     desk.click('[data-bs-target="#dwCustomerOkModal"]', name="고객컨펌 창", ms=1500)
     desk.click('[data-ok-set]', 1, name="첫 제품 취소로")
     desk.click("[data-ok-reason]", 0, name="까닭 첫째")

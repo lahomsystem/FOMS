@@ -62,6 +62,9 @@ def sheet_steps_refused(tab: Tab) -> None:
     tab.click(STEP.format("assemble"), name="그사이 보류된 주문의 조립")
     elsewhere(tab, "/api/orders/15/production/hold", {"active": False})
     tab.reload()
+    done = STEP.format("assemble") + '[aria-pressed="true"]'
+    if tab.visible(done).count():  # 보류 스위치를 켜면 보류한 주문도 공정을 저장한다. 다음 장면을 위해 처음대로 돌려놓는다.
+        tab.click(done, name="조립 되돌리기")
 
 
 def sheet_no_right(tab: Tab) -> None:
@@ -124,18 +127,17 @@ def sheet_drawings(tab: Tab) -> None:
 
 
 def sheet_hold(tab: Tab) -> None:
-    """보류를 걸고 푼다. 사유 창은 닫았다가 다시 연다."""
-    hold = ACT.format("hold")
+    """보류를 걸고 푼다. 보류한 채로 제작 완료를 누르면 먼저 묻는다."""
     on_sheet(tab, 14)
-    tab.click(hold, name="보류")
-    tab.click(REASON_CLOSE, name="사유 창 닫기")
-    tab.click(hold, name="다시 보류")
-    tab.page.fill("[data-foms-reason-detail]", "판이 덜 왔습니다")
-    renew(tab, REASON_SEND, "보류하기")
-    tab.click(hold, name="보류 해제")
+    tab.click('[data-hold-do="hold"]', name="보류 창", ms=1200)
     tab.key("Escape", name="Esc 로 닫기")
-    tab.click(hold, name="다시 해제")
-    renew(tab, YES, "해제하기")
+    tab.click('[data-hold-do="hold"]', name="다시 보류 창", ms=1200)
+    tab.click("label.hd-r", 0, name="까닭 첫째")
+    renew(tab, '[data-press="ok"]', "보류하기")
+    tab.click(COMPLETE, name="보류한 채 제작 완료", ms=1500)
+    tab.key("Escape", name="Esc")
+    tab.click('[data-hold-do="free"]', name="보류 푸는 창", ms=1200)
+    renew(tab, '[data-press="ok"]', "보류 풀기")
 
 
 def sheet_start(tab: Tab) -> None:
@@ -389,13 +391,11 @@ def pc_finish(tab: Tab) -> None:
 
 
 def pc_steps(tab: Tab) -> None:
-    """PC 에서도 도면이 없는 주문은 공정 칸을 바로 누르고, 불량 창과 사유 창을 쓴다."""
+    """PC 에서도 도면이 없는 주문은 공정 칸을 바로 누르고, 불량 창을 쓴다."""
     on_edit(tab, f"{SHEET}13", "작업 시트 13")
     tab.click("[data-foms-defect-open]", name="불량 창")
     tab.click(CHIP, 0, name="첫 사유")
     tab.click(SEND, name="알리기", ms=2000)
-    tab.click(ACT.format("hold"), name="보류")
-    tab.key("Escape")
     renew(tab, '[data-foms-prod-edit="off"]', "고치기 끄기")
 
 

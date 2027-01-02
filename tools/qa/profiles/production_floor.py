@@ -67,7 +67,10 @@ PROFILE = AreaProfile(
         ScreenRun("press-pc", "production_floor_screens_pc.txt", ("pc",), without=SPIN),
         ScreenRun("press-phone", "production_floor_screens_phone.txt", ("phone",), without=SPIN),
         ScreenRun("off", "production_floor_off.txt", ("pc", "tablet"), env=OFF)),
-    behave=(BehaveRun("board", "production_floor"), BehaveRun("sheet", "production_sheet")),
+    # 보류 단추는 이 스위치를 켰을 때의 것이다. 운영도 켜 둔다.
+    behave=(
+        BehaveRun("board", "production_floor", env=("FOMS_ORDER_HOLD=1",)),
+        BehaveRun("sheet", "production_sheet", env=("FOMS_ORDER_HOLD=1",))),
     shots=SHOTS,
     phone_shots=SHOTS,
     presses=PRESSES,

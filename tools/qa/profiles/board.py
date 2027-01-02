@@ -65,7 +65,8 @@ PROFILE = AreaProfile(
         BehaveRun("rows", "board", ("rows", "change_dates", "choose_many", "columns")),
         BehaveRun("tablet", "board", ("sheet", "sheet_read_only", "sheet_refused")),
         BehaveRun("home", "board_phone", ("calendar", "day_list", "day_refused", "colors")),
-        BehaveRun("queue", "board_phone", ("home_links", "queue"))),
+        BehaveRun("queue", "board_phone", ("home_links", "queue")),
+        BehaveRun("hold", "order_hold", env=("FOMS_ORDER_HOLD=1",))),
     shots=(
         FIRST,
         Shot("stage", "실측 단계", (MEASURE_STAGE,)),
