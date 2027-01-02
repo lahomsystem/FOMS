@@ -19,6 +19,9 @@ import pytest
 sync_api = pytest.importorskip("playwright.sync_api")
 
 LOCKS = "() => [document.documentElement.className, document.body.className].join(' ')"
+GATE_BUTTON = '.fld-card [data-action="openCompleteGate"]'
+#: 시공 기사가 오가는 화면을 모두 새 코드로 켠 모양.
+NEW_CODE = {"FOMS_NEW_AREAS": "frame,construction_home,construction_work,remake,ship_board,ship_assign,as_installer"}
 
 
 def _swipe_up(cdp, page) -> int:
@@ -85,7 +88,8 @@ def _tap_tab(page, label: str) -> None:
     )
 
 
-def test_tab_swap_with_sheet_open_keeps_page_scrollable() -> None:
+@pytest.mark.parametrize("env", [{}, NEW_CODE], ids=["옛 코드", "새 코드"])
+def test_tab_swap_with_sheet_open_keeps_page_scrollable(env: dict[str, str]) -> None:
     pytest.importorskip("tools.qa.mockup_compare")  # 화면 시험 도구가 없는 가지(운영 승격 가지)에서는 건너뛴다 — fixtures 폴더만 넘어가도 속지 않게 실제로 쓰는 모듈로 잰다
     from tools.qa import mockup_extract as mx
     from tools.qa.fixtures import FixtureServer
@@ -96,7 +100,7 @@ def test_tab_swap_with_sheet_open_keeps_page_scrollable() -> None:
             ctx = mx.make_context(pw, "phone")
         except Exception as exc:  # 주 CI 는 브라우저가 없다
             pytest.skip(f"크롬 없음: {exc}")
-        srv = FixtureServer("installer_dayoff").start()
+        srv = FixtureServer("installer_dayoff", env=env).start()
         try:
             page = ctx.new_page()
             ctx.route(OUTSIDE, _outside)
@@ -112,7 +116,9 @@ def test_tab_swap_with_sheet_open_keeps_page_scrollable() -> None:
             assert _swipe_up(cdp, page) > 100, "대조군: 창을 열기 전에는 손가락으로 밀면 내려가야 한다"
 
             # 완료 준비 창을 연 채로 출고 탭 → 다시 시공 탭(가운데만 갈아 끼움)
-            page.evaluate("window.openCompleteGate(document.querySelector('.fld-card[data-order-id]').dataset.orderId)")
+            page.on("dialog", lambda asked: asked.accept())
+            page.click('.fld-card [data-action="startConstruction"]')
+            page.click(GATE_BUTTON, timeout=60_000)
             page.wait_for_timeout(500)
             assert "foms-cgate-open" in page.evaluate(LOCKS)
             _swap(page, scripts, lambda: _tap_tab(page, "출고"))

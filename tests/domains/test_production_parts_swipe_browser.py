@@ -31,6 +31,17 @@ from tests.support.production_pen_storage import storage  # noqa: F401 — fixtu
 
 sync_api = pytest.importorskip("playwright.sync_api")
 HOST = "foms.test"
+PEN_SAVE = '[data-pp-pen="save"]'
+SWITCH = "FOMS_NEW_AREAS"
+#: 공장 화면과 그 화면이 부르는 저장을 모두 새 코드로 켠 모양.
+NEW_CODE = "production_floor,production_marks,production_steps,production_materials,packing,remake,frame,alerts,files"
+
+
+@pytest.fixture(params=["", NEW_CODE], ids=["옛 코드", "새 코드"], autouse=True)
+def code(request, monkeypatch) -> str:
+    """같은 시험을 옛 코드와 새 코드로 한 번씩 돌린다."""
+    monkeypatch.setenv(SWITCH, request.param)
+    return request.param
 
 
 def _order(name: str, n: int):
@@ -84,8 +95,14 @@ def _open(browser, app, who):
     page.errors, page.pics = [], []
     page.on("pageerror", lambda e: page.errors.append(str(e)[:200]))
     page.goto(f"http://{HOST}{PARTS}", wait_until="domcontentloaded")
-    page.wait_for_function("window.FomsPartsSwipe && window.FomsPartsCrew")
+    _ready(page)
     return page
+
+
+def _ready(page) -> None:
+    """화면 스크립트가 모두 붙을 때까지 기다린다."""
+    page.wait_for_load_state("load")
+    page.wait_for_timeout(300)
 
 
 def _shot(page, name: str) -> None:
@@ -268,7 +285,7 @@ def test_담은_장도_크게_보기_차례에_남는다(app, cohort, browser): 
     assert _where(page)[0] == "1 / 2" and "가람" in _where(page)[1]
     assert work_words.done("cut") in _says(page.locator("[data-pp-v-act]"))
     page.reload(wait_until="domcontentloaded")  # 다시 받은 판도 같다
-    page.wait_for_function("window.FomsPartsSwipe")
+    _ready(page)
     _card(page, b).locator("[data-pp-open]").first.click()
     assert _where(page)[0].endswith("/ 2")
     assert not page.errors, page.errors
@@ -312,7 +329,7 @@ def test_기본인_장에_같이_작업하고_작업_중인_장에_기본을_누
 
     _press(second, _card(second, b).locator('[data-pp-act="take"]'), "document.querySelectorAll('[data-pp-away]').length === 2")
     first.reload(wait_until="domcontentloaded")
-    first.wait_for_function("window.FomsPartsCrew")
+    _ready(first)
     assert _says(_card(first, a).locator("[data-pp-actbox]")) == "김재단 작업 중 기본 이시영 › 재단 같이 작업"
     assert _says(_card(first, b).locator("[data-pp-actbox]")) == "김재단 작업 중 › 기본 재단 같이 작업"
     _shot(first, "r6held")
@@ -326,7 +343,7 @@ def test_기본인_장에_같이_작업하고_작업_중인_장에_기본을_누
     login(client, cutter)
     assert mark(client, a, 0, "cut", "done", "need").status_code == 200
     first.reload(wait_until="domcontentloaded")
-    first.wait_for_function("window.FomsPartsCrew")
+    _ready(first)
     first.locator("button:visible").filter(has_text="완료").first.click()
     done = _card(first, a).locator("[data-pp-actbox] .pp-donebox:visible")  # 남이 끝낸 장 — 목업대로 초록 상자 두 줄(사장님 2026-12-23)
     assert "김재단" in _says(done) and _says(done).endswith("기본 이시영")
@@ -370,7 +387,8 @@ def writing(app, cohort, browser, storage, monkeypatch):  # noqa: F811
     _day_answers(page, app, who)
     _card(page, order).locator("[data-pp-open]").first.click()
     page.locator("[data-pp-pen-open]").click()
-    page.wait_for_function("window.FomsPen && FomsPen.editing() && document.querySelector('[data-pp-ink]')")
+    page.locator("[data-pp-ink]").wait_for(state="attached")
+    page.locator(PEN_SAVE).wait_for(state="visible")
     page.wait_for_timeout(600)
     box = page.locator("[data-pp-v-zoom]").bounding_box()
     x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
@@ -414,7 +432,7 @@ def test_쓰는_사이_도면이_바뀌면_이전_기록으로_남고_새_도면
     page.wait_for_function("s => document.querySelector('[data-pp-v-img]').getAttribute('src') !== s", arg=was)
     assert "바뀌기 전 도면" in _says(page.locator("[data-pp-pmeta]"))
     _shot(page, "pen_swap_old")
-    assert page.evaluate("FomsPen.editing()") is False and fresh != order.keys[0]
+    assert not page.locator(PEN_SAVE).is_visible() and fresh != order.keys[0]
     assert not page.errors, page.errors
 
 
@@ -429,7 +447,7 @@ def test_쓰는_중에_급한_알림을_확인하면_먼저_묻는다(writing):
     _shot(page, "pen_leave_ask")
     ask.get_by_role("button", name="계속 쓰기").click()
     page.wait_for_timeout(300)
-    assert ask.count() == 0 and page.url == at and page.evaluate("FomsPen.editing()") is True
+    assert ask.count() == 0 and page.url == at and page.locator(PEN_SAVE).is_visible()
     page.evaluate(acked % order.id)
     with page.expect_navigation():
         ask.get_by_role("button", name="저장하지 않고 이동").click()
