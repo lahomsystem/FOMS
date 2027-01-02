@@ -79,10 +79,7 @@ def _message(result: BulkResult) -> str:
     if OVERRIDE_REQUIRED in notes and result.updated == 0:
         notes[OVERRIDE_REQUIRED] = OVERRIDE_BLOCK_MESSAGE
     if result.held:
-        as_kept = notes.pop(AS_KEPT, None)
         notes[_HELD] = f"{len(result.held)}건은 보류 중이라 바꾸지 않았습니다."
-        if as_kept:
-            notes[AS_KEPT] = as_kept
     return " ".join(notes.values())
 
 

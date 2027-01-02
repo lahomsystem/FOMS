@@ -158,6 +158,15 @@ def test_as_kept(both: one.Both) -> None:
     assert "AS 표시는 그대로 남습니다" in body["message"]
 
 
+def test_kept_and_held_together(both: one.Both, monkeypatch: pytest.MonkeyPatch) -> None:
+    """AS 표시를 남긴 주문과 보류한 주문이 섞여 있어도 안내 글의 차례가 같다. 보류 글이 맨 뒤다."""
+    monkeypatch.setenv("FOMS_ORDER_HOLD", "1")
+    kinds = ["AS 열림", "보류", "실측", "생산"]
+    (code, body), _, _ = both(lambda d: _send(d, [d.order(**KINDS[k]) for k in kinds], "DRAWING", include_as=True))
+    assert (code, body["updated"], body["as_overlay_kept"]) == (200, 2, [1_040_001]), body
+    assert body["message"].endswith("AS 표시는 그대로 남습니다. 1건은 보류 중이라 바꾸지 않았습니다."), body["message"]
+
+
 # ── 뚫기와 완료 ──────────────────────────────────────────────────────
 
 
