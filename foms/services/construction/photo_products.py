@@ -100,10 +100,14 @@ class _Groups:
     """묶음을 처음 쓰일 때 만든다. 시공자 묶음은 사진이 없어도 처음부터 있다.
 
     둘이 함께 맡은 제품은 두 이름을 같이 적은 묶음에 모은다. 함께 맡은 제품만 있는 사람은 혼자 묶음을 사진이 있을 때만 보인다.
+    함께 맡은 사람 가운데 안 올린 사람이 있으면 올린 사진을 함께 묶음에 모으고(:meth:`join_partners`), 모두 올렸으면 사람마다 둔다.
     둘 가운데 한 사람이 제품을 고르지 않고 올린 사진이 있으면, 함께 맡은 제품의 사진일 수 있어 빈 묶음은 보이지 않는다.
+    제품마다 시공자를 나누지 않은 집은 모두가 함께 맡은 것으로 본다.
     """
 
     def __init__(self, names: list[str], products: list[tuple[str, str, list[str]]]) -> None:
+        if not any(owners for _, _, owners in products):
+            products = [("", "", names)]
         self.rows: dict[str, dict[str, Any]] = {_owners_key([name]): self._worker([name]) for name in names}
         for _, product, owners in products:
             if owners:
@@ -126,6 +130,28 @@ class _Groups:
         self.put(key, photo_id)
         return True
 
+    def join_partners(self, photo_ids: list[int]) -> None:
+        """함께 맡은 사람 가운데 안 올린 사람이 있으면, 올린 사람의 사진을 모두의 이름을 적은 묶음으로 옮긴다.
+
+        함께 맡은 묶음이 하나뿐인 사람의 사진만 옮긴다. 혼자 맡은 제품이 있거나 함께 맡은 묶음이 둘이면 어느 쪽 사진인지 알 수 없다.
+
+        Args:
+            photo_ids: 그 집 사진 번호, 보일 차례대로.
+        """
+        teams = [row for row in self.rows.values() if len(row.get("people", [])) > 1]
+        for team in teams:
+            solo = {_owners_key([name]): name for name in team["people"]}
+            movable = [key for key in solo if key in self._loose & self._only_together
+                       and sum(solo[key] in other["people"] for other in teams) == 1]
+            if not movable or solo.keys() <= self._loose:
+                continue
+            if not team["photo_ids"]:  # 제품 칸에 올린 사진이 섞이면 누가 올렸는지 한 줄로 적을 수 없다
+                team["by"] = [solo[key] for key in movable]
+            moved = {photo_id for key in movable for photo_id in self.rows[key]["photo_ids"]} | set(team["photo_ids"])
+            team["photo_ids"] = [photo_id for photo_id in photo_ids if photo_id in moved]
+            for key in movable:
+                self.rows[key]["photo_ids"] = []
+
     def _hidden(self, key: str, row: dict[str, Any]) -> bool:
         if row["photo_ids"]:
             return False
@@ -145,7 +171,7 @@ class _Groups:
         for row in rows:
             by, items = row.pop("by", []), row.pop("items", [])
             row.setdefault("people", [])
-            row["note"] = " · ".join(by) + " 님이 올림" if by else " · ".join(items)
+            row["note"] = " · ".join(filter(None, [*items, " · ".join(by) + " 님이 올림" if by else ""]))
         return rows
 
 
@@ -159,6 +185,7 @@ def group_photos(sd: Any, photos: Iterable[tuple[int, Optional[int]]],
     """공동 시공한 집의 시공 사진을 사람마다 묶는다. 혼자 시공한 집은 빈 목록.
 
     제품 칸에 올린 사진은 그 제품을 맡은 사람에게, 제품을 모르는 사진은 올린 사람에게 준다.
+    함께 시공했는데 안 올린 사람이 있으면 올린 사진에 함께 시공한 사람의 이름을 모두 적는다(사장님 2027-01-02).
 
     Args:
         sd: 주문 ``structured_data``(읽기만).
@@ -166,7 +193,7 @@ def group_photos(sd: Any, photos: Iterable[tuple[int, Optional[int]]],
         uploaders: 올린 사람 번호마다 이름.
 
     Returns:
-        ``[{"kind", "name", "people", "note", "photo_ids"}]``. people 은 시공자 묶음의 사람들(둘이 함께면 둘). kind 는 worker(시공자) · other(명단에 없는 시공팀 · 시공자를
+        ``[{"kind", "name", "people", "note", "photo_ids"}]``. people 은 시공자 묶음의 사람들(함께 맡았으면 여럿). kind 는 worker(시공자) · other(명단에 없는 시공팀 · 시공자를
         안 적은 제품) · shared(여러 제품이 함께 나온 사진) · office(시공팀이 아닌 사람).
     """
     people = [p["name"] for p in installer_products(sd) if p["name"]] or main_names(sd)
@@ -176,11 +203,12 @@ def group_photos(sd: Any, photos: Iterable[tuple[int, Optional[int]]],
     names_of = {uid: names for uid, _, names in products}
     saved = _photo_items(sd)
     groups = _Groups(people, products)
+    photos = list(photos)
     for photo_id, user_id in photos:
         who = uploaders.get(user_id) if user_id else None
         ref = saved.get(str(photo_id), "")
         by = who.name if who else ""
-        if ref == SHARED:
+        if ref == SHARED and products:
             groups.put("shared", photo_id, "shared", _SHARED_NAME, by)
         elif names_of.get(ref):
             groups.put(_owners_key(names_of[ref]), photo_id)
@@ -188,6 +216,7 @@ def group_photos(sd: Any, photos: Iterable[tuple[int, Optional[int]]],
             groups.put("none", photo_id, "other", _NO_WORKER)
         else:
             _put_by_uploader(groups, photo_id, who)
+    groups.join_partners([photo_id for photo_id, _ in photos])
     return groups.result()
 
 
