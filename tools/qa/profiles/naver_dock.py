@@ -11,6 +11,7 @@ from tools.qa.profiles.naver_desk import DESK
 #: 다른 탭으로 넘어갈 때 잠깐 도는 표시. 찍는 때에 따라 남아 있기도 해서 견주지 않는다.
 SPINNER = (".spinner-border.spinner-border-sm.text-primary",)
 FAB = click("#erpNaverDockFab")
+CHIP = click("[data-naver-dock-open]")
 SHUT = click("[data-naver-dock-close]")
 CHIPS = tuple(click(f"[data-naver-dock-target={field}]") for field in ("color", "spec_width", "product_name"))
 FILL = click("[data-naver-dock-fill-all]")
@@ -35,9 +36,9 @@ def stage_addresses(get: Get) -> list[str]:
 
 
 def stage_steps(get: Get, size: str) -> list[Step]:
-    """진짜 주문 넷의 네이버 창을 연다. 휴대폰과 태블릿은 단추를 눌러야 나온다."""
+    """진짜 주문 넷의 네이버 창을 연다. 휴대폰은 맨 위의 단추를 눌러야 나오고, 태블릿에는 여는 단추가 없다."""
     pages = [go(address) for address in stage_addresses(get)[1:4]]
-    return pages if size == "pc" else [FAB, SHUT, *(step for page in pages for step in (page, FAB, SHUT))]
+    return pages if size != "phone" else [CHIP, SHUT, *(step for page in pages for step in (page, CHIP, SHUT))]
 
 
 PROFILE = AreaProfile(
