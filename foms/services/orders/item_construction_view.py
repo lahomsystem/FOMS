@@ -47,6 +47,7 @@ __all__ = [
     "partial_visit_closed",
     "production_split_listed",
     "split_production_candidate_ids",
+    "is_started",
     "visit_day",
     "visit_open",
 ]
@@ -54,6 +55,9 @@ __all__ = [
 #: [시공 불가] 줄의 머리말 — 시공 단계 "시공 불가 → …", 생산 단계(방문만 닫음) "시공 불가 (단계 그대로) → …".
 FAIL_NOTE_PREFIX = "시공 불가"
 _START_NOTE = "시공 시작"
+#: 취소 단추가 남기는 줄. 맨 뒤 처리부터 취소하므로 앞의 같은 줄 하나를 없던 일로 친다.
+_START_UNDONE_NOTE = "시공 시작 취소"
+_CLOSE_UNDONE_NOTES = frozenset({"오늘 시공 끝 취소", "시공 불가 취소"})
 PRODUCTION_STAGE_CODES = ("PRODUCTION", "생산")
 #: [되돌리기]가 열리는 주 단계(``read_main_stage`` 값) — 서버 되돌리기와 같은 조건(결정 N9).
 _UNDO_MAIN_STAGES = ("PRODUCTION", "CONSTRUCTION")
@@ -75,19 +79,29 @@ def _label(day: Any) -> str:
 
 
 def _last_note_indexes(sd: dict) -> tuple[int, int]:
-    """(마지막 "시공 시작" 줄 위치, 마지막 방문 닫는 줄["부분 시공 끝" · "시공 불가"] 위치). 없으면 -1."""
+    """(마지막 "시공 시작" 줄 위치, 마지막 방문 닫는 줄["부분 시공 끝" · "시공 불가"] 위치). 취소한 줄은 세지 않는다. 없으면 -1."""
     workflow = sd.get("workflow")
     history = workflow.get("history") if isinstance(workflow, dict) else None
-    start = partial = -1
+    starts: list[int] = []
+    closes: list[int] = []
     for index, entry in enumerate(history if isinstance(history, list) else []):
         if not isinstance(entry, dict):
             continue
         note = str(entry.get("note") or "").strip()
-        if note == _START_NOTE:
-            start = index
+        if note == _START_UNDONE_NOTE:
+            del starts[-1:]
+        elif note in _CLOSE_UNDONE_NOTES:
+            del closes[-1:]
+        elif note == _START_NOTE:
+            starts.append(index)
         elif note.startswith((PARTIAL_VISIT_NOTE_PREFIX, FAIL_NOTE_PREFIX)):
-            partial = index
-    return start, partial
+            closes.append(index)
+    return starts[-1] if starts else -1, closes[-1] if closes else -1
+
+
+def is_started(structured_data: Any) -> bool:
+    """취소하지 않은 "시공 시작" 줄이 있다."""
+    return _last_note_indexes(_sd(structured_data))[0] >= 0
 
 
 def partial_visit_closed(structured_data: Any) -> bool:
