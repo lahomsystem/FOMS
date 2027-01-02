@@ -35,6 +35,9 @@ FACTS = ("name", "phone", "tail", "address", "full_address", "manager", "worker"
 DAYS = {"today": 0, "yesterday": -1, "tomorrow": 1, "week_ago": -7, "next_week": 7, "month_ago": -30, "next_month": 30,
         "year_ago": -365}
 
+#: 할 일이 아직 없는 주문의 `/quest` 는 물을 때마다 그 시각으로 지어 답한다. 구역 목록의 `without_text` 에 넣는다.
+QUEST_MADE_NOW = r'\s*"(?:created|updated)_at": "[^"]*",?'
+
 
 def json_at(get: Get, path: str, *keys: str) -> Any:
     """JSON 답의 그 칸. 열리지 않거나 칸이 없으면 빈 목록."""
