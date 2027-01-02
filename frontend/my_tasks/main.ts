@@ -1,4 +1,4 @@
-/** 영업 '내 할 일'의 시작 파일. 문서마다 한 번만 돈다. */
+/** 영업팀과 회계팀의 '내 할 일'의 시작 파일. 문서마다 한 번만 돈다. */
 import { startActions } from './actions/start';
 import { startDesk } from './desk/start';
 import { openBoard } from './lib/board';

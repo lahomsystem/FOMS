@@ -3,10 +3,12 @@
  *
  * 내역 창이 그려진 뒤 installer-pay-detail.js 가 P.inquiryPanel 을 부른다(창은 매번 통째로 다시 그려지므로 멱등).
  *   - 창 머리 아래 '기사님 문의 N건' 띠 · 문의가 달린 날짜 줄은 노랗게 · 그 줄 바로 아래에 문의 상자
- *   - 상자: 물은 날 · 주문 · 고객 · 제품 · 기사님 글 · 보낸 때 · [답 보내기](PUT /api/installer-pay/inquiries/<id>) · [자수 고치기](직접 고치기 창) · [기사님께 전화]
+ *   - 답을 기다리는 문의만 그린다. 답한 문의는 기록만 남고 창에서는 사라진다(2027-01-01 사장님 "답한 문의는 안보이기").
+ *   - 상자: 물은 날 · 주문 · 고객 · 제품 · 기사님 글 · 보낸 때 · [답 보내기](PUT /api/installer-pay/inquiries/<id>) · [이 시공비로 가기](installer-pay-url.js) ·
+ *     [자수 고치기](직접 고치기 창) · [기사님께 전화]
  *   - 알림에서 온 주소의 ip_ask(문의 번호)는 그 상자로 내려가 눈에 띄게 한다.
- * P.inquiryGuard 는 [확인 끝] 직전에 답 안 한 문의가 있는지 묻는다(installer-pay-close.js 가 부른다).
- * 돈 셈은 하지 않는다. 문의 자료는 서버 GET /api/installer-pay/inquiries?month= 가 준 그대로.
+ * 표 위의 '답을 기다리는 문의' 띠와 이름 옆 알약은 installer-pay-url.js 가 받아 둔 ctx.inqWaiting 으로 그린다.
+ * P.inquiryGuard 는 [확인 끝] 직전에 답 안 한 문의가 있는지 묻는다(installer-pay-close.js 가 부른다). 돈 셈은 하지 않는다. 문의 자료는 서버 GET /api/installer-pay/inquiries?month= 가 준 그대로.
  */
 (function () {
   'use strict';
@@ -27,13 +29,16 @@
       c.list = ((body.data || {}).inquiries) || [];
       c.at = Date.now();
       c.promise = null;
+      ctx.inqWaiting = (body.data || {}).waiting || [];
+      if (P.drawWaiting) P.drawWaiting(ctx);
       return c;
     }, function (err) { c.promise = null; throw err; });
     return c.promise;
   }
 
+  /** 그 기사님이 물었고 아직 답하지 않은 문의 — 먼저 온 것부터. */
   function mine(c, p) {
-    return ((c && c.list) || []).filter(function (q) { return q.worker_key === p.worker_key; })
+    return ((c && c.list) || []).filter(function (q) { return q.worker_key === p.worker_key && q.status === 'OPEN'; })
       .sort(function (a, b) { return String(a.created_at).localeCompare(String(b.created_at)) || a.id - b.id; });
   }
 
@@ -106,6 +111,7 @@
     try {
       await P.request('PUT', apiUrl(ctx) + '/' + encodeURIComponent(q.id), { answer: text });
       delete ctx.inqDraft[q.id];
+      document.dispatchEvent(new CustomEvent('foms:pay-inquiry-answered'));   // '내 할 일' 서랍이 이 문의를 바로 뺀다
       await refresh(ctx, monthOf(ctx));   // 답 응답에는 기사님 이름 · 답한 사람이 없어 목록을 다시 받는다
       redrawNow(ctx);
       if (P.toast) P.toast(ctx, SEND_OK);
@@ -144,17 +150,12 @@
   }
 
   function buildBox(ctx, p, q) {
-    var open = q.status === 'OPEN', box = el('div', 's-ipq' + (open ? '' : ' is-done') + (ctx.state.askId === q.id ? ' is-ask' : ''));
+    var box = el('div', 's-ipq' + (ctx.state.askId === q.id ? ' is-ask' : ''));
     box.setAttribute('data-inquiry', String(q.id));
     var head = add(el('div', 's-ipq-head'), add(el('span', 's-ipq-who'), icon('far fa-comment-dots'), ' ' + p.worker + ' 기사님 문의 · ' + when(q.created_at)));
     if (q.reason_label) head.appendChild(document.createTextNode(' · ' + q.reason_label));
-    if (!open) head.appendChild(P.chip('답함', 'ok'));
     add(box, head, about(ctx, q));
     if (q.message) box.appendChild(el('div', 's-ipq-msg', '"' + q.message + '"'));
-    if (!open) {
-      var who = (q.answered_by_name || '회계팀') + (q.answered_at ? ' · ' + when(q.answered_at) : '');
-      return add(box, add(el('div', 's-ipq-ans'), el('div', 's-ipq-anstx', q.answer || ''), el('div', 's-ipq-ansby', '답한 사람 ' + who)));
-    }
     var ta = el('textarea', 's-ipq-ta'), msg = el('div', 's-ipq-say'), phone = phoneOf(p);
     ta.placeholder = '답을 적으면 기사님 폰 알림으로 갑니다';
     ta.maxLength = 1000;
@@ -164,7 +165,11 @@
     var go = el('button', 's-ipq-btn s-ipq-btn--p', '답 보내기'), fix = fixButton(ctx, p, q), btns = [go, fix];
     go.type = 'button';
     go.addEventListener('click', function () { send(ctx, p, q, ta, btns, msg); });
-    var row = add(el('div', 's-ipq-btns'), go, fix);
+    var row = add(el('div', 's-ipq-btns'), go), jump = el('button', 's-ipq-btn', '이 시공비로 가기');
+    jump.type = 'button';
+    jump.addEventListener('click', function () { P.goInquiry(ctx, q); });
+    if ((q.line_ref || {}).day && p.days) row.appendChild(jump);   // 표에 없는 기사님이면 갈 줄이 없다
+    row.appendChild(fix);
     if (phone) {
       var tel = el('a', 's-ipq-btn');
       tel.href = 'tel:' + phone;
@@ -178,25 +183,31 @@
 
   function clear(panel, body) {
     [].slice.call(panel.querySelectorAll('.s-ipq-bar, .s-ipq-row, .s-ipq-list')).forEach(function (n) { n.remove(); });
-    [].slice.call(body.querySelectorAll('.s-ipq-hl')).forEach(function (n) { n.classList.remove('s-ipq-hl'); });
+    [].slice.call(body.querySelectorAll('.s-ipq-hl')).forEach(function (n) { n.classList.remove('s-ipq-hl', 's-ipq-go'); });
+  }
+
+  /** 알림을 눌러 왔는데 그사이 누가 답했으면 상자가 없다. 왜 없는지 한 번 알린다. */
+  function sayAnswered(ctx, c) {
+    var q = c.list.filter(function (x) { return x.id === ctx.state.askId; })[0];
+    if (!q || q.status === 'OPEN' || ctx.inqSeen) return;
+    ctx.inqSeen = true;
+    if (P.toast) P.toast(ctx, '이미 답한 문의입니다.');
   }
 
   function draw(ctx, p, panel, body, c) {
     clear(panel, body);
+    sayAnswered(ctx, c);
     var list = mine(c, p);
     if (!list.length) return;
-    var waiting = list.filter(function (q) { return q.status === 'OPEN'; }).length;
-    var bar = add(el('div', 's-ipq-bar'), P.chip('기사님 문의 ' + list.length + '건', 'rose', ''),
-      el('span', 's-ipq-barhelp', waiting
-        ? "답을 기다리는 문의가 있으면 이 기사님 '확인 끝'을 누를 때 한 번 더 묻습니다."
-        : '답을 기다리는 문의가 없습니다.'));
+    var bar = add(el('div', 's-ipq-bar'), P.chip('답을 기다리는 문의 ' + list.length + '건', 'rose', ''),
+      el('span', 's-ipq-barhelp', "답하지 않고 이 기사님 '확인 끝'을 누르면 한 번 더 묻습니다."));
     bar.firstChild.insertBefore(icon('far fa-comment-dots'), bar.firstChild.firstChild);
     panel.insertBefore(bar, body);
 
     var tbl = body.querySelector('table.s-ipp-det'), tbody = tbl && tbl.querySelector('tbody'), loose = null, last = new Map(), ask = null;
     list.forEach(function (q) {
       var box = buildBox(ctx, p, q), tr = tbody ? findRow(tbody, q.line_ref || {}) : null;
-      if (q.id === ctx.state.askId) ask = box;
+      if (q.id === ctx.state.askId) { ask = tr || box; if (tr) tr.classList.add('s-ipq-go'); }
       if (!tr) {
         if (!loose) { loose = el('div', 's-ipq-list'); body.insertBefore(loose, body.firstChild); }
         loose.appendChild(box);
@@ -210,16 +221,19 @@
       last.set(tr, row);
     });
     if (ask && !ctx.inqSeen) {
-      // 알림에서 처음 온 한 번만 그 상자로 내려간다. 화면에 붙어 있는 상자에 닿았을 때만 '봤다'로 친다
-      // (곧 다시 그려지면 이 상자는 떨어져 나가므로, 그때는 다음 그리기가 다시 건다).
+      // 알림이나 [이 시공비로 가기]로 온 한 번만 그 줄로 내려간다(줄을 못 찾았으면 상자로). 화면에 붙어 있는 줄에 닿았을 때만 '봤다'로 친다
+      // (곧 다시 그려지면 이 줄은 떨어져 나가므로, 그때는 다음 그리기가 다시 건다).
       window.setTimeout(function () {
         if (ctx.inqSeen || !ask.isConnected) return;
         ctx.inqSeen = true;
         ask.scrollIntoView({ block: 'center' });
+        if (ctx.inqGo && ask.tagName !== 'TR' && P.toast) P.toast(ctx, '그날 시공비 줄을 찾지 못해 문의만 보여 드립니다.');
+        ctx.inqGo = false;
       }, 0);
     }
   }
 
+  P.inquiryBox = buildBox;   // 표에 없는 기사님의 문의는 installer-pay-url.js 가 표 위에 그린다
   /** installer-pay-detail.js 가 내역 창을 그린 직후 부른다. 받아 둔 문의가 있으면 바로, 없거나 묵었으면 받아 와서 다시 꾸민다. */
   P.inquiryPanel = function (ctx, p, panel, body) {
     var month = monthOf(ctx), c = ctx.inq && ctx.inq.month === month ? ctx.inq : null, key = p.worker_key;
@@ -249,7 +263,7 @@
     var waiting = 0;
     try {
       var month = monthOf(ctx), c = ctx.inq && ctx.inq.month === month && ctx.inq.list && Date.now() - ctx.inq.at < FRESH_MS ? ctx.inq : await refresh(ctx, month);
-      waiting = mine(c, p).filter(function (q) { return q.status === 'OPEN'; }).length;
+      waiting = mine(c, p).length;
     } catch (err) { return false; }
     if (!waiting) return false;
     box.checked = false;   // 묻는 동안은 되돌려 둔다 — 취소하면 그대로 남는다
@@ -260,6 +274,25 @@
     });
     return true;
   };
+
+  /* ═══════════════ 새 문의 따라가기 ═══════════════ */
+
+  /** 표를 받을 때마다, 새 문의 알림이 올 때마다 부른다. 답을 적는 중이면 창은 그대로 두고 띠만 새로 그린다. */
+  P.followInquiries = function (ctx) {
+    return refresh(ctx, monthOf(ctx)).then(function () {
+      if (!(ctx.els.panel.contains(document.activeElement) && document.activeElement.tagName === 'TEXTAREA')) redrawNow(ctx);
+    }).catch(function () { /* 못 받으면 앞서 그린 띠를 그대로 둔다 */ });
+  };
+
+  function listen(tries) {
+    if (window.__appSocket) {
+      window.__appSocket.on('erp_notification', function (note) {
+        if (!note || note.notification_type !== 'INSTALLER_PAY_INQUIRY') return;
+        (P.mounts || []).forEach(function (ctx) { if (ctx.root.isConnected && ctx.state.loaded) P.followInquiries(ctx); });
+      });
+    } else if (tries < 20) window.setTimeout(function () { listen(tries + 1); }, 1500);   // 공용 머리의 소켓은 늦게 생긴다
+  }
+  if (!window.__FOMS_SETTLEMENT_INSTALLER_PAY_INQUIRY_BOUND) { window.__FOMS_SETTLEMENT_INSTALLER_PAY_INQUIRY_BOUND = true; listen(0); }
 
   P.inquiry = true;
   if (typeof P.mountAll === 'function') P.mountAll();

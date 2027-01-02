@@ -18,7 +18,7 @@ const hold = (more: Partial<HoldCheck> = {}): HoldCheck => ({
 const late = hold({ id: 8, name: '김가상', check_date: '2026-12-26', late: true, only: ['신발장'], memo: '오후에 전화', due: '' });
 
 const tasks = (holds: HoldCheck[]): MyTasks => ({
-  today: TODAY, counts: { todo: holds.length, late: 0, risky: 0 }, as_drawings: [], confirms: [], payments: [], holds, waiting: [],
+  today: TODAY, counts: { todo: holds.length, late: 0, risky: 0 }, as_drawings: [], confirms: [], payments: [], holds, pay_inquiries: [], waiting: [],
   builds: [], unbuilt: [], overdue: [], unpaid_after: [], schedule: [], undated: [], unplanned: [], unowned: [],
 });
 const desk = (...holds: HoldCheck[]) => drawn(todoBody(tasks(holds), new Set()));

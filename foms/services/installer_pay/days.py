@@ -8,7 +8,7 @@
 - 운임 · 채움 직접 고침은 고친 금액을 그대로 쓰고, 옆에 보일 원래 금액(``*_auto``)만 지금 km · 자수로 다시 셈한다.
   고침이 붙을 자리가 없어지면(채움 — 그날 셀 제품 줄이 없음, 운임 — 그날 간 현장이 없음) 쓰지 않고 '짝을 잃은 고침'으로 올린다.
 - 운임은 기사님 · 하루에 한 번, 그날 간 현장 가운데 가장 먼 곳 기준. 거리를 모르는 현장이 하나라도 있으면 보류한다.
-  지역 운임표가 있는 기사님은 거리 대신 표로 센다(:mod:`~foms.services.installer_pay.freight_region`) — 표에 없는 현장이 있으면 보류.
+  지역 운임표가 있는 기사님은 거리 대신 표로 센다(:mod:`~foms.services.installer_pay.freight_region`) — 표에 없는 현장은 0원, 주소가 비면 보류.
 - 세금: 3.3% 는 소득세 3% 와 지방소득세(소득세의 10%)를 따로 셈해 각각 10원 아래를 버린다. 세금계산서는 드리는 돈 전부에
   부가세 10%(원 아래 버림). 셈은 영업 수수료 ``sales_commission.calc.tax_breakdown`` 과 같다 — 그 모듈은 ``models`` 를 끌어오므로
   부르지 않고 같은 셈을 :func:`tax_breakdown` 으로 여기 둔다(같은 값인지는 시험이 견준다).
@@ -24,7 +24,7 @@ from typing import Any, Iterable, Mapping, Optional
 
 from foms.services.installer_pay.classify import price_version
 from foms.services.installer_pay.freight import freight_for_km, km_from_meters
-from foms.services.installer_pay.freight_region import REASON_NO_REGION, region_freight, region_table
+from foms.services.installer_pay.freight_region import OUTSIDE_REGION, REASON_NO_REGION, region_freight, region_table
 from foms.services.installer_pay.lines import (
     NAME_REASONS,
     REASON_ORPHAN_OVERRIDE,
@@ -321,7 +321,9 @@ def _apply_freight(res: DayResult, k: tuple[str, str], lines: LinesResult, pline
                 res.far_km = max(kms)  # type: ignore[type-var]
                 res.freight_auto = freight_for_km(res.far_km, price_version(config, res.day).get("freight"))
         if res.freight_auto is not None:
-            res.freight_held = REASON_FREIGHT_HELD if any(site_reasons.values()) else None
+            # 모두 지정한 지역 밖이면 누가 갔든 0원이라 기다리지 않는다.
+            unsure = any(site_reasons.values()) and res.freight_region != OUTSIDE_REGION
+            res.freight_held = REASON_FREIGHT_HELD if unsure else None
             res.freight = None if res.freight_held else res.freight_auto
     ov = overrides.get((k[0], k[1], KIND_FREIGHT))
     if ov is not None and res.sites:   # 간 현장이 없는 날의 운임 고침은 붙을 자리가 없다 → 짝을 잃은 고침

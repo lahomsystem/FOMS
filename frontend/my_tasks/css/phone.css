@@ -24,6 +24,7 @@ html.mytask-sheet-open body { overflow: hidden; }
 /* 할 일 줄 */
 .mytask-row { flex-wrap: wrap; }
 .mytask-row > .foms-tower__field-main { flex: 1 1 0; align-items: flex-start; min-width: 0; min-height: 56px; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.mytask-row > .mytask-go { text-decoration: none; }
 .mytask-row .foms-tower__field-time { word-break: keep-all; }
 .mytask-row .foms-tower__field-time small { display: block; font-size: calc(11.5px * var(--foms-fs, 1)); font-weight: 700; color: var(--foms-text-secondary); }
 .mytask-row.is-late .foms-tower__field-time { color: #b91c1c; }

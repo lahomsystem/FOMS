@@ -189,23 +189,48 @@ def list_mine(db: Any, *, user_id: int, month: str) -> list[dict[str, Any]]:
     return [inquiry_view(r) for r in rows]
 
 
+def _waiting_rows(db: Any) -> list[Any]:
+    """답을 기다리는 문의 줄 — 달을 가리지 않고 먼저 온 것부터."""
+    return db.query(InstallerPayInquiry).filter(InstallerPayInquiry.status == OPEN).order_by(InstallerPayInquiry.id).all()
+
+
+def _desk_view(row: Any, names: Mapping[str, str], customers: Mapping[int, str],
+               answered_by_name: Optional[str] = None) -> dict[str, Any]:
+    """회계용 문의 한 건의 JSON 꼴."""
+    return inquiry_view(row, worker_name=names.get(row.worker_key), for_accounting=True, answered_by_name=answered_by_name,
+                        customer_name=customers.get((row.line_ref or {}).get("order_id"), ""))
+
+
 def list_month(db: Any, *, month: str, worker: Optional[str] = None) -> dict[str, Any]:
-    """회계용 — 그 달 문의(``worker`` 가 있으면 그 기사님 것만)와 기사님마다 기다리는 문의 수."""
+    """회계용 — 그 달 문의(``worker`` 가 있으면 그 기사님 것만)와 기사님마다 기다리는 문의 수.
+
+    ``waiting`` 은 달을 가리지 않고 답을 기다리는 문의 전부다 — 이름을 누르지 않아도 화면 위에 보인다(2027-01-01 사장님).
+    """
     base = db.query(InstallerPayInquiry).filter(InstallerPayInquiry.month == month)
     rows_query = base.filter(InstallerPayInquiry.worker_key == norm_name(worker)) if worker else base
     rows = rows_query.order_by(InstallerPayInquiry.id.desc()).all()
+    waiting = _waiting_rows(db)
     open_by_worker: dict[str, int] = {}
-    for key, in base.filter(InstallerPayInquiry.status == OPEN).with_entities(InstallerPayInquiry.worker_key).all():
-        open_by_worker[key] = open_by_worker.get(key, 0) + 1
+    for row in waiting:
+        if row.month == month:
+            open_by_worker[row.worker_key] = open_by_worker.get(row.worker_key, 0) + 1
     users = _names_by_user(db, {int(r.answered_by) for r in rows if r.answered_by})
-    names, customers = _worker_names(db), _customer_names(db, rows)
+    names, customers = _worker_names(db), _customer_names(db, [*rows, *waiting])
     return {
-        "inquiries": [inquiry_view(r, worker_name=names.get(r.worker_key), for_accounting=True,
-                                   customer_name=customers.get((r.line_ref or {}).get("order_id"), ""),
-                                   answered_by_name=users.get(int(r.answered_by)) if r.answered_by else None)
-                      for r in rows],
+        "inquiries": [_desk_view(r, names, customers,
+                                 answered_by_name=users.get(int(r.answered_by)) if r.answered_by else None) for r in rows],
         "open_by_worker": open_by_worker,
+        "waiting": [_desk_view(r, names, customers) for r in waiting],
     }
+
+
+def waiting_inquiries(db: Any) -> list[dict[str, Any]]:
+    """답을 기다리는 문의 전부(달을 가리지 않고 먼저 온 것부터). 회계용 — '내 할 일'이 읽는다."""
+    rows = _waiting_rows(db)
+    if not rows:
+        return []
+    names, customers = _worker_names(db), _customer_names(db, rows)
+    return [_desk_view(r, names, customers) for r in rows]
 
 
 def answer_inquiry(db: Any, *, inquiry_id: int, actor: Any, answer: Any) -> Any:
