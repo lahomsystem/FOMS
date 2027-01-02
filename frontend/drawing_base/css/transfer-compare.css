@@ -1,6 +1,19 @@
 /* 도면 전달 창에서 지금 도면과 새 도면을 크게 견주는 칸과 화면 가득 견줘 보기.
-   글자 크기에 --foms-fs 를 곱해 화면마다 고른 글자 크기를 따른다. */
+   글자 크기에 --dc-fs 를 곱한다. 화면마다 고른 글자 크기(--foms-fs)를 따르고,
+   PC 에서는 브라우저를 80% 배율로 쓰는 사무실에 맞춰 1.25배로 키운다. */
 @import './transfer-compare-zoom.css';
+
+.dc-dialog,
+.dz {
+    --dc-fs: var(--foms-fs, 1);
+}
+
+@media (min-width: 1200px) and (pointer: fine) {
+    .dc-dialog,
+    .dz {
+        --dc-fs: calc(1.25 * var(--foms-fs, 1));
+    }
+}
 
 .dc-dialog {
     max-width: 1140px;
@@ -26,13 +39,14 @@
 }
 
 .dc-mode label {
+    font-size: calc(16px * var(--dc-fs, 1));
     font-weight: 700;
     white-space: nowrap;
 }
 
 .dc-mode select {
     max-width: 300px;
-    font-size: calc(16px * var(--foms-fs, 1));
+    font-size: calc(16px * var(--dc-fs, 1));
 }
 
 [data-dc-root] {
@@ -61,7 +75,7 @@
     border-radius: 8px;
     background: #fff;
     color: #24303d;
-    font-size: calc(14px * var(--foms-fs, 1));
+    font-size: calc(14px * var(--dc-fs, 1));
     line-height: 1.45;
     text-align: left;
 }
@@ -74,7 +88,7 @@
 
 .dc-list b {
     display: block;
-    font-size: calc(15px * var(--foms-fs, 1));
+    font-size: calc(15px * var(--dc-fs, 1));
     overflow-wrap: anywhere;
 }
 
@@ -82,7 +96,7 @@
     display: inline-block;
     padding: 2px 8px;
     border-radius: 6px;
-    font-size: calc(13px * var(--foms-fs, 1));
+    font-size: calc(13px * var(--dc-fs, 1));
     font-weight: 700;
 }
 
@@ -126,7 +140,7 @@
     gap: 8px;
     min-height: 32px;
     margin-bottom: 6px;
-    font-size: calc(16px * var(--foms-fs, 1));
+    font-size: calc(16px * var(--dc-fs, 1));
     font-weight: 700;
 }
 
@@ -168,7 +182,7 @@
     display: grid;
     place-items: center;
     padding: 20px;
-    font-size: calc(17px * var(--foms-fs, 1));
+    font-size: calc(17px * var(--dc-fs, 1));
     font-weight: 700;
     text-align: center;
     cursor: default;
@@ -197,7 +211,7 @@
 
 .dc-under .btn {
     min-height: calc(42px / var(--foms-ui-zoom, 1));
-    font-size: calc(15px * var(--foms-fs, 1));
+    font-size: calc(15px * var(--dc-fs, 1));
     font-weight: 600;
 }
 
@@ -209,13 +223,21 @@
 
 .dc-item {
     color: #0b6b3a;
-    font-size: calc(15px * var(--foms-fs, 1));
+    font-size: calc(15px * var(--dc-fs, 1));
     font-weight: 600;
+}
+
+[data-dc-root] .dfx-chip {
+    font-size: calc(14px * var(--dc-fs, 1));
+}
+
+[data-dc-root] .dc-warn .btn {
+    font-size: calc(16px * var(--dc-fs, 1));
 }
 
 .dc-only {
     color: #5b4a00;
-    font-size: calc(14px * var(--foms-fs, 1));
+    font-size: calc(14px * var(--dc-fs, 1));
 }
 
 .dc-item.ask {
@@ -224,7 +246,7 @@
 
 .dc-h {
     margin: 0 0 8px;
-    font-size: calc(15px * var(--foms-fs, 1));
+    font-size: calc(15px * var(--dc-fs, 1));
     font-weight: 700;
 }
 
@@ -241,7 +263,7 @@
     border-radius: 8px;
     background: #fff;
     color: #24303d;
-    font-size: calc(14px * var(--foms-fs, 1));
+    font-size: calc(14px * var(--dc-fs, 1));
     font-weight: 600;
     line-height: 1.4;
     text-align: center;
@@ -262,7 +284,7 @@
     display: grid;
     place-items: center;
     color: #5f6b7a;
-    font-size: calc(32px * var(--foms-fs, 1));
+    font-size: calc(32px * var(--dc-fs, 1));
 }
 
 .dc-old.on {
@@ -283,13 +305,13 @@
 
 .dc-old small {
     display: block;
-    font-size: calc(13px * var(--foms-fs, 1));
+    font-size: calc(13px * var(--dc-fs, 1));
     font-weight: 600;
 }
 
 .dc-old.plus {
     min-height: 130px;
-    font-size: calc(15px * var(--foms-fs, 1));
+    font-size: calc(15px * var(--dc-fs, 1));
 }
 
 /* 보낸 뒤의 도면 */
@@ -310,7 +332,7 @@
 
 .dc-after li {
     min-width: 0;
-    font-size: calc(14px * var(--foms-fs, 1));
+    font-size: calc(14px * var(--dc-fs, 1));
     font-weight: 600;
     overflow-wrap: anywhere;
 }
@@ -342,7 +364,7 @@
     border-radius: 8px;
     background: #fdecec;
     color: #8f1d22;
-    font-size: calc(16px * var(--foms-fs, 1));
+    font-size: calc(16px * var(--dc-fs, 1));
     font-weight: 700;
 }
 
@@ -357,14 +379,14 @@
     border-radius: 8px;
     background: #fff6e5;
     color: #6b3f00;
-    font-size: calc(15px * var(--foms-fs, 1));
+    font-size: calc(15px * var(--dc-fs, 1));
     font-weight: 600;
 }
 
 .dc-msg {
     margin-right: auto;
     color: #a1262b;
-    font-size: calc(15px * var(--foms-fs, 1));
+    font-size: calc(15px * var(--dc-fs, 1));
     font-weight: 600;
 }
 
