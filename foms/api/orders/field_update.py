@@ -63,7 +63,7 @@ from foms.services.shipment.item_workers import apply_order_workers, is_split, o
 from foms.services.shipment.separate_install import separate_map
 from foms.services.orders.as_assignees import note_assign_on_change
 from foms.services.shipment.main_installers import keep_main_on_change
-from foms.services.erp_sync_columns import sync_erp_flat_columns
+from foms.services.erp_sync_columns import sync_as_axis_after_status_write, sync_erp_flat_columns
 from foms.services.error_logging import words_for_screen
 from foms.services.orders.as_log import append_system_log
 from foms.services.orders.construction_type import normalize_regional_construction_type
@@ -1176,6 +1176,7 @@ def update_order_field_from_payload(
             drawing_notif = None
             drawing_notif_created = False
         if writes_status:
+            sync_as_axis_after_status_write(order)
             stay_on_hold(order)
 
         # AUDIT-GAP-01: 보안로그에만 남던 before/after 를 변경 원장에도 싣는다. sd 를 실제로

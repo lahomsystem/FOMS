@@ -97,7 +97,7 @@ from foms.services.erp_order_flags import is_erp_order_record
 from db import get_db
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.erp_display import get_today_kst
-from foms.services.erp_sync_columns import sync_erp_flat_columns
+from foms.services.erp_sync_columns import sync_as_axis_after_status_write, sync_erp_flat_columns
 from models import Order, OrderEvent
 
 
@@ -453,6 +453,7 @@ def update_order_status_response(
             as_kept = open_as_outranks_main_status_write(order, new_status)
             if not as_kept:
                 order.status = new_status
+            sync_as_axis_after_status_write(order)
             if new_status == "AS_RECEIVED" and not getattr(order, "as_received_date", None):
                 setattr(order, "as_received_date", get_today_kst_func().strftime("%Y-%m-%d"))
             _sync_erp_stage(order, new_status, user_id, db, bulk=False)
@@ -605,6 +606,7 @@ def _write_status_text(db: Any, order: Any, new_status: str, user_id: Any) -> An
     as_kept = open_as_outranks_main_status_write(order, new_status)
     if not as_kept:
         setattr(order, "status", new_status)
+    sync_as_axis_after_status_write(order)
     return as_kept
 
 
