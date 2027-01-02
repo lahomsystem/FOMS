@@ -137,16 +137,33 @@ def test_drawer_as_row_has_as_info_and_lazy_as_tab_log(client) -> None:
 
 @pytest.mark.parametrize("query", ["", "?face=pc"])
 def test_drawer_does_not_ask_for_log_when_order_is_not_in_as_tab(client, query) -> None:
-    """상태만 AS 로 바꾼 주문은 AS 탭에 없다. 404 가 나는 기록 주소 대신 여기서는 볼 수 없다고 적는다."""
+    """AS 칸이 빈 채 남은 옛 주문은 AS 탭에 없다. 404 가 나는 기록 주소 대신 여기서는 볼 수 없다고 적는다."""
     _login(client, "ADMIN", "CS")
-    order_id = _order("상태만AS고객", status="CONSTRUCTION").id
-    changed = client.post("/api/update_order_status", json={"order_id": order_id, "status": "AS_RECEIVED"})
-    assert changed.status_code == 200, changed.get_json()
+    order_id = _order("옛상태만AS고객", status="CONSTRUCTION").id
+    # 상태를 바꿀 때 AS 칸을 안 채우던 때의 주문이다. 지금 주소로는 만들 수 없어 표에 바로 쓴다.
+    db_session.query(Order).filter(Order.id == order_id).update({"status": "AS_RECEIVED"})
+    db_session.commit()
     assert client.get(f"/erp/as/timeline/{order_id}?readonly=1").status_code == 404
 
     html = _sheet(client, order_id, query)
     assert "AS 정보" in html and "AS 탭에 없는 주문이라 여기서는 기록을 볼 수 없어요" in html
     assert "data-ship-as-log-url" not in html and "AS 탭에서 열기" not in html
+
+
+@pytest.mark.parametrize("query", ["", "?face=pc"])
+def test_drawer_opens_log_of_order_moved_to_as_by_status_only(client, query) -> None:
+    """상태만 AS 로 바꾼 주문도 AS 탭에 나오므로, 상세 창이 부르는 기록 주소가 오류 없이 열린다."""
+    _login(client, "ADMIN", "CS")
+    order_id = _order("상태만AS고객", status="CONSTRUCTION").id
+    changed = client.post("/api/update_order_status", json={"order_id": order_id, "status": "AS_RECEIVED"})
+    assert changed.status_code == 200, changed.get_json()
+
+    html = _sheet(client, order_id, query)
+    log_url = f"/erp/as/timeline/{order_id}?readonly=1"
+    assert "AS 정보" in html and f'data-ship-as-log-url="{log_url}"' in html
+    assert "AS 탭에 없는 주문이라" not in html
+    log = client.get(log_url)
+    assert log.status_code == 200 and log.get_data(as_text=True).strip()
 
 
 def test_shipment_list_and_sheets_show_latest_as_memo(client, monkeypatch) -> None:

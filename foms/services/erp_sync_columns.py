@@ -12,6 +12,7 @@ from foms.services.phone_search import normalize_phone_digits
 
 __all__ = [
     "is_placeholder_phone",
+    "sync_as_axis_after_status_write",
     "sync_as_axis_column",
     "sync_erp_flat_columns",
     "sync_identity_phone_column",
@@ -103,6 +104,16 @@ def sync_as_axis_column(order, structured_data: dict) -> None:
     derived_as_axis = derive_as_axis_status(order, structured_data)
     if derived_as_axis is not None:
         order.as_axis_status = derived_as_axis
+
+
+def sync_as_axis_after_status_write(order) -> None:
+    """``order.status`` 를 바로 쓴 길이 AS 축 투영을 맞춘다.
+
+    AS 로 바꾸는 쓰기는 본공정 단계를 건드리지 않아 ``structured_data`` 가 그대로다. 그래서 문서가 바뀔 때만 도는
+    :func:`sync_erp_flat_columns` 를 지나지 않고, 투영이 NULL 로 남아 AS 탭에서 빠진다. 상태를 쓴 바로 뒤에 부른다.
+    """
+    document = getattr(order, 'structured_data', None)
+    sync_as_axis_column(order, document if isinstance(document, dict) else {})
 
 
 def sync_erp_flat_columns(order, structured_data: dict) -> None:

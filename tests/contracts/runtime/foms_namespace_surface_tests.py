@@ -1245,6 +1245,7 @@ def test_namespaced_erp_sync_columns_shim_preserves_canonical_contract() -> None
     """The legacy services path should re-export the canonical ERP sync helper."""
     expected_public_names = [
         "is_placeholder_phone",
+        "sync_as_axis_after_status_write",
         "sync_as_axis_column",
         "sync_erp_flat_columns",
         "sync_identity_phone_column",
