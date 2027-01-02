@@ -6,6 +6,7 @@
 <link rel="stylesheet" href="{{ asset_url('css/components/foms-factory-chip.css') }}">
 <link rel="stylesheet" href="{{ asset_url('dist/ship-board-load.css') }}">
 {% endif %}
+{% if rows|selectattr('shipment_split')|list and not ship_phone|default(none) %}{% from 'split_install/parts.html' import split_files %}{{ split_files() }}{% endif %}
 {% if ship_ready_col|default(false) or ship_phone|default(none) %}
 <link rel="stylesheet" href="{{ asset_url('dist/ship-board-ready.css') }}">
 {% endif %}

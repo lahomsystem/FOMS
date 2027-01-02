@@ -5,7 +5,7 @@
    그래서 줄 안에서 누르는 것은 모두 <button> 이다. 줄의 id 는 시공일 변경 알림을 눌렀을 때 찾아오는 자리다.
    이름판은 감싸는 칸의 data-ship-people 에서 사람마다 건수 · 자수 · 쉬는 날 · 색을 읽는다. #}
 {# 시공일 변경 배지. PC 표 · 세부 창과 같은 매크로를 쓴다. #}
-{% from 'ship_board/row_change.html' import render_shipment_change_badge %}{% from 'order_hold/work_marks.html' import work_item_tag, work_line %}
+{% from 'ship_board/row_change.html' import render_shipment_change_badge %}{% from 'order_hold/work_marks.html' import work_item_tag, work_line %}{% from 'split_install/parts.html' import split_badge, split_notes %}
 {# 별도 시공 표시. PC 표와 같은 매크로를 쓴다. #}
 {% from 'ship_board/row_separate.html' import sep_marks, sep_item_note %}
 {# 제품마다 시공자가 다르면 제품 · 규격 · 시공자 칸을 제품 줄로 펼쳐 쌓는다. 제품이 여럿이어도 시공자가 같으면
@@ -87,10 +87,10 @@
         <td class="foms-tablet-shipgrid__no">{{ row.no }}</td>
         <td class="foms-tablet-shipgrid__agency">{% if row.is_as %}<span class="foms-tablet-shipgrid__as">AS</span>{% else %}{{ r.orderer_name or '-' }}{% endif %}</td>
         {%- if _il_open %}
-        <td class="foms-tablet-shipgrid__product">{% for ln in _il.lines %}<div class="ship-iw-line">{{ work_item_tag(hold_of(r) if flag_order_hold else none, ln.ref) }}{{ ln.name }}</div>{% endfor %}{{ sep_item_note(_sepv, ' foms-tablet-shipgrid__flag') }}</td>
+        <td class="foms-tablet-shipgrid__product">{% for ln in _il.lines %}<div class="ship-iw-line">{{ work_item_tag(hold_of(r) if flag_order_hold else none, ln.ref) }}{{ ln.name }}</div>{% endfor %}{% if r.shipment_split %}<div class="spl-cell">{{ split_badge(r.shipment_split) }}{{ split_notes(r.shipment_split) }}</div>{% endif %}{{ sep_item_note(_sepv, ' foms-tablet-shipgrid__flag') }}</td>
         <td class="foms-tablet-shipgrid__spec">{% for ln in _il.lines %}<div class="ship-iw-line">{{ '%.1f'|format(ln.units) if ln.units else '-' }}</div>{% endfor %}</td>
         {%- else %}
-        <td class="foms-tablet-shipgrid__product">{% if _il_multi and _wk_assign %}<button type="button" class="foms-tablet-shipgrid__pname" data-ship-expand aria-expanded="false" aria-label="{{ product_text }} — 제품별로 보기"><span class="foms-tablet-shipgrid__pname-t">{{ product_text }}</span><span class="foms-tablet-shipgrid__caret" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></button>{% else %}{{ product_text }}{% endif %}{{ sep_item_note(_sepv, ' foms-tablet-shipgrid__flag') }}</td>
+        <td class="foms-tablet-shipgrid__product">{% if r.shipment_split %}<div class="spl-cell">{{ split_badge(r.shipment_split) }}{% endif %}{% if _il_multi and _wk_assign %}<button type="button" class="foms-tablet-shipgrid__pname" data-ship-expand aria-expanded="false" aria-label="{{ product_text }} — 제품별로 보기"><span class="foms-tablet-shipgrid__pname-t">{{ product_text }}</span><span class="foms-tablet-shipgrid__caret" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></button>{% else %}{{ product_text }}{% endif %}{% if r.shipment_split %}{{ split_notes(r.shipment_split) }}</div>{% endif %}{{ sep_item_note(_sepv, ' foms-tablet-shipgrid__flag') }}</td>
         <td class="foms-tablet-shipgrid__spec">
           {%- if row.is_as %}<span class="foms-tablet-shipgrid__as-head">{{ as_head.split('\n')[0] if as_head else '-' }}</span>
           {%- elif row.units %}{{ '%.1f'|format(row.units) }}{% else %}-{% endif -%}

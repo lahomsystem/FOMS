@@ -63,6 +63,7 @@ from foms.services.construction_read_model import (
 )
 from foms.services.construction.as_visit_drawings import attach_as_drawings
 from foms.services.construction.phone_home import AFTER_PHOTOS_REQUIRED, build_day_cards, build_phone_home
+from foms.services.construction.split_lists import attach_list_split
 from foms.services.construction.split_visit import arrange_drawings, attach_split, keep_other_rounds
 from foms.services.installer_pay.home_card import home_pay_card
 from foms.services.construction.my_drawings import other_people_drawing_views
@@ -383,12 +384,9 @@ def erp_construction_dashboard():
     process_steps = build_construction_process_steps(step_stats)
 
     with phase("mobile_enrich"):
-        enrich_construction_mobile_rows(
-            enriched,
-            db,
-            mobile_v2_active=mobile_v2_active,
-            drawing_only=True,
-        )
+        enrich_construction_mobile_rows(enriched, db, mobile_v2_active=mobile_v2_active, drawing_only=True)
+    if not phone_mode:  # PC 목록 · 태블릿 작업 화면의 분할시공 표시. 도면 그림을 붙인 뒤에 차례를 바꾼다
+        attach_list_split(enriched, orders)
     if cons_phone.get("site"):  # 현장 상세 도면 탭 — 위에서 실은 전달본 도면 미리보기(시공팀은 도면만)
         _focus_row = next((r for r in enriched if r.get("id") == cons_phone["site"]["id"]), {})
         _hidden = cons_phone.get("site_hidden_views") or set()

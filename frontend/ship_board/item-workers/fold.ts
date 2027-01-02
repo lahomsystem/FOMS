@@ -13,6 +13,15 @@ const line = (text: string): Html => html`<div class="ship-iw-line">${text}</div
 const emptyButton = (k: number): Html =>
   html`<button type="button" class="ship-iw__btn" data-ship-worker-cell data-item-index="${k}"></button>`;
 
+/** 분할시공 배지와 다른 차수 한 줄은 품목 줄 아래에 남긴다. */
+function keepSplitMarks(product: Element, marks: NodeListOf<Element>): void {
+  if (!marks.length) return;
+  const cell = document.createElement('div');
+  cell.className = 'spl-cell';
+  cell.append(...marks);
+  product.append(cell);
+}
+
 /** 접힌 줄이면 품목 줄로 펼치고 첫 품목 단추를 돌려준다. 아니면 받은 단추 그대로다. */
 export function expand(button: HTMLElement, person: FindPerson): HTMLElement {
   const cell = holder(button);
@@ -23,7 +32,9 @@ export function expand(button: HTMLElement, person: FindPerson): HTMLElement {
   const items = itemsOf(cell);
   if (items.length < 2 || !row || !product || !spec) return button;
   folded = { row, keep: [product, spec, cell].map((part) => [part, part.innerHTML]) };
+  const marks = product.querySelectorAll('.spl-b, .spl-note');
   setHtml(product, html`${items.map(({ name }) => line(name))}`);
+  keepSplitMarks(product, marks);
   setHtml(spec, html`${items.map(({ units }) => line(units ? fmt(units) : '-'))}`);
   setHtml(cell, html`<div class="ship-iw">${items.map((_, k) => emptyButton(k))}</div>`);
   for (const made of btns(cell)) paintBtn(made, items, person, true);

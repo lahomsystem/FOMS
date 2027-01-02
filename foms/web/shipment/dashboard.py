@@ -44,6 +44,7 @@ from foms.services.shipment.tablet_day_sheet import build_tablet_day_sheet, pc_c
 from foms.services.shipment.ship_list_download import build_shipment_xlsx, export_file_names
 from foms.services.shipment.day_load import day_load_lines
 from foms.services.shipment.item_load import item_load_lines, load_places
+from foms.services.split_install.rows import attach_row_split
 from foms.services.shipment.separate_install import (
     KIND_LABELS, as_row_view, judge_order, known_names, names_sd, row_names_sd, row_shows_main, separate_map,
 )
@@ -689,8 +690,7 @@ def erp_shipment_dashboard():
     # 결과 리스트를 행에 부착한다(템플릿·KPI·팀 합계가 같은 리스트를 공유).
     for r in rows:
         r.shipment_visible_items = visible_items_for_dates(
-            r,
-            target_date=selected_date if use_single_day else None,
+            r, target_date=selected_date if use_single_day else None,
             date_from=date_from if use_range else None,
             date_to=date_to if use_range else None,
         )
@@ -711,6 +711,7 @@ def erp_shipment_dashboard():
     )
     if not search_all:  # 검색에서는 영업/택배 전달 건도 찾아야 한다(사장님 2026-12-28)
         rows = drop_sales_delivery_as_rows(rows)  # 옛 AS 주문의 시공일 AS 줄까지 영업/택배 전달 건은 뺀다(사장님 2026-12-16)
+    attach_row_split(rows)  # 제품 칸의 분할시공 배지와 다른 차수 한 줄
     # 그날(기간) 별도 시공 판정 — 줄에 한 번 붙이고 표 · 하루치 출고표 · 폰 화면 · 이미지 저장이 이 값만 읽는다(쿼리 0,
     # 설계서 2026-12-03-separate-install-count §7 끝). 기간 보기는 judge_span(§4.2 끝 제안).
     attach_shipment_separate(

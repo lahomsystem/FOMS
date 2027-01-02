@@ -123,7 +123,7 @@
     "why": "판 번호가 있는지 한 번만 보고, 상차 단추에 알리는 일은 announceMovedRefs 가 한다",
     "test": "tests/frontend/ship_board/item-workers/save.test.ts::바뀐 품목 참조를 칸과 열린 판에 적고, 다음 저장부터 새 참조로 보낸다"
   },
-  "static/js/shipment/ship-item-workers.js:@257": {
+  "static/js/shipment/ship-item-workers.js:@258": {
     "why": "startItemWorkers 의 listenOnDocument 로 옮겼다. 화면을 떠나면 듣기를 뗀다",
     "test": "tests/frontend/ship_board/item-workers/save.test.ts::상차 단추가 참조를 바꾸면 시공자 칸도 따라 바뀐다"
   },

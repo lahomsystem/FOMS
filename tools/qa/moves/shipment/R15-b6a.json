@@ -74,7 +74,7 @@
     "frontend/ship_board/item-workers/pick.ts": {
       "about": "제품마다 시공자를 고른다.",
       "from": [
-        "static/js/shipment/ship-item-workers.js:@257 as onRefsChanged"
+        "static/js/shipment/ship-item-workers.js:@258 as onRefsChanged"
       ]
     },
     "frontend/ship_board/item-load/buttons.ts": {

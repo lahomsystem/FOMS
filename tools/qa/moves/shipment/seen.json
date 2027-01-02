@@ -51,7 +51,7 @@
   "foms/services/shipment_read_model.py": ["51a57735bed417f4", "", "*"],
   "foms/services/shipment_reference.py": ["6e9f44f845fc33d6", "3feda0c08ec489eb", "IDEMPOTENCY_REPLAY_WINDOW", "ReferenceUpdateResult", "SEPARATE_OVERLAP_MESSAGE", "SHIPMENT_REFERENCE_POLICY_ID", "SHIPMENT_REFERENCE_SETTING_KEY", "ShipmentReferenceConflictError", "ShipmentReferenceDuplicateError", "ShipmentReferenceError", "ShipmentReferenceIdempotencyConflictError", "ShipmentReferenceIdempotencyExpiredError", "ShipmentReferencePreconditionError", "ShipmentReferenceSchemaError", "_ALLOWED_FIELDS", "_MAX_AS_TECHNICIANS", "_MAX_CONSTRUCTION_TIME", "_MAX_CONSTRUCTION_WORKERS", "_MAX_DRAWING_MANAGERS", "_MAX_MEASUREMENT_MANAGERS", "_MAX_ORDERER_OPTIONS", "_MAX_SEPARATE_INSTALLERS", "_MAX_SITE_EXTRA", "_MAX_WORKER_NAME_LEN", "_check_separate_overlap", "_coerce_sort_order", "_coerce_worker_capacity", "_dm_entry", "_lookup_receipt", "_normalize_off_dates", "_trimmed_string_list", "_validate_construction_workers", "_validate_drawing_managers", "_validate_measurement_managers", "_validate_separate_installers", "_write_canonical", "backfill_drawing_managers_from_legacy", "normalize_drawing_managers", "project_to_legacy_shape", "request_hash_for", "update_shipment_reference_lists", "validate_reference_payload"],
   "foms/web/shipment/__init__.py": ["196cb3f73c0ff746", "9493bb4845dab732"],
-  "foms/web/shipment/dashboard.py": ["2a8f29d463397928", "735b2b8ea7d9836a", "_SHIPMENT_ROW_COLUMNS", "_compute_shipment_team_group_meta", "_date_span", "_elsewhere_text", "_erp_order_search_filter", "_hydrate_structured_data", "_panel_off_names", "_partner_pending_orders", "_phone_drawings_response", "_preload_schedule_dates", "_sales_owner", "_sheet_ready_view", "_ship_phone_v2_on", "_shipment_dashboard_order_scope", "_shipment_xlsx_response", "compute_team_remaining_units_for_date", "erp_shipment_dashboard", "erp_shipment_tablet_sheet"],
+  "foms/web/shipment/dashboard.py": ["251655f8739d3188", "735b2b8ea7d9836a", "_SHIPMENT_ROW_COLUMNS", "_compute_shipment_team_group_meta", "_date_span", "_elsewhere_text", "_erp_order_search_filter", "_hydrate_structured_data", "_panel_off_names", "_partner_pending_orders", "_phone_drawings_response", "_preload_schedule_dates", "_sales_owner", "_sheet_ready_view", "_ship_phone_v2_on", "_shipment_dashboard_order_scope", "_shipment_xlsx_response", "compute_team_remaining_units_for_date", "erp_shipment_dashboard", "erp_shipment_tablet_sheet"],
   "foms/web/shipment/phone_sheet.py": ["95731b6ecdeb18cb", "38a4f52d4ccb4fd0", "_DRAWING", "_DRAWING_WORKBENCH", "__all__", "_card", "_drawing_tels", "_hidden_views", "_is_installer", "_load_view", "_names", "_packing", "_people", "_product_names", "_site_extra", "_todo", "_worker_tels", "phone_assign_view", "phone_drawings", "phone_sheet_context"],
   "foms/web/shipment/phone_view.py": ["26ce324b4e2ca884", "", "*"],
   "static/css/components/foms-dayoff.css": ["388814064825367d", "4836cecf77b01225"],
@@ -77,7 +77,7 @@
   "templates/shipment/partials/asrec_timeline_partial.html": ["d3e8cae587e3ccd1", "95981a8d28db95a1"],
   "templates/shipment/partials/balance_marks.html": ["3a3ad9dfcdacc329", "e912a450527589a8"],
   "templates/shipment/partials/dashboard_fragment.html": ["22c974bae2747dca", "cda2542da8356ba6"],
-  "templates/shipment/partials/dashboard_main.html": ["608277d9cb231ab0", "43d11f66b826f836"],
+  "templates/shipment/partials/dashboard_main.html": ["d9929e99b1202cd6", "af8e8e214a129e6c"],
   "templates/shipment/partials/dashboard_scripts.html": ["d89a4cbd75bdf71e", "0eac58f3c210bade"],
   "templates/shipment/partials/dayoff_admin_home_bar.html": ["03025286b1036a46", "de4c5ef3bab792ca"],
   "templates/shipment/partials/item_load_cells.html": ["8b9a1ea9c111c110", "40cd23fb95cb49f7"],
@@ -101,7 +101,7 @@
   "templates/shipment/partials/shipment_phone_search.html": ["aecc9266ed21c730", "a021ea00ab9fac3a"],
   "templates/shipment/partials/shipment_phone_sheet.html": ["dc4717d54ef448d0", "ea04eaf0110c03c6"],
   "templates/shipment/partials/tablet_sheet.html": ["2ab5656842da7a71", "fd60912b7c9fc8c2"],
-  "templates/shipment/partials/tablet_ship_grid.html": ["5e3b44ad19b28d67", "a863628387a47cae"],
+  "templates/shipment/partials/tablet_ship_grid.html": ["a22ce29f00d5f2eb", "40386831dbe146a1"],
   "templates/shipment/settings.html": ["becd35ea8fe3644d", "805e8a296a50ab30"],
   "templates/shipment/settings_fragment.html": ["da1c127f8da5fd70", "2c74f5885c7d7e6a"]
  },
@@ -845,7 +845,7 @@
     "foms/services/shipment_dashboard_filters.py": "407e39704d82a92a",
     "foms/services/shipment_dashboard_helpers.py": "42bf7d651b70e76f",
     "foms/services/shipment_read_model.py": "51a57735bed417f4",
-    "foms/services/split_install/view.py": "89f5bf665c5e237b"
+    "foms/services/split_install/view.py": "bcd10bd9cbec3169"
    },
    "rest": {},
    "text": "8a175da5b4892096"
@@ -1032,7 +1032,7 @@
     "foms/web/shipment/dashboard.py:_shipment_dashboard_order_scope → foms/areas/ship_board/queries/panel.py:dashboard_orders_only": {"old": "8946de6b494d3adb", "new": "908ff4c2f8dfcb8b", "verdict": "같음"},
     "foms/web/shipment/dashboard.py:_shipment_xlsx_response → foms/areas/ship_board/routes/page.py:_shipment_xlsx_response": {"old": "8758949a839fe779", "new": "18f46fbe94ee72a8", "verdict": "표대로만 다름"},
     "foms/web/shipment/dashboard.py:compute_team_remaining_units_for_date → foms/areas/ship_board/service/team_groups.py:compute_team_remaining_units_for_date": {"old": "0cbc89f6b86e3195", "new": "68d4670cf840ccbf", "verdict": "다름"},
-    "foms/web/shipment/dashboard.py:erp_shipment_dashboard → foms/areas/ship_board/routes/page.py:erp_shipment_dashboard": {"old": "d35a11be0dabb403", "new": "25d9b807f3d0d549", "verdict": "다름", "dropped": "@erp_shipment_page_bp.route('/shipment')"},
+    "foms/web/shipment/dashboard.py:erp_shipment_dashboard → foms/areas/ship_board/routes/page.py:erp_shipment_dashboard": {"old": "5ed0817c3200be35", "new": "25d9b807f3d0d549", "verdict": "다름", "dropped": "@erp_shipment_page_bp.route('/shipment')"},
     "foms/web/shipment/dashboard.py:erp_shipment_tablet_sheet → foms/areas/ship_board/routes/sheet.py:erp_shipment_tablet_sheet": {"old": "b6d720fbd3778923", "new": "930d8fbb21f63cf8", "verdict": "다름", "dropped": "@erp_shipment_page_bp.route('/shipment/tablet-sheet/<int:order_id>')"},
     "foms/web/shipment/phone_sheet.py:_DRAWING → foms/areas/ship_board/service/phone_sheet.py:_DRAWING": {"old": "fe508456e6bf7191", "new": "fe508456e6bf7191", "verdict": "같음"},
     "foms/web/shipment/phone_sheet.py:_DRAWING_WORKBENCH → foms/areas/ship_board/service/phone_sheet.py:_DRAWING_WORKBENCH": {"old": "5369012c7e3961d4", "new": "5369012c7e3961d4", "verdict": "같음"},
@@ -1083,7 +1083,7 @@
     "foms/areas/ship_board/service/page_context.py": "4bdb7ac0b8f0330c",
     "foms/areas/ship_board/service/page_panel.py": "3ad546133af5a5bf",
     "foms/areas/ship_board/service/page_parts.py": "a8d6f0c8d0817ca6",
-    "foms/areas/ship_board/service/page_rows.py": "4980edb101201f15",
+    "foms/areas/ship_board/service/page_rows.py": "34219b2b7b07933c",
     "foms/areas/ship_board/service/page_tablet.py": "9d48fc055a80d09d",
     "foms/areas/ship_board/service/phone_rows.py": "a47ab778f38fc220",
     "foms/areas/ship_board/service/phone_scope.py": "671c0bf361ddb13a",
@@ -1170,10 +1170,11 @@
     "foms/services/shipment_dashboard_filters.py": "407e39704d82a92a",
     "foms/services/shipment_dashboard_helpers.py": "42bf7d651b70e76f",
     "foms/services/shipment_read_model.py": "51a57735bed417f4",
-    "foms/services/split_install/view.py": "89f5bf665c5e237b",
+    "foms/services/split_install/rows.py": "b20e0435ed1c3e81",
+    "foms/services/split_install/view.py": "bcd10bd9cbec3169",
     "foms/web/auth/__init__.py": "8f50f0a3bb5ef4a9",
     "foms/web/auth/routes.py": "975da0f828ab80db",
-    "foms/web/shipment/dashboard.py": "2a8f29d463397928",
+    "foms/web/shipment/dashboard.py": "251655f8739d3188",
     "foms/web/shipment/phone_sheet.py": "95731b6ecdeb18cb",
     "foms/web/shipment/phone_view.py": "26ce324b4e2ca884",
     "models.py": "16a221439825b3d1"
@@ -1284,7 +1285,7 @@
     "static/js/shipment/ship-item-load.js:toast → frontend/ship_board/item-load/save.ts:toast": {"old": "f34bf13478cbaea3", "new": "7c16740bc5f7c218", "verdict": "같음"},
     "static/js/shipment/ship-item-load.js:valsOf → frontend/ship_board/item-load/buttons.ts:valsOf": {"old": "5433648bcff905ab", "new": "20857160bffb3af1", "verdict": "다름"},
     "static/js/shipment/ship-item-load.js:versionOf → frontend/ship_board/item-load/save.ts:versionOf": {"old": "e4b1a08fc9746fa4", "new": "58acc03ad3ac8700", "verdict": "다름"},
-    "static/js/shipment/ship-item-workers.js:@257 → frontend/ship_board/item-workers/pick.ts:onRefsChanged": {"old": "8e45254e981a6c8a", "new": "", "verdict": "없어짐"},
+    "static/js/shipment/ship-item-workers.js:@258 → frontend/ship_board/item-workers/pick.ts:onRefsChanged": {"old": "8e45254e981a6c8a", "new": "", "verdict": "없어짐"},
     "static/js/shipment/ship-item-workers.js:KIND → frontend/ship_board/item-workers/cells.ts:KIND": {"old": "287f162823089a3b", "new": "5f84cc1b2c94f02c", "verdict": "선언만 다름"},
     "static/js/shipment/ship-item-workers.js:MAX → frontend/ship_board/item-workers/rules.ts:MAX": {"old": "4065ca3f107d8ff5", "new": "4065ca3f107d8ff5", "verdict": "선언만 다름"},
     "static/js/shipment/ship-item-workers.js:S → frontend/ship_board/item-workers/panel.ts:opened": {"old": "d5137b4004a0d476", "new": "de207bf7c09b85aa", "verdict": "선언만 다름"},
@@ -1292,7 +1293,7 @@
     "static/js/shipment/ship-item-workers.js:check → frontend/ship_board/item-workers/panel.ts:check": {"old": "5e2601c85ae0945b", "new": "c8d61e5078f45565", "verdict": "다름"},
     "static/js/shipment/ship-item-workers.js:close → frontend/ship_board/item-workers/panel.ts:close": {"old": "5f2613a416c19fee", "new": "8b76f804db2d5697", "verdict": "다름"},
     "static/js/shipment/ship-item-workers.js:draw → frontend/ship_board/item-workers/panel.ts:draw": {"old": "c1ac34c9f3b1ff5a", "new": "c977d7ad513ce79f", "verdict": "다름"},
-    "static/js/shipment/ship-item-workers.js:expand → frontend/ship_board/item-workers/fold.ts:expand": {"old": "6645a4ce5d746268", "new": "8860c16403d7f0a7", "verdict": "다름"},
+    "static/js/shipment/ship-item-workers.js:expand → frontend/ship_board/item-workers/fold.ts:expand": {"old": "b7b2a126b9f14466", "new": "6159a4017409ee81", "verdict": "다름"},
     "static/js/shipment/ship-item-workers.js:fixRefs → frontend/ship_board/item-workers/refs.ts:fixRefs": {"old": "d2b36c06bd1ed01a", "new": "6bd4f4a6a19d8dd5", "verdict": "다름"},
     "static/js/shipment/ship-item-workers.js:fmt → frontend/ship_board/item-workers/items.ts:fmt": {"old": "a647c1798a931617", "new": "81becd8e1964455c", "verdict": "다름"},
     "static/js/shipment/ship-item-workers.js:folded → frontend/ship_board/item-workers/fold.ts:folded": {"old": "48ba1bb4f54e0ada", "new": "48ba1bb4f54e0ada", "verdict": "선언만 다름"},
@@ -1330,7 +1331,7 @@
     "frontend/ship_board/item-load/staged.ts": "b9c3924f2832cf21",
     "frontend/ship_board/item-load/summary.ts": "eb25719f4fb72832",
     "frontend/ship_board/item-workers/cells.ts": "7cc8cdaef99ef6a4",
-    "frontend/ship_board/item-workers/fold.ts": "cb6e7088ee1d4ea0",
+    "frontend/ship_board/item-workers/fold.ts": "1af2fab1bddb0fe7",
     "frontend/ship_board/item-workers/items.ts": "4726dd7fcb412379",
     "frontend/ship_board/item-workers/panel.ts": "4c0c2195afb404a3",
     "frontend/ship_board/item-workers/pick.ts": "cfa15e08b51dc784",
@@ -1339,7 +1340,7 @@
     "frontend/ship_board/item-workers/rules.ts": "64e8378697177ce7",
     "static/js/shipment/ship-item-load-both.js": "3caf6a13f722d7f9",
     "static/js/shipment/ship-item-load.js": "de899a6f5b53442a",
-    "static/js/shipment/ship-item-workers.js": "3316d3ec9cf52b93",
+    "static/js/shipment/ship-item-workers.js": "e00af4e8c41a8db9",
     "static/js/shipment/tablet-ship-assign-sep.js": "ce712e22830cfd80"
    },
    "rest": {
@@ -1348,7 +1349,7 @@
     "static/js/shipment/ship-item-workers.js": "7712183f7421af7c",
     "static/js/shipment/tablet-ship-assign-sep.js": "2d2f63f726e1225f"
    },
-   "text": "238cc594c9cbe08d"
+   "text": "c9c5e606625b3d68"
   },
   "R15-b6b": {
    "pairs": {

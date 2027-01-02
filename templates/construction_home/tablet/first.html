@@ -1,4 +1,4 @@
-{% from 'order_hold/work_marks.html' import work_line %}{# 태블릿 가로의 첫 화면.
+{% from 'order_hold/work_marks.html' import work_line %}{% from 'split_install/parts.html' import split_badge, split_files, split_notes %}{% if cons_tablet.first.has_split %}{{ split_files() }}{% endif %}{# 태블릿 가로의 첫 화면.
 #}{# 태블릿 가로의 시공 첫 화면: 날짜 단추와 시공자 묶음.
    자료는 service/tablet_first.py 가 만든다(cons_tablet.first).
    날짜 띠와 펼침 판은 출고 화면과 같은 이름([data-ship-days-*] · [data-ship-pop])을 써서 공용 스크립트가 움직인다.
@@ -96,7 +96,7 @@
           <a class="foms-cons-row{% if r.now_working %} is-now{% endif %}{% if r.done %} is-done{% endif %}" href="{{ _url(sec.date, F.worker, r.id) }}" data-order-id="{{ r.id }}">
             <span class="foms-cons-row__c foms-cons-row__time{% if r.time_plan %} is-plan{% endif %}"><b>{{ r.time_text }}</b>{% if r.is_wish %}<small class="foms-cons-row__wish" data-cons-wish>협력사 희망</small>{% endif %}{% if r.as_visit %}<small>AS 방문</small>{% elif r.now_working %}<small>지금 시공중</small>{% elif r.done %}<small>끝남</small>{% endif %}{% if r.as_visit_too %}<small data-cons-as-too>AS 방문도</small>{% endif %}</span>
             <span class="foms-cons-row__c foms-cons-row__who"><b>{{ r.customer }}</b>{% if r.agency %}<small>{{ r.agency }}</small>{% endif %}{{ work_line(r.hold) }}</span>
-            <span class="foms-cons-row__c foms-cons-row__prod"><b>{{ r.product }}</b>{% if r.units %}<small>{{ r.units }}자</small>{% endif %}</span>
+            <span class="foms-cons-row__c foms-cons-row__prod">{{ split_badge(r.split) }}<b>{{ r.product }}</b>{% if r.units %}<small>{{ r.units }}자</small>{% endif %}{{ split_notes(r.split) }}</span>
             <span class="foms-cons-row__c foms-cons-row__addr"><b>{{ r.district or '-' }}</b><small>{{ r.address_rest }}</small></span>
             <span class="foms-cons-row__c foms-cons-row__ship"><small>출고</small><span class="is-{{ r.packing_state }}">{{ (r.packing_text | factory_chips) if r.packing_state == 'split' else r.packing_text }}</span>{% if r.load_text %}<small class="foms-load-split" data-cons-load>{{ r.load_text | factory_line_chips }}</small>{% endif %}</span>
             <span class="foms-cons-row__c foms-cons-row__drw"><small>도면</small><span{% if r.drawing_missing %} class="is-warn"{% elif r.drawing_changed %} class="is-changed"{% endif %}>{{ r.drawing_text }}</span></span>

@@ -1,4 +1,4 @@
-{% from 'order_hold/work_marks.html' import work_item_tag %}{# PC 표 한 줄의 제품 · 규격 · 상차 칸. pc_table 의 줄 안에서만 부른다.
+{% from 'order_hold/work_marks.html' import work_item_tag %}{% from 'split_install/parts.html' import split_badge, split_notes %}{# PC 표 한 줄의 제품 · 규격 · 상차 칸. pc_table 의 줄 안에서만 부른다.
 #}                  <td class="cell-wrap shipment-product-cell" data-label="제품">
                     {% if _row_as %}
                     {#- AS 줄에는 출고팀이 적은 글만 보인다. 비어 있으면 [입력] 단추를 두고, 누르면 적는 창이 열린다. -#}
@@ -9,7 +9,7 @@
                     <div class="ship-as-note-text">{{ r.as_note_text }}</div>
                     {% endif %}
                     {% else %}
-                    <div class="d-flex flex-column gap-1 shipment-product-list">
+                    <div class="d-flex flex-column gap-1 shipment-product-list">{{ split_badge(r.shipment_split) }}
                       {% set is_erp_order = r.is_erp_order %}
                       {% if is_erp_order and erp_items %}
                       {% for it in erp_items %}
@@ -20,7 +20,7 @@
                       {% else %}
                       <div class="shipment-product-line">{{ (product_display or '-')|strip_product_w or '-' }}</div>
                       {% endif %}
-                    </div>
+                    {{ split_notes(r.shipment_split) }}</div>
                     {% endif %}
                   </td>
                   <td class="cell-wrap" data-col-key="spec" data-label="규격(W/300)">

@@ -51,6 +51,7 @@ from foms.services.shipment.search_list import (
     cancelled_rows,
     found_orders,
 )
+from foms.services.split_install.rows import attach_row_split
 
 #: 한 화면에 그리는 줄 수의 끝.
 _ROWS_LIMIT = 300
@@ -175,6 +176,7 @@ def _with_day_values(db: Any, ask: PageAsk, rows: list[Any], crew: CrewSettings)
     attach_remake_visit_text(rows, **ask.day_args)
     if not ask.search_all:
         rows = drop_sales_delivery_as_rows(rows)
+    attach_row_split(rows)
     attach_shipment_separate(rows, sep_map=crew.separate, known=crew.known, today=ask.today, **ask.day_args)
     for row in rows:
         row.ship_row_workers = crew_names(row_names_sd(row))

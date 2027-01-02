@@ -121,7 +121,8 @@
     var prod = tr && tr.querySelector('.foms-tablet-shipgrid__product'), spec = tr && tr.querySelector('.foms-tablet-shipgrid__spec');
     if (items.length < 2 || !prod || !spec) return btn;
     folded = { tr: tr, keep: [[prod, prod.innerHTML], [spec, spec.innerHTML], [td, td.innerHTML]] };
-    prod.innerHTML = items.map(function (x) { return '<div class="ship-iw-line">' + esc(x.name) + '</div>'; }).join('');
+    var split = Array.prototype.map.call(prod.querySelectorAll('.spl-b, .spl-note'), function (m) { return m.outerHTML; }).join(''); // 분할시공 배지와 다른 차수 한 줄
+    prod.innerHTML = items.map(function (x) { return '<div class="ship-iw-line">' + esc(x.name) + '</div>'; }).join('') + (split && '<div class="spl-cell">' + split + '</div>');
     spec.innerHTML = items.map(function (x) { return '<div class="ship-iw-line">' + (x.units ? fmt(x.units) : '-') + '</div>'; }).join('');
     td.innerHTML = '<div class="ship-iw">' + items.map(function (x, k) {
       return '<button type="button" class="ship-iw__btn" data-ship-worker-cell data-item-index="' + k + '"></button>';

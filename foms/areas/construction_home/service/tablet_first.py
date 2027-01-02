@@ -26,6 +26,7 @@ from foms.areas.construction_home.service.tablet_cells import (
     time_fields,
 )
 from foms.services.common.business_calendar import get_holidays_kr
+from foms.services.construction.split_lists import attach_first_split
 from foms.services.datetime_kst import get_today_kst
 from foms.services.erp_shipment_settings import load_erp_shipment_settings, normalize_erp_shipment_workers
 from foms.services.erp_template_filters import strip_product_w_filter
@@ -218,6 +219,7 @@ def build_tablet_first(db: Any, *, user: Any, mine_only: bool, partner_org: str 
     by_day = _rows_by_day(db, conds, want, drop)
     sections = [build_day_section(d, by_day.get(d, []), worker_settings, count=counts.get(d, 0),
                                   preview=(d != sel)) for d in want]
+    has_split = attach_first_split(sections, {row.order.id: row.order for day_rows in by_day.values() for row in day_rows})
     rows = [r for sec in sections for g in sec["groups"] for r in g["rows"]]
 
     holidays = holidays_in({base.year, (base + datetime.timedelta(days=STRIP_DAYS)).year, int(sel[:4])})
@@ -232,6 +234,6 @@ def build_tablet_first(db: Any, *, user: Any, mine_only: bool, partner_org: str 
         "has_packing_split": any(r["packing_state"] == "split" for r in rows),
         "worker_options": _worker_options(worker_settings, sections, include_settings=not is_freelancer),
         "worker_colors": {p["name"]: p["color_index"] for sec in reversed(sections) for p in sec["people"]},  # 고른 날 색 우선
-        "sections": sections, "cap": DAY_ROWS_CAP, "undated_count": counts.get(UNDATED_KEY, 0),
+        "sections": sections, "cap": DAY_ROWS_CAP, "undated_count": counts.get(UNDATED_KEY, 0), "has_split": has_split,
         "has_load_split": any(r["load_text"] for r in rows),
     }

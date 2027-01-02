@@ -14,6 +14,7 @@ from foms.areas.construction_home.service.device_page import build_phone, build_
 from foms.areas.construction_home.service.list_page import build_rows, read_list
 from foms.areas.construction_home.service.rows import build_construction_process_steps, enrich_construction_mobile_rows
 from foms.services.common.ept_b7_profile import phase
+from foms.services.construction.split_lists import attach_list_split
 from foms.services.orders.item_construction_view import split_production_candidate_ids
 
 
@@ -44,6 +45,8 @@ def build_screen(db: Any, ask: PageAsk, shape: PageShape) -> dict[str, Any]:
     steps = build_construction_process_steps(count_shown_rows(rows) if narrowed else summary["step_stats"])
     with phase("mobile_enrich"):
         enrich_construction_mobile_rows(rows, db, mobile_v2_active=shape.mobile_v2, drawing_only=True)
+    if not shape.phone:
+        attach_list_split(rows, listed.orders)
     if phone.get("site"):
         phone["site_drawings"] = list_site_drawings(phone, rows, listed.orders[0])
     return {

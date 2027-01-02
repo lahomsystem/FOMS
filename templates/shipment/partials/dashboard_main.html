@@ -1,5 +1,5 @@
 {# 시공일 변경 알림 매크로(PC 행·태블릿 그리드 행·배정 시트 공용 SSOT). #}
-{% from 'shipment/partials/shipment_change_macros.html' import render_shipment_change_badge, render_shipment_change_banner %}{% from 'order_hold/work_marks.html' import work_item_tag, work_line %}
+{% from 'shipment/partials/shipment_change_macros.html' import render_shipment_change_badge, render_shipment_change_banner %}{% from 'order_hold/work_marks.html' import work_item_tag, work_line %}{% from 'split_install/parts.html' import split_badge, split_files, split_notes %}
 {% from 'shipment/partials/separate_marks.html' import sep_marks %}{% from 'shipment/partials/ready_marks.html' import ready_badge %}{% from 'shipment/partials/item_worker_cells.html' import iw_attrs, iw_stack %}{% from 'shipment/partials/item_load_cells.html' import load_pick, load_all, load_chip, load_head %}{% from 'shipment/partials/balance_marks.html' import paid_badge, pay_attr %}{% from 'shipment/partials/search_marks.html' import search_note, cancelled_badge, row_days, cancelled_table_rows, cancelled_list %}
 <link rel="stylesheet" href="{{ asset_url('css/contexts/shipment/shipment-dashboard-columns.css') }}">
 {# 날짜 버튼 띠 · 사람 색 모양(출고 · 시공 탭 공용, 설계서 §13 P13-1). #}
@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="{{ asset_url('css/components/foms-load-pick.css') }}">
 <link rel="stylesheet" href="{{ asset_url('css/contexts/shipment/pc-card-table.css') }}">
 <link rel="stylesheet" href="{{ asset_url('css/contexts/shipment/pc-ship-sheet.css') }}">{% if rows|selectattr('shipment_load_text')|first is defined %}{# 상차 줄(설계서 2026-11-23 §4-15) 모양 — 2공장 장이 섞인 줄이 있을 때만 싣는다(없으면 조각 바이트 그대로). #}{% include 'partials/shared/css_bundles/foms-load-split.html' %}{% endif %}
+{% if rows|selectattr('shipment_split')|list and not ship_phone|default(none) %}{{ split_files() }}{% endif %}
 {# 별도 시공(설계서 2026-12-03-separate-install-count §8 · §8.1) — 날짜 숫자 '별도 n' · 맨 끝 '별도 시공' 묶음 · 종류 배지.
    온전한 페이지와 셸 조각이 같이 싣는 이 자리에 둔다(셸 조각 FOUC 감사). 하루치 출고표 · PC 카드 CSS 뒤 — 같은 무게 규칙을 이긴다. #}
 <link rel="stylesheet" href="{{ asset_url('css/contexts/shipment/separate-install.css') }}">{% if ship_ready_col|default(false) or ship_phone|default(none) %}{# 출고 준비 배지 · 줄 왼쪽 띠 · 세부 창 단계 띠(설계서 2026-12-03-mobile-shipment §5 — 스위치 켠 사람만 싣는다) #}
@@ -676,7 +677,7 @@
                     <div class="ship-as-note-text">{{ r.as_note_text }}</div>
                     {% endif %}
                     {% else %}
-                    <div class="d-flex flex-column gap-1 shipment-product-list">
+                    <div class="d-flex flex-column gap-1 shipment-product-list">{{ split_badge(r.shipment_split) }}
                       {% set is_erp_order = r.is_erp_order %}
                       {% if is_erp_order and erp_items %}
                       {% for it in erp_items %}
@@ -687,7 +688,7 @@
                       {% else %}
                       <div class="shipment-product-line">{{ (product_display or '-')|strip_product_w or '-' }}</div>
                       {% endif %}
-                    </div>
+                    {{ split_notes(r.shipment_split) }}</div>
                     {% endif %}
                   </td>
                   <td class="cell-wrap" data-col-key="spec" data-label="규격(W/300)">

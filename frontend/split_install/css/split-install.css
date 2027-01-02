@@ -1,6 +1,6 @@
 /* 분할시공을 알리는 모양: 배지 하나, 차수 줄 하나, 도면 딱지 하나, 접어 둔 것을 펴는 단추 하나.
    청록은 다른 배지 색과 섞이지 않고, 끝난 차수는 시공 화면의 '완료' 연초록과 같다. */
-.spl-b, .spl, .spl-t, .spl-more {
+.spl-b, .spl, .spl-t, .spl-more, .spl-note, .spl-day {
   --spl: #0f766e;
   --spl-soft: #e3f5f2;
   --spl-line: #8fd0c7;
@@ -36,3 +36,35 @@
   font-size: calc(13px * var(--foms-fs, 1)); font-weight: 800; line-height: 1.35;
 }
 .spl-t.is-done { background: var(--spl-done); color: var(--spl-done-t); }
+
+/* 목록 칸: 제품 이름 위에 배지, 아래에 다른 차수 한 줄. */
+.spl-cell { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; white-space: normal; word-break: keep-all; }
+.spl-note { display: block; color: #9a3412; font-size: calc(14px * var(--foms-fs, 1)); font-weight: 600; line-height: 1.35; white-space: normal; word-break: keep-all; }
+.spl-note.is-done { color: var(--spl-done-t); }
+.spl-day {
+  display: inline-flex; align-items: center; margin: 0 4px 4px 0; padding: 2px 8px; border-radius: 6px; background: var(--spl); color: #fff;
+  font-size: calc(16px * var(--foms-fs, 1)); font-weight: 700; white-space: nowrap;
+}
+.spl-day.is-done { background: var(--spl-done); color: var(--spl-done-t); }
+
+/* PC 표는 80% 배율로 보는 사람이 많아 한 단계 크게 적는다. */
+#shipment-dashboard-table :is(.spl-b, .spl-note), #erp-grid :is(.spl-b, .spl, .spl-r em) { font-size: calc(16px * var(--foms-fs, 1)); }
+#erp-grid .spl { margin: 0; }
+#erp-grid .spl-r { grid-template-columns: auto minmax(0, 1fr) auto; padding: 7px 10px; }
+
+/* 출고 표. 제품이 여럿이면 옆 칸과 줄이 맞게 배지를 제품 줄 아래로 내린다. */
+.shipment-product-list > .spl-b { align-self: flex-start; }
+tr[data-item-lines] .shipment-product-list > .spl-b { order: 1; margin-top: 4px; }
+tr[data-item-lines] .shipment-product-list > .spl-note { order: 2; margin: 4px 0; }
+.foms-tablet-shipgrid__product .spl-cell { padding: 6px 0; }
+
+/* 태블릿 시공 목록. 칸 안의 글을 한 줄로 자르는 규칙을 이긴다. */
+body.erp-mobile-v2-layout .foms-cons-row__c .spl-b { align-self: flex-start; margin-bottom: 3px; }
+body.erp-mobile-v2-layout .foms-cons-row__c .spl-note { font-weight: 600; white-space: normal; }
+
+/* 태블릿 시공 작업 화면. */
+.foms-cwork-viewer__panel > .spl { flex: 0 0 auto; margin: 0; }
+.foms-cwork-card__row .spl-pair { display: inline-flex; align-items: center; gap: 6px; }
+.foms-cwork-sheets__rest:not([hidden]) { display: contents; }
+.foms-cwork-sheet-chip .spl-t { position: static; }
+.foms-cwork-sheets > .spl-more { flex: 0 0 auto; white-space: nowrap; }

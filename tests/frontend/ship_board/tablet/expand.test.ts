@@ -63,3 +63,13 @@ it('화면이 바뀐 뒤에도 한 번 누르면 한 번 펼친다', async () =>
   expect(textIn(seen.steps[3], COLLAPSE)).toBe('붙박이장화장대');
   expect(seen.steps[4]).toBe(seen.steps[2]);
 });
+
+it('분할시공 배지와 다른 차수 글은 펼친 품목 줄 아래에 남는다', async () => {
+  const split = '<span class="spl-b">분할 1차</span><span class="spl-note">2차 1/9 거울장 남음</span>';
+  const seen = await play(tablet(ROWS).replace('붙박이장 외</button>', `붙박이장 외</button>${split}`), async (watch) => {
+    await tap(watch, EXPAND);
+    await tap(watch, COLLAPSE);
+  });
+  expect(textIn(seen.steps[1], COLLAPSE)).toBe('붙박이장화장대분할 1차2차 1/9 거울장 남음');
+  expect(seen.steps[2]).toBe(seen.steps[0]);
+});

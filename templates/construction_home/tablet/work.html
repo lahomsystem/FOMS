@@ -1,4 +1,4 @@
-{% from 'order_hold/work_marks.html' import work_line %}{# 태블릿 가로의 작업 화면.
+{% from 'order_hold/work_marks.html' import work_line %}{% from 'split_install/parts.html' import split_badge, split_files, split_mark, split_more, split_rows %}{% if orders|selectattr('split', 'defined')|list %}{{ split_files() }}{% endif %}{# 태블릿 가로의 작업 화면.
 #}{# 태블릿 가로의 시공 작업 화면: 목록 · 큰 도면 · 완료 확인을 셋으로 나눠 보인다.
    이미 불러온 주문을 모두 그려 두고, 고른 집을 바꾸는 일은 스크립트가 맡는다.
    도면을 크게 보는 일은 숨긴 갤러리(.foms-cwork-drawings)를 거쳐 공용 사진 창에 맡긴다.
@@ -53,12 +53,12 @@
           data-order-id="{{ o.id }}"{% if o.remaining_construction_note %} data-remaining-construction="{{ o.remaining_construction_note }}"{% endif %}
           data-cwork-date="{{ (o.construction_date or '').split(',')[0].strip()[:10] }}"{% if o.item_done_visit_date %} data-visit-date="{{ o.item_done_visit_date }}"{% endif %}>
           <span class="foms-cwork-card__row">
-            <span class="foms-cwork-status foms-cwork-status--{{ 'done' if o.stage=='시공완료' else 'active' if o.stage=='시공중' else 'wait' }}">{{ o.stage_text or o.stage }}</span>
+            {% if o.split %}<span class="spl-pair">{% endif %}<span class="foms-cwork-status foms-cwork-status--{{ 'done' if o.stage=='시공완료' else 'active' if o.stage=='시공중' else 'wait' }}">{{ o.split_stage or o.stage_text or o.stage }}</span>{% if o.split %}{{ split_badge(o.split) }}</span>{% endif %}
             {% if _ct_mode == 'undated' %}<span class="foms-cwork-card__time foms-cwork-card__time--none">날짜 미정</span>{% elif o.cons_row_is_wish %}<span class="foms-cwork-card__time">{{ o.cons_row_wish_time }} <span class="foms-cwork-card__wish" data-cons-wish>협력사 희망</span></span>{% elif _ctime %}<span class="foms-cwork-card__time">{{ _ctime }}</span>{% else %}<span class="foms-cwork-card__time foms-cwork-card__time--none">시간 미정</span>{% endif %}
           </span>
           <span class="foms-cwork-card__name">{{ o.customer_name }}</span>{{ work_line(o.hold) }}
           <span class="foms-cwork-card__region">{{ o.address }}</span>
-          {% if o.workmode_product_label %}<span class="foms-cwork-card__product">{{ o.workmode_product_label }}{% if o.workmode_spec_display %} · {{ o.workmode_spec_display }}{% endif %}</span>{% endif %}
+          {% if o.split %}<span class="foms-cwork-card__product">{{ o.split.names }}</span>{% elif o.workmode_product_label %}<span class="foms-cwork-card__product">{{ o.workmode_product_label }}{% if o.workmode_spec_display %} · {{ o.workmode_spec_display }}{% endif %}</span>{% endif %}
         </button>
       {% endfor %}
       {% if _ct_mode == 'undated' and _ct_detail.get('more') %}<p class="foms-cwork-note" data-cwork-more>더 있는 집은 안 보여요</p>{% endif %}
@@ -78,7 +78,7 @@
       <div class="foms-cwork-viewer__panel" data-cwork-panel="{{ o.id }}"{% if o.id != _active_id %} hidden{% endif %}>
         <div class="foms-cwork-pcbar">
           <div class="foms-cwork-pcbar__meta">
-            <div class="foms-cwork-pcbar__title">{{ o.customer_name }}{% if o.workmode_product_label %} · {{ o.workmode_product_label }}{% endif %}</div>
+            <div class="foms-cwork-pcbar__title">{{ o.customer_name }}{% if o.split %} · {{ o.split.names }}{% elif o.workmode_product_label %} · {{ o.workmode_product_label }}{% endif %}</div>
             <div class="foms-cwork-pcbar__sub">#{{ o.id }} · {{ o.address }}</div>{{ work_line(o.hold) }}
           </div>
           <div class="foms-cwork-links">
@@ -94,13 +94,14 @@
             {% endif %}
           </div>
         </div>
-
+        {{ split_rows(o.split) }}
         {% if _items|length > 1 %}
         <div class="foms-cwork-sheets" role="tablist" aria-label="도면 시트 전환">
-          {% for item in _items %}
+          {% set _rest = _items|selectattr('is_other')|list if o.split else [] %}{# 다른 차수의 도면은 접어 둔다 #}
+          {% for item in _items %}{% if item.is_other and not loop.previtem.is_other %}<span class="foms-cwork-sheets__rest" id="cwork-rest-{{ o.id }}" hidden>{% endif %}
           <button type="button" class="foms-cwork-sheet-chip{% if loop.first %} is-active{% endif %}"
-            data-cwork-sheet data-cwork-sheet-idx="{{ loop.index0 }}">{{ item.label|default('시트 ' ~ loop.index) }}</button>
-          {% endfor %}
+            data-cwork-sheet data-cwork-sheet-idx="{{ loop.index0 }}">{{ item.label|default('시트 ' ~ loop.index) }}{% if item.is_other %}{{ split_mark(o.split, item.key) }}{% endif %}</button>
+          {% endfor %}{% if _rest %}</span>{{ split_more(o.split, 'cwork-rest-' ~ o.id, '도면', _rest|length) }}{% endif %}
         </div>
         {% endif %}
 
