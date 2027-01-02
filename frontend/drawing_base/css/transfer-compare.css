@@ -227,6 +227,14 @@
     font-weight: 600;
 }
 
+[data-dc-root] .dfx-chip {
+    font-size: calc(14px * var(--dc-fs, 1));
+}
+
+[data-dc-root] .dc-warn .btn {
+    font-size: calc(16px * var(--dc-fs, 1));
+}
+
 .dc-only {
     color: #5b4a00;
     font-size: calc(14px * var(--dc-fs, 1));
