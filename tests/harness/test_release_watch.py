@@ -15,6 +15,7 @@ import pytest
 
 from tools.harness.guard_policy import classify_command
 from tools.ops import railway_api, release_ci, release_rollback, release_rollout, release_watch
+from tools.ops.release_common import KST
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 NEW, OLD = "a" * 40, "b" * 40
@@ -39,6 +40,7 @@ class FakeServer:
         self.new_logs: list[str] = []  # 새 배포에만 있는 줄
         self.night: list[str] = []
         self.night_image = NEW
+        self.gathered: list[dict] = []  # 새벽 견주기가 밤마다 맨 끝에 남긴 줄
         self.answers_rollback = True
         self.rollbacks: list[str] = []
 
@@ -68,6 +70,8 @@ class FakeServer:
             lines = self.logs + (self.new_logs if NEW in asked["id"] else [])
             return {"deploymentLogs": [_line(text, "") for text in lines]}
         if "environmentLogs" in query:
+            if "모음" in asked["filter"]:
+                return {"environmentLogs": self.gathered}
             return {"environmentLogs": [_line(text, f"FOMS-cron {self.night_image}") for text in self.night]}
         if "deployments(" in query:
             name = asked["input"]["serviceId"]
@@ -232,14 +236,59 @@ def test_night_job(server: FakeServer, lines: list[str], image: str, expected: i
 
 
 def test_night_job_shows_how_the_comparison_went(server: FakeServer, capsys: pytest.CaptureFixture[str]) -> None:
-    counted = "미리 견주기 completion: 비교 93 · 다름 0 · 그사이 바뀜 2 · 못 봄 0 · 저장하려 함 1"
     server.night = ["[nightly] done steps=19 failed=none"]
-    stopped = "미리 견주기 share: 견주지 못함 (StartupReadinessError app_init.py:90 <- gaierror outbound_guard.py:50)"
-    server.new_logs = [counted, stopped, f"미리 견주기 flow: 견주지 못함 ({CUSTOMER})", f"미리 견주기 {CUSTOMER}"]
+    shown = [
+        "미리 견주기 records: 비교 93 · 다름 2 · 그사이 바뀜 2 · 못 봄 0 · 저장하려 함 1",
+        "미리 견주기 history: 비교 90 · 다름 0 · 그사이 바뀜 0 · 못 봄 3 · 저장하려 함 0",
+        "미리 견주기 share: 견주지 못함 (StartupReadinessError app_init.py:90 <- gaierror outbound_guard.py:50)",
+        _gathered(same="completion", unlike="records"),
+    ]
+    clean = "미리 견주기 completion: 비교 10 · 다름 0 · 그사이 바뀜 2 · 못 봄 0 · 저장하려 함 1"
+    server.new_logs = [*shown, clean, f"미리 견주기 flow: 견주지 못함 ({CUSTOMER})", f"미리 견주기 {CUSTOMER}"]
     assert release_watch.main(["--target", "staging", "night-job"]) == 0
     said = capsys.readouterr().out
-    assert counted in said and stopped in said
+    assert all(f"  {line}\n" in said for line in shown) and clean not in said
     assert "미리 견주기 flow: 견주지 못함\n" in said and "홍길동" not in said
+
+
+def _gathered(same: str = "", unlike: str = "", kind: str = "모음") -> str:
+    return f"미리 견주기 {kind}: 비교 9 · 같음 1({same}) · 다름 1({unlike}) · 다 못 봄 0() · 견주지 못함 0()"
+
+
+def _nights(*said: str | None) -> list[dict]:
+    """오늘 새벽부터 하루씩 거슬러 올라가며 남은 줄. None 은 돌지 않은 밤이다."""
+    dawn = datetime.now(KST).replace(hour=0, minute=1)
+    return [{**_line(text, ""), "timestamp": (dawn - timedelta(days=days)).astimezone(timezone.utc).isoformat()}
+            for days, text in enumerate(said) if text][::-1]
+
+
+def test_night_areas_counts_the_nights_in_a_row(server: FakeServer, capsys: pytest.CaptureFixture[str]) -> None:
+    server.gathered = _nights(
+        _gathered("completion,records,share"), _gathered("completion,records", "share"),
+        _gathered("completion", "records"), None, _gathered("completion,records,share"))
+    assert release_watch.main(["--target", "staging", "night-areas"]) == 0
+    assert capsys.readouterr().out == (
+        "밤마다 견준 결과 (staging) · 기록이 있는 밤 4번\n"
+        "  3밤 내리 같음 1개: completion\n  2밤 내리 같음 1개: records\n  1밤 내리 같음 1개: share\n")
+
+
+def test_a_night_without_the_switches_breaks_the_row(server: FakeServer, capsys: pytest.CaptureFixture[str]) -> None:
+    server.gathered = _nights(_gathered("completion"), _gathered("completion", kind="모음(스위치 없이)"), _gathered("completion"))
+    assert release_watch.main(["--target", "staging", "night-areas"]) == 0
+    assert capsys.readouterr().out.endswith("  1밤 내리 같음 1개: completion\n")
+
+
+def test_a_night_that_ran_twice_must_be_clean_both_times(server: FakeServer, capsys: pytest.CaptureFixture[str]) -> None:
+    server.gathered = [*_nights(None, _gathered("completion,records")), *_nights(_gathered("completion,records")),
+                       *_nights(_gathered("completion", "records"))]
+    assert release_watch.main(["--target", "staging", "night-areas"]) == 0
+    assert capsys.readouterr().out.endswith("  2밤 내리 같음 1개: completion\n  0밤 내리 같음 1개: records\n")
+
+
+def test_night_areas_fails_without_last_night(server: FakeServer) -> None:
+    assert release_watch.main(["--target", "staging", "night-areas"]) == 1
+    server.gathered = _nights(None, None, _gathered("completion"))
+    assert release_watch.main(["--target", "staging", "night-areas"]) == 1
 
 
 @pytest.mark.parametrize(("conclusions", "expected"), [

@@ -5,6 +5,7 @@
     python tools/ops/release_watch.py --target production watch <커밋>                     # 배포 중: 네 서비스와 화면 지켜보기
     python tools/ops/release_watch.py --target production check --file /static/새파일.js    # 배포 뒤: 화면 · 파일 · 로그 확인
     python tools/ops/release_watch.py --target production night-job                        # 다음 날 아침: 밤 작업 확인
+    python tools/ops/release_watch.py --target production night-areas                      # 구역을 켜기 전: 며칠 밤 내리 같았는지
 
 var/ 는 git 이 무시하는 폴더다. 되돌리기는 서버를 바꾸는 일이라 따로 있다: tools/ops/release_rollback.py
 종료 코드: 0 이상 없음 · 1 문제 있음 · 2 조회하지 못했거나 명령을 잘못 적음 · 3 gh 를 쓸 수 없음 · 4 아직 끝나지 않음.
@@ -24,7 +25,7 @@ if str(REPO_ROOT) not in sys.path:
 from tools.ops.railway_api import TARGETS, RailwayError  # noqa: E402
 from tools.ops.release_ci import wait_for_checks  # noqa: E402
 from tools.ops.release_common import print_korean  # noqa: E402
-from tools.ops.release_logs import check_logs, night_job  # noqa: E402
+from tools.ops.release_logs import check_logs, night_areas, night_job  # noqa: E402
 from tools.ops.release_pages import check_files_on_every_server, check_pages  # noqa: E402
 from tools.ops.release_points import points  # noqa: E402
 from tools.ops.release_rollout import watch  # noqa: E402
@@ -77,6 +78,7 @@ def _parser() -> argparse.ArgumentParser:
         help="여러 번 호출해 어느 서버에서나 나오는지 확인할 새 파일. 여러 개면 --file 을 여러 번 적는다",
     )
     add("night-job", "새벽 2시 밤 작업이 지금 버전으로 끝났는지 확인한다")
+    add("night-areas", "새벽마다 옛 화면과 새 화면을 견준 결과로, 구역마다 며칠 밤 내리 같았는지 센다")
     checks = add("ci", "그 커밋의 자동 검사가 모두 끝날 때까지 기다린다")
     checks.add_argument("commit", type=_commit, metavar="커밋")
     checks.add_argument("--least", type=int, default=4, metavar="개수", help="검사가 적어도 몇 개 있어야 하는지(기본 4)")
@@ -99,6 +101,8 @@ def main(argv: list[str] | None = None) -> int:
             return check(args.target, args.file)
         if args.command == "night-job":
             return night_job(args.target)
+        if args.command == "night-areas":
+            return night_areas(args.target)
         return wait_for_checks(args.commit, args.least, args.minutes)
     except RailwayError as exc:
         print(f"Railway 를 조회하지 못했다: {exc}")

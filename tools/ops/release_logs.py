@@ -1,4 +1,4 @@
-"""배포 로그로 확인하는 세 가지: 배포 직전 검사 · 새로 생긴 오류 · 밤 작업.
+"""배포 로그로 확인하는 네 가지: 배포 직전 검사 · 새로 생긴 오류 · 밤 작업 · 밤마다 견준 결과.
 
 로그에는 고객 이름이나 전화번호가 섞일 수 있다. 그래서 내용은 어디에도 출력하지 않고 앞머리 표시 · 시각 · 종류 · 줄 수만 보여 준다.
 새벽 견주기의 결과는 수만 적힌 줄이라 그대로 보여 준다(tools/cron/compare_areas.py).
@@ -7,11 +7,12 @@
 from __future__ import annotations
 
 import re
-from collections import Counter
-from datetime import datetime, timedelta, timezone
+from collections import Counter, defaultdict
+from datetime import date, datetime, timedelta, timezone
+from itertools import count
 
 from tools.ops.railway_api import LIVE, TARGETS, commit_of, deployment, graphql
-from tools.ops.release_common import TRIES, Service, korean_time, list_services, recent
+from tools.ops.release_common import KST, TRIES, Service, korean_time, list_services, recent
 
 #: 배포 직전 검사가 차례로 남기는 앞머리(predeploy.sh). web 은 마이그레이션을 하고, 나머지는 그것을 기다렸다가 켜 본다.
 #: 한 단계가 실패하면 거기서 멈추므로 마지막 줄이 있으면 앞 단계도 통과한 것이다.
@@ -38,6 +39,13 @@ _REASON = r"[A-Za-z]\w*(?: \w+\.py:\d+)?"
 _COMPARED = re.compile(
     r"미리 견주기 [a-z_]+: (?:비교 \d+ · 다름 \d+ · 그사이 바뀜 \d+ · 못 봄 \d+ · 저장하려 함 \d+"
     rf"|견주지 못함(?: \({_REASON}(?: <- {_REASON})*\))?)", re.ASCII)
+#: 다른 것도 못 본 것도 없는 구역의 줄. 구역이 일흔 개가 넘어, 이런 구역은 맨 끝의 모음으로만 보여 준다.
+_CLEAN = re.compile(r" · 다름 0 · .* · 못 봄 0 · ", re.ASCII)
+#: 새벽 견주기가 맨 끝에 남기는 줄. 첫 괄호가 있으면 웹 서버의 스위치를 받지 못한 밤이고, 둘째가 똑같았던 구역의 이름이다.
+_GATHERED = re.compile(
+    r"미리 견주기 모음(\(스위치 없이\))?: 비교 \d+ · 같음 \d+\(([a-z_,]*)\) · 다름 \d+\([a-z_,]*\)"
+    r" · 다 못 봄 \d+\([a-z_,]*\) · 견주지 못함 \d+\([a-z_,]*\)", re.ASCII)
+_MOST_NIGHTS = 60
 
 _LOGS = """
 query($id: String!, $filter: String, $limit: Int) { deploymentLogs(deploymentId: $id, filter: $filter, limit: $limit) {
@@ -76,9 +84,35 @@ def night_job(target: str) -> int:
     print(f"  {first:%m-%d %H:%M} ~ {last:%H:%M} · 돈 버전 {ran[:9]} · 지금 버전 {now[:9] or '없음'}")
     print(f"  오류와 경고: {_told(_count_kinds(_that_night(place, _SUSPECT)))}")
     for line in _that_night(place, '"미리 견주기"'):
-        if told := _COMPARED.match(line["message"].strip()):
+        told = _GATHERED.match(said := line["message"].strip()) or _COMPARED.match(said)
+        if told and not _CLEAN.search(told[0]):
             print(f"  {told[0]}")
     return _judge_night(lines, is_current=ran == now)
+
+
+def night_areas(target: str) -> int:
+    """구역마다 며칠 밤 내리 똑같았는지 센다. 구역을 켤지 정할 때 본다. 지난밤에 견준 기록이 없으면 1.
+
+    다른 것이나 못 본 것이 있던 밤, 견주지 못한 밤, 웹 서버의 스위치를 받지 못한 밤에서 끊긴다.
+    """
+    cron = next(service for service in list_services(target) if service.key == "cron")
+    nights: dict[date, set[str]] = {}
+    for line in _from_cron(target, cron, '"미리 견주기 모음"', _MOST_NIGHTS):
+        found, day = _GATHERED.match(line["message"].strip()), korean_time(line["timestamp"]).date()
+        same = set(filter(None, found[2].split(","))) if found and not found[1] else set()
+        nights[day] = nights.get(day, same) & same  # 하룻밤에 두 번 돌았으면 두 번 다 같아야 한다
+    print(f"밤마다 견준 결과 ({target}) · 기록이 있는 밤 {len(nights)}번")
+    today = datetime.now(KST).date()
+    last = today if today in nights else today - timedelta(days=1)  # 새벽 2시 전에는 어제가 마지막 밤이다
+    if last not in nights:
+        print("실패: 지난밤에 견준 기록이 없다.")
+        return 1
+    rows: dict[int, list[str]] = defaultdict(list)
+    for area in sorted(set().union(*nights.values())):
+        rows[next(row for row in count() if area not in nights.get(last - timedelta(days=row), ()))].append(area)
+    for row, areas in sorted(rows.items(), reverse=True):
+        print(f"  {row}밤 내리 같음 {len(areas)}개: {', '.join(areas)}")
+    return 0
 
 
 def _that_night(place: dict, wanted: str) -> list[dict]:
@@ -156,14 +190,18 @@ def _told(kinds: Counter[str]) -> str:
 
 def _last_night(target: str, cron: Service) -> list[dict]:
     """가장 최근 밤 작업이 남긴 줄. 그 뒤로 배포가 여러 번 바뀌었어도 찾는다. 하루가 지났으면 빈 목록."""
-    now = datetime.now(timezone.utc)
-    lines = graphql(_NIGHTLY, {
-        "environment": TARGETS[target].environment, "filter": f'@service:{cron.id} "[nightly]"',
-        "now": now.isoformat(), "count": _NIGHTLY_LINES,
-    }, tries=TRIES)["environmentLogs"]
-    if not lines or now - korean_time(lines[-1]["timestamp"]) > _ONE_NIGHT:
+    lines = _from_cron(target, cron, '"[nightly]"', _NIGHTLY_LINES)
+    if not lines or datetime.now(timezone.utc) - korean_time(lines[-1]["timestamp"]) > _ONE_NIGHT:
         return []
     return [line for line in lines if line["tags"] == lines[-1]["tags"]]
+
+
+def _from_cron(target: str, cron: Service, wanted: str, most: int) -> list[dict]:
+    """밤 작업 서비스가 남긴 줄에서 ``wanted`` 에 걸리는 것을 뒤에서부터 ``most`` 줄까지. 배포가 바뀌었어도 이어서 본다."""
+    return graphql(_NIGHTLY, {
+        "environment": TARGETS[target].environment, "filter": f"@service:{cron.id} {wanted}",
+        "now": datetime.now(timezone.utc).isoformat(), "count": most,
+    }, tries=TRIES)["environmentLogs"]
 
 
 def _judge_night(lines: list[dict], is_current: bool) -> int:
