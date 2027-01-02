@@ -116,11 +116,14 @@ def test_tab_swap_with_sheet_open_keeps_page_scrollable(env: dict[str, str]) -> 
             assert _swipe_up(cdp, page) > 100, "대조군: 창을 열기 전에는 손가락으로 밀면 내려가야 한다"
 
             # 완료 준비 창을 연 채로 출고 탭 → 다시 시공 탭(가운데만 갈아 끼움)
+            # [시공 시작]을 누르면 화면을 다시 연다. 단추는 글이 오자마자 보이지만 스크립트가 아직 안 돌았으면 눌러도 아무 일이
+            # 없으므로, 다 열릴 때까지 기다린 뒤에 완료 준비를 누른다.
             page.on("dialog", lambda asked: asked.accept())
-            page.click('.fld-card [data-action="startConstruction"]')
+            with page.expect_navigation(wait_until="load", timeout=60_000):
+                page.click('.fld-card [data-action="startConstruction"]')
+            page.wait_for_load_state("networkidle")
             page.click(GATE_BUTTON, timeout=60_000)
-            page.wait_for_timeout(500)
-            assert "foms-cgate-open" in page.evaluate(LOCKS)
+            page.wait_for_function(f"() => ({LOCKS})().includes('foms-cgate-open')", timeout=60_000)
             _swap(page, scripts, lambda: _tap_tab(page, "출고"))
             _swap(page, scripts, lambda: _tap_tab(page, "시공"))
             assert "/erp/construction/dashboard" in page.url
