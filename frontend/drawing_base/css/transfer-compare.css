@@ -3,6 +3,18 @@
    PC 에서는 브라우저를 80% 배율로 쓰는 사무실에 맞춰 1.25배로 키운다. */
 @import './transfer-compare-zoom.css';
 
+.dc-dialog,
+.dz {
+    --dc-fs: var(--foms-fs, 1);
+}
+
+@media (min-width: 1200px) and (pointer: fine) {
+    .dc-dialog,
+    .dz {
+        --dc-fs: calc(1.25 * var(--foms-fs, 1));
+    }
+}
+
 .dc-dialog {
     max-width: 1140px;
 }
@@ -27,6 +39,7 @@
 }
 
 .dc-mode label {
+    font-size: calc(16px * var(--dc-fs, 1));
     font-weight: 700;
     white-space: nowrap;
 }
