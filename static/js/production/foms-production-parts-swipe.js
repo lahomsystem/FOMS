@@ -5,6 +5,7 @@
  *   밀어도 넘기지 않는다(확대 · 이동은 parts-zoom.js, 쓰기는 pen.js 몫). ◀ ▶ 단추 · 화살표 키도 같은 길(step).
  *   고객이 바뀌면 그 이름을 1초쯤 띄운다(답 "띄우기"). 새 그림이 뜰 때까지 앞 도면은 감춘다 — 새 이름 아래 앞 고객 도면이 보이면 안 된다.
  *   지금 그림이 다 뜨면 가던 쪽 세 장 · 뒤 한 장을 가까운 장부터 하나씩 미리 받아 둔다(near) — 넘길 때 빈 화면이 안 보이게(사장님 2026-12-23).
+ *   그래도 아직이면 카드의 작은 그림을 먼저 보여 준다(soon, 2027-01-02 사장님 "버튼이 눌러도 안 먹히는 때가 있네" — 빈 화면이 안 눌린 것처럼 보였다).
  *   잇달아 누르면 누른 만큼 넘어간다(2027-01-01) — 미끄러지는 0.15초를 기다리지 않고 바로 그 장을 연다.
  * 셸 조각 교체로 다시 실행된다 — 화면마다 한 번(__FOMS_PROD_PARTS_BOUND.swipe), 문서 리스너는 한 번(.swipeDoc). */
 (function () {
@@ -69,11 +70,23 @@
     tag.classList.add('is-on');
   }
 
+  // ── 큰 그림이 뜰 때까지 그 장의 작은 그림 ── 여는 순간 · 넘기는 순간 viewer 의 render 가 부른다. 펜 기록 그림은 작은 그림에 글씨가 없어 비워 둔다
+  var drawn = '';
+  function soonOff() { if (stage) { stage.style.backgroundImage = ''; } }
+  function soon(card) {
+    var src = attr(img, 'src'), thumb = card.querySelector('img.pp-thumb');
+    if (src === drawn) { return; } // 같은 장을 다시 그렸다
+    drawn = src;
+    soonOff();
+    if (thumb && !img.hidden && src === attr(card, 'data-big-url') && !(img.complete && img.naturalWidth)) { stage.style.backgroundImage = 'url(' + JSON.stringify(thumb.src) + ')'; }
+  }
+
   // ── 앞뒤 그림 미리 받기 ── 받은 그림을 kept 가 쥐고 있어야 같은 주소가 곧바로 뜬다. 네 장만 쥔다(태블릿 메모리)
-  var kept = [], dir = 1;
+  var kept = [], dir = 1, AHEAD = 8;
   function near() {
     if (!viewer || viewer.hidden || !board.srcOf) { return; }
     var at = board.at(), old = kept, now = img.getAttribute('src');
+    at.list.slice(Math.max(0, at.index - AHEAD), at.index + AHEAD + 1).forEach(function (c) { var t = c.querySelector('img.pp-thumb'); if (t) { t.loading = 'eager'; } }); // 아래로 안 내려 본 카드의 작은 그림도 미리
     kept = [1, 2, 3, -1].map(function (n) { return at.list[at.index + n * dir]; }).filter(Boolean).map(board.srcOf).filter(Boolean).map(function (src) {
       return old.filter(function (k) { return k.src === src && !k.bad; })[0] || { src: src, done: src === now };
     });
@@ -149,8 +162,8 @@
   }
 
   if (img) {
-    img.addEventListener('load', function () { img.classList.remove('is-wait'); near(); });
-    img.addEventListener('error', function () { img.classList.remove('is-wait'); });
+    img.addEventListener('load', function () { img.classList.remove('is-wait'); soonOff(); near(); });
+    img.addEventListener('error', function () { img.classList.remove('is-wait'); soonOff(); drawn = ''; });
     stage.addEventListener('dragstart', function (e) { e.preventDefault(); });
     stage.addEventListener('pointerdown', function (e) {
       swallow = false;
@@ -183,7 +196,7 @@
     }, true);
   }
 
-  window.FomsPartsSwipe = { list: listOf, sheets: sheetsOf, leaveTo: leaveTo, moved: moved, step: step,
+  window.FomsPartsSwipe = { list: listOf, sheets: sheetsOf, leaveTo: leaveTo, moved: moved, soon: soon, step: step,
     onKey: function (e) {
       var modal = root.querySelector('[data-pp-modal]'), ask = root.querySelector('[role="dialog"]:not([hidden]):not([data-pp-viewer])');
       var typing = e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName || '');
