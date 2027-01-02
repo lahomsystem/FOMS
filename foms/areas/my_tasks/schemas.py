@@ -1,4 +1,4 @@
-"""영업 '내 할 일'이 화면과 주고받는 값의 모양.
+"""'내 할 일'이 화면과 주고받는 값의 모양.
 
 날짜는 `YYYY-MM-DD`, 시각은 `YYYY-MM-DDTHH:MM` 이고 모두 한국 시각이다. 모르면 빈 글이다.
 """
@@ -18,6 +18,7 @@ __all__ = [
     "DrawingFile",
     "HoldCheck",
     "MyTasks",
+    "PayInquiry",
     "Payment",
     "ScheduleKind",
     "ScheduleRow",
@@ -83,7 +84,7 @@ class Counts(TypedDict):
     """단추에 적을 숫자.
 
     Attributes:
-        todo: 할 일의 수(AS 도면 확인 + 고객 컨펌 + 잔금 + 보류 확인).
+        todo: 할 일의 수(AS 도면 확인 + 고객 컨펌 + 잔금 + 보류 확인 + 시공비 문의).
         late: 그 가운데 늦은 고객 컨펌과, 확인할 날이 지난 보류의 수.
         risky: 시공일에 맞추려면 이미 끝났어야 하는 단계가 남은 주문의 수.
     """
@@ -187,6 +188,33 @@ class HoldCheck(TypedDict):
     late: bool
     due: str
     can: bool
+
+
+class PayInquiry(TypedDict):
+    """답을 기다리는 기사님의 시공비 문의 한 건.
+
+    Attributes:
+        id: 문의 번호. 주문 번호가 아니다.
+        worker: 물은 기사님의 이름.
+        month: 어느 달 시공비인지('2026-12').
+        day: 물은 시공일. 달 전체를 물었으면 빈 글이다.
+        customer: 그 주문의 고객 이름. 주문을 고르지 않았으면 빈 글이다.
+        item: 물은 품목.
+        reason: 기사님이 고른 까닭('자수가 다릅니다').
+        message: 기사님이 적은 글. 없으면 빈 글이다.
+        url: 그 문의의 시공비 줄로 바로 가는 주소.
+    """
+
+    id: int
+    worker: str
+    month: str
+    day: str
+    customer: str
+    item: str
+    reason: str
+    message: str
+    came_at: str
+    url: str
 
 
 class Waiting(TypedDict):
@@ -313,6 +341,7 @@ class MyTasks(TypedDict):
     Attributes:
         payments: 곧 시공인데 잔금이 남은 주문.
         holds: 오늘 다시 확인할 보류와 확인할 날이 지난 보류. 주문 보류를 켜지 않았으면 늘 비어 있다.
+        pay_inquiries: 답을 기다리는 시공비 문의. 회계팀과 관리자에게만 준다.
         builds: 시공하러 갈 날이 남은 주문. 시공일이 빠른 순이다.
         unbuilt: 시공일을 아직 못 잡은 주문.
         overdue: 시공일이 지났는데 시공이 안 끝난 주문. 제품마다 시공일이 다르면 `builds` 에도 함께 나올 수 있다.
@@ -329,6 +358,7 @@ class MyTasks(TypedDict):
     confirms: list[Confirm]
     payments: list[Payment]
     holds: list[HoldCheck]
+    pay_inquiries: list[PayInquiry]
     waiting: list[Waiting]
     builds: list[Build]
     unbuilt: list[Build]

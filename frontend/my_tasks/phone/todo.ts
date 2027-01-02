@@ -1,12 +1,12 @@
-/** 할 일 탭: AS 도면 확인 · 고객 컨펌 · 잔금 · 보류 확인 · 도면팀 작업 중. */
+/** 할 일 탭: AS 도면 확인 · 고객 컨펌 · 잔금 · 보류 확인 · 시공비 문의 · 도면팀 작업 중. */
 import { html, NOTHING, type Html } from '../../shell/html';
 import { orderAddress, phoneAddress } from '../lib/links';
 import { openRow } from '../lib/open-row';
 import { holdOpener, NO_HOLD_RIGHT, NOT_MINE, ONLY_LOOKS, orderNo, workingBox } from '../lib/parts';
 import {
-  asDrawingName, cameText, confirmLeft, confirmSub, dayAndLeft, dayLeft, dayText, drawingName, holdWhy, isSentOnce, sentHow,
+  asDrawingName, cameText, confirmLeft, confirmSub, dayAndLeft, dayLeft, dayText, drawingName, holdWhy, isSentOnce, payAbout, sentHow,
 } from '../lib/text';
-import type { AsDrawing, Confirm, DrawingFile, HoldCheck, MyTasks, Payment } from '../lib/types';
+import type { AsDrawing, Confirm, DrawingFile, HoldCheck, MyTasks, PayInquiry, Payment } from '../lib/types';
 import { callLink, section } from './row';
 
 interface TodoRow {
@@ -176,9 +176,30 @@ function confirmSection(rows: readonly Confirm[], today: string): Html {
   return section(`고객 컨펌 ${rows.length}건`, '시공일 빠른 순', alert, rows.map((row) => confirmRow(row, today)));
 }
 
-export function todoList({ today, as_drawings: drawings, confirms, payments, holds, waiting }: MyTasks, opened: ReadonlySet<string>): Html {
-  const isDone = !drawings.length && !confirms.length && !payments.length && !holds.length;
-  return html`${drawings.length
+/** 답은 시공비 화면에서 적는다. 그래서 펼치지 않고, 누르면 바로 그 시공비 줄로 간다. */
+function payInquiryRow(row: PayInquiry, today: string): Html {
+  const [day, time] = cameText(row.came_at, today);
+  return html`<div class="foms-tower__field mytask-row">
+    <a class="foms-tower__field-main mytask-go" href="${row.url}">
+      <span class="foms-tower__field-time">${day}<small>${time}</small></span>
+      <span class="foms-tower__field-body">
+        <span class="foms-tower__field-line">
+          <span class="foms-tower__field-name">${row.worker} 기사님</span>
+          <span class="foms-tower__field-amt">${row.reason}</span>
+        </span>
+        <span class="foms-tower__field-addr">${[payAbout(row), row.message].filter(Boolean).join(' · ')}</span>
+      </span>
+    </a>
+  </div>`;
+}
+
+export function todoList({
+  today, as_drawings: drawings, confirms, payments, holds, pay_inquiries: asked, waiting,
+}: MyTasks, opened: ReadonlySet<string>): Html {
+  const isDone = !drawings.length && !confirms.length && !payments.length && !holds.length && !asked.length;
+  return html`${asked.length
+    ? section(`기사님 시공비 문의 ${asked.length}건`, '먼저 온 순', NOTHING, asked.map((row) => payInquiryRow(row, today))) : NOTHING}
+    ${drawings.length
     ? section(`AS 도면 확인 ${drawings.length}건`, '방문일 빠른 순', NOTHING, drawings.map((row) => asRow(row, today))) : NOTHING}
     ${confirms.length ? confirmSection(confirms, today) : NOTHING}
     ${payments.length

@@ -1,4 +1,4 @@
-/* 영업 '내 할 일'의 스타일을 싣는 차례대로 모은다. */
+/* 영업팀과 회계팀의 '내 할 일'의 스타일을 싣는 차례대로 모은다. */
 @import './css/shared.css';
 @import './css/table.css';
 @import './css/phone.css';

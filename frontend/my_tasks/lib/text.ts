@@ -1,6 +1,6 @@
 /** 날짜와 상태를 화면에 적는 말. 며칠째인지는 서버가 세어 주고, 여기서는 말로만 바꾼다. */
 import { parseDay, shiftIso, weekdayOf } from '../../shell/dates';
-import type { Confirm, HoldCheck, ScheduleKind, Waiting } from './types';
+import type { Confirm, HoldCheck, PayInquiry, ScheduleKind, Waiting } from './types';
 
 const DAY_MS = 86_400_000;
 
@@ -78,6 +78,11 @@ export function confirmBadge({ state, days, just_now }: Confirm): string {
   if (just_now) return `방금 ${done}`;
   if (!days) return `오늘 ${done}`;
   return state === 'sent' ? `보낸 지 ${days}일` : `링크 만든 지 ${days}일`;
+}
+
+/** 무엇을 물었는가: "시공 12/9(수) · 가상손님 · 붙박이장". 달 전체를 물었으면 "12월 전체". */
+export function payAbout({ month, day, customer, item }: PayInquiry): string {
+  return [day ? `시공 ${dayText(day)}` : `${Number(month.slice(5, 7))}월 전체`, customer, item].filter(Boolean).join(' · ');
 }
 
 /** 왜 보류했고 무엇만 멈췄는가: "자재가 안 들어옴 · 신발장만 멈춤". */

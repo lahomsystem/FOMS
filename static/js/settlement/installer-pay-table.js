@@ -65,6 +65,7 @@
     if (P.urlSync) P.urlSync(ctx);   // 이름 찾기 · 보기가 바뀌면 주소도 맞춘다
     if (!ctx.state.shown) return;
     if (ctx.state.mode === 'year') P.renderYearRows(ctx); else P.renderRows(ctx);
+    if (P.markWaiting) P.markWaiting(ctx);   // 이름 옆 '문의 n건'
   };
 
   /** 숫자 칸 · 표 · 마감 띠 · 그래프 · 내역 창까지 다시(시공자 고르기 · 조회 뒤). */
@@ -146,8 +147,10 @@
     if (P.urlSync) P.urlSync(ctx);   // 기간 · 시공 끝 거르기가 바뀌어 다시 읽을 때 주소도 맞춘다
     if (st.mode !== 'year' && !P.monthOk(st.month)) return;
     if (!st.shown) showState(ctx, 'loading');
+    if (P.followInquiries) P.followInquiries(ctx);   // 답을 기다리는 문의 띠(installer-pay-inquiry.js)
     try {
       if (st.mode === 'year') await loadYear(ctx, seq); else await loadMonth(ctx, seq);
+      if (P.askWithoutPanel) P.askWithoutPanel(ctx);
     } catch (err) {
       if (seq !== st.seq) return;
       st.data = null; st.shown = false; st.loaded = false;   // 다음에 탭을 열 때 다시 시도한다

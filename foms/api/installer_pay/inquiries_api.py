@@ -3,7 +3,7 @@
 - ``POST /my/inquiries`` ``{month, line_ref, reason, message}`` → 201 ``{inquiry}``. 기사님은 로그인 계정에서 서버가 찾고
   요청 몸의 ``worker_key`` 는 무시한다. 계정이 기사님에게 안 붙었으면 403.
 - ``GET /my/inquiries?month=`` → ``{inquiries}`` (내 것만).
-- ``GET /inquiries?month=&worker=`` → ``{inquiries, open_by_worker}`` (회계 · 관리자만).
+- ``GET /inquiries?month=&worker=`` → ``{inquiries, open_by_worker, waiting}`` (회계 · 관리자만).
 - ``PUT /inquiries/<id>`` ``{answer}`` → ``{inquiry}`` (회계 · 관리자만, ``DONE`` 으로).
 
 만들기 · 답하기가 커밋된 뒤에만 알림(:mod:`foms.services.notifications.installer_pay_inquiry_notice`)을 부른다.
