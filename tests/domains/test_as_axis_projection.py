@@ -14,8 +14,11 @@ from __future__ import annotations
 
 from functools import partial
 
+import pytest
+
 from db import db_session
 from models import Order
+from foms.services.as_dashboard_helpers import erp_as_scope_condition
 from foms.services.erp_sync_columns import sync_erp_flat_columns
 from foms.services.orders.state_axes import derive_as_axis_status, read_as_status
 from tests.support.session_login import login_new_user
@@ -308,3 +311,78 @@ def test_edit_form_status_to_as_fills_projection_for_non_erp_order(client):
     assert saved.status == "AS_RECEIVED"
     assert saved.as_axis_status == "RECEIVED", "투영이 NULL 이면 AS 대시보드에서 빠진다"
     assert saved.as_axis_status == derive_as_axis_status(saved)
+
+
+#: 상태만 바꾸는 길 넷. 주문 수정 화면은 위 시험이 본다.
+_STATUS_ONLY_WRITES = {
+    "한 건": lambda client, oid, code: client.post(
+        "/api/update_order_status", json={"order_id": oid, "status": code}),
+    "여러 건": lambda client, oid, code: client.post(
+        "/api/bulk_update_order_status", json={"order_ids": [oid], "status": code}),
+    "칸 고치기": lambda client, oid, code: client.post(
+        "/api/update_order_field", json={"order_id": oid, "field": "status", "value": code}),
+    "목록 일괄": lambda client, oid, code: client.post(
+        "/bulk_action", data={"action": f"status_{code}", "selected_order": [str(oid)]}),
+}
+
+
+@pytest.mark.parametrize("is_erp", [True, False], ids=["erp", "not_erp"])
+@pytest.mark.parametrize(
+    ("code", "axis"), [("AS_RECEIVED", "RECEIVED"), ("AS", "IN_PROGRESS"), ("AS_COMPLETED", "COMPLETED")])
+@pytest.mark.parametrize("way", list(_STATUS_ONLY_WRITES))
+def test_status_only_as_shows_once_in_as_tab(client, way, code, axis, is_erp):
+    """상태만 AS 로 바꿔도 AS 탭에 한 번 나온다(주문-003).
+
+    AS 로 바꾸는 쓰기는 본공정 단계를 지키느라 문서를 안 고치고, 투영은 문서를 고칠 때만 맞춰서 NULL 로 남았다.
+    """
+    _login(client, "axis_status_only")
+    order = _order(is_erp_order=is_erp, status="CS", customer_name="AXISONLY 고객",
+                   structured_data={"workflow": {"stage": "CS"}} if is_erp else None)
+    order_id = order.id
+    assert order.as_axis_status is None
+
+    resp = _STATUS_ONLY_WRITES[way](client, order_id, code)
+    assert resp.status_code in (200, 302), resp.get_data(as_text=True)[:300]
+
+    db_session.expire_all()
+    saved = db_session.get(Order, order_id)
+    assert saved.status == code
+    assert saved.as_axis_status == axis == derive_as_axis_status(saved)
+    if is_erp:
+        assert saved.structured_data["workflow"]["stage"] == "CS", "AS 는 본공정 단계를 덮지 않는다"
+    shown = client.get("/erp/as").get_data(as_text=True)
+    assert shown.count(f'id="as-row-{order_id}"') == 1, "AS 탭의 줄은 주문마다 하나다"
+
+
+def test_registering_after_status_only_keeps_one_row(client):
+    """상태만 AS 였던 주문을 나중에 정식으로 접수해도 AS 탭의 건수는 하나다."""
+    _login(client, "axis_status_then_register")
+    order = _order(status="CS", customer_name="AXISTWICE 고객", structured_data={"workflow": {"stage": "CS"}})
+    order_id = order.id
+    assert client.post("/api/update_order_status",
+                       json={"order_id": order_id, "status": "AS_RECEIVED"}).status_code == 200
+    rows = lambda: db_session.query(Order.id).filter(erp_as_scope_condition()).all()  # noqa: E731
+    assert [row.id for row in rows()] == [order_id]
+
+    resp = client.post(f"/api/orders/{order_id}/as/register", json={"as_content": "도어 교체 요청"})
+    assert resp.status_code in (200, 201), resp.get_json()
+
+    db_session.expire_all()
+    assert [row.id for row in rows()] == [order_id]
+    assert db_session.get(Order, order_id).as_axis_status == "RECEIVED"
+
+
+@pytest.mark.parametrize("way", list(_STATUS_ONLY_WRITES))
+def test_status_write_to_other_value_leaves_axis_empty(client, way):
+    """**음성 대조군** — AS 가 아닌 상태로 바꾼 주문은 AS 탭에 들어가지 않는다."""
+    _login(client, "axis_status_other")
+    order = _order(is_erp_order=False, status="MEASURED", structured_data=None)
+    order_id = order.id
+
+    resp = _STATUS_ONLY_WRITES[way](client, order_id, "SCHEDULED")
+    assert resp.status_code in (200, 302), resp.get_data(as_text=True)[:300]
+
+    db_session.expire_all()
+    saved = db_session.get(Order, order_id)
+    assert saved.status == "SCHEDULED"
+    assert saved.as_axis_status is None
