@@ -77,6 +77,13 @@ class Seen(NamedTuple):
         return self.new not in (self.old, self.again)
 
 
+def outcome(answer: dict[str, Any]) -> str:
+    """주소 하나를 연 결과를 세는 말. 파일은 보관함의 주소로 보내 주는 것이 연 것이다."""
+    if answer["code"] < 300 or answer["to"].startswith("http"):
+        return "열림"
+    return "오류" if answer["code"] >= 500 else "막힘"
+
+
 @dataclass
 class Tally:
     """한 구역을 견준 결과. 답에는 손님 자료가 들어 있어, 로그에 모양을 적을 몇 개만 남긴다."""
@@ -92,9 +99,8 @@ class Tally:
     roles: dict[str, Counter[str]] = field(default_factory=dict)
 
     def add(self, one: Seen) -> None:
-        code = one.old["code"]
         self.seen += 1
-        self.roles.setdefault(one.role, Counter())["열림" if code < 300 else "오류" if code >= 500 else "막힘"] += 1
+        self.roles.setdefault(one.role, Counter())[outcome(one.old)] += 1
         if one.old["wrote"] or one.new["wrote"]:
             self.saving += 1
             self.saved_at.add(masked(one.path))
@@ -109,6 +115,8 @@ class Tally:
         """맨 끝의 모음에서 쓰는 말."""
         if self.wrong or self.missed:
             return "다름" if self.wrong else "다 못 봄"
+        if not any(count["열림"] for count in self.roles.values()):
+            return "열린 것 없음"  # 거절끼리 같은 것이라 견준 화면이 없다
         return "같음" if self.whole else "본 만큼 같음"
 
 
@@ -239,7 +247,7 @@ def tell_all(told: dict[str, Tally | None]) -> None:
 
     웹 서버의 기능 스위치를 받지 못한 밤은 꺼진 화면끼리 견준 것이라, 세지 않게 다른 말로 적는다.
     """
-    kinds: dict[str, list[str]] = {"같음": [], "본 만큼 같음": [], "다름": [], "다 못 봄": [], "견주지 못함": []}
+    kinds: dict[str, list[str]] = {"같음": [], "본 만큼 같음": [], "열린 것 없음": [], "다름": [], "다 못 봄": [], "견주지 못함": []}
     for area, found in told.items():
         kinds[found.kind if found else "견주지 못함"].append(area)
     counted = sum(found.seen for found in told.values() if found)

@@ -9,13 +9,16 @@ import subprocess
 import sys
 import tempfile
 import zipfile
+from collections import Counter
 from pathlib import Path
 
 import pytest
+from flask import Flask, jsonify, request
 
 from foms.platform import area_switch
 from tests.support import night_compare_checks
 from tools.cron import compare_areas, compare_areas_child, compare_areas_text, nightly
+from tools.qa.before_after import clean
 
 ROOT = Path(__file__).resolve().parents[2]
 SLEEPER = """
@@ -105,7 +108,7 @@ raise SystemExit(1)""")
     assert capsys.readouterr().out == (
         "웹 서버의 기능 스위치 2개를 함께 씀\n모두 볼 구역 1개 · 하룻밤에 40번씩 나눠 볼 구역 0개\n"
         "미리 견주기 completion: 견주지 못함 (['web', '1', []])\n"
-        "미리 견주기 모음: 비교 0 · 같음 0() · 본 만큼 같음 0() · 다름 0() · 다 못 봄 0() · 견주지 못함 1(completion)\n")
+        "미리 견주기 모음: 비교 0 · 같음 0() · 본 만큼 같음 0() · 열린 것 없음 0() · 다름 0() · 다 못 봄 0() · 견주지 못함 1(completion)\n")
     assert dict(os.environ) == before
 
     given = []
@@ -167,12 +170,16 @@ def test_what_was_seen_before_a_child_died_still_counts(monkeypatch, capsys, chi
 def test_every_area_is_looked_at_once_and_the_time_is_shared(monkeypatch, capsys) -> None:
     areas, given = [f"area_{number}" for number in range(40)], []
     monkeypatch.setenv(compare_areas.AREAS_ENV, ",".join(areas))
-    monkeypatch.setattr(compare_areas, "compare", lambda some, _, seconds: given.append((some, seconds)) or {area: compare_areas.Tally() for area in some})
+    monkeypatch.setattr(compare_areas, "compare", lambda some, _, seconds: given.append((some, seconds)) or {area: opened_once() for area in some})
     assert compare_areas.main(budget=4000.0) == 0
     assert sorted(area for some, _ in given for area in some) == sorted(areas)
     assert all(len(some) <= compare_areas.BUNDLE for some, _ in given)
     assert [round(seconds, -1) for _, seconds in given] == [1000, 1330, 2000, 4000]  # 가짜는 시간을 쓰지 않아 남은 것을 다음이 받는다
     assert "같음 40(" in capsys.readouterr().out
+
+
+def opened_once(**found: object) -> compare_areas.Tally:
+    return compare_areas.Tally(roles={"관리자": Counter(열림=1)}, **found)
 
 
 def test_a_named_area_comes_first_and_is_seen_whole(monkeypatch) -> None:
@@ -321,11 +328,36 @@ def test_every_role_opens_every_address_once_when_the_nights_come_round() -> Non
 
 
 @pytest.mark.parametrize(("found", "kind"), [
-    (compare_areas.Tally(), "같음"), (compare_areas.Tally(whole=False), "본 만큼 같음"), (compare_areas.Tally(missed=1), "다 못 봄"),
-    (compare_areas.Tally(whole=False, wrong=1, missed=1), "다름"),
+    ({}, "같음"), ({"whole": False}, "본 만큼 같음"), ({"missed": 1}, "다 못 봄"), ({"whole": False, "wrong": 1, "missed": 1}, "다름"),
 ])
 def test_an_area_seen_in_part_is_not_called_the_same(found, kind) -> None:
+    assert opened_once(**found).kind == kind
+
+
+@pytest.mark.parametrize(("code", "to", "kind"), [
+    (200, "", "같음"), (302, "https://files.example/photo.jpg?X-Amz-Date=", "같음"),
+    (302, "/login", "열린 것 없음"), (405, "", "열린 것 없음"), (500, "", "열린 것 없음"),
+])
+def test_an_area_where_nothing_opened_is_not_called_the_same(code, to, kind) -> None:
+    answer = {"code": code, "body": "", "to": to, "wrote": False}
+    found = compare_areas.Tally()
+    found.add(compare_areas.Seen("관리자", "/files/1", answer, answer))
     assert found.kind == kind
+
+
+def test_a_question_goes_out_with_its_body() -> None:
+    app = Flask(__name__)
+    app.secret_key = "test"
+    app.add_url_rule("/ask", view_func=lambda: jsonify(heard=request.get_json()), methods=["POST"])
+    browser = compare_areas_child.Browser(app, {"관리자": {"user_id": 1}})
+    assert json.loads(browser.ask("관리자", 'POST /ask {"order_ids": [3]}')["body"]) == {"heard": {"order_ids": [3]}}
+    assert browser.ask("관리자", "/ask")["code"] == 405
+
+
+def test_the_signature_of_a_stored_file_is_left_out() -> None:
+    address = "https://files.example/photo.jpg?X-Amz-Credential=key%2F{0}%2Fauto&amp;X-Amz-Date={0}T0102&X-Amz-Expires=3600&X-Amz-Signature=a{0}"
+    first, second = (clean(f'{{"url": "{address.format(day)}"}}', "https://localhost") for day in (20270101, 20270102))
+    assert first == second and "X-Amz-Expires=3600" in first and first.endswith('"}')
 
 
 def test_lines_that_only_changed_places_are_a_difference(tmp_path, pages, capsys) -> None:

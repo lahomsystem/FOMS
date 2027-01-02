@@ -65,6 +65,7 @@ NOISE = [
     # 머리글이 붙은 짧은 번호: AS 기록 · AS 도면 · 도면 수정 요청 · 빈 도면 정리 · 검수 사진 · 새 주문 초안
     (re.compile(r"(?<![0-9a-zA-Z])(al_\d{13}_|asd_|fr_|blank-|inspect_|new\.)[0-9a-f]{4,16}(?![0-9a-zA-Z])"), r"\1RANDOM"),
     (re.compile(r"pbkdf2:[\w:$]+"), "PASSWORD"),
+    (re.compile(r"(X-Amz-(?:Credential|Date|Signature)=)[^&\"'\s<>\\]+"), r"\1"),  # 보관함 주소의 서명과 그 시각
 ]
 
 #: 세션 쿠키에 실려 다음 화면에 한 번 뜨는 안내 글(flash). 머리글과 함께 견준다.

@@ -42,11 +42,10 @@ _COMPARED = re.compile(
     rf"|견주지 못함(?: \({_REASON}(?: <- {_REASON})*\))?)", re.ASCII)
 #: 다른 것도 못 본 것도 없는 구역의 줄. 구역이 일흔 개가 넘어, 이런 구역은 맨 끝의 모음으로만 보여 준다.
 _CLEAN = re.compile(r" · 다름 0 · .* · 못 봄 0 · ", re.ASCII)
-#: 새벽 견주기가 맨 끝에 남기는 줄. 첫 괄호가 있으면 웹 서버의 스위치를 받지 못한 밤이고, 둘째는 모두 봐서 똑같았던 구역,
-#: 셋째는 그 밤 몫만 봐서 똑같았던 구역의 이름이다.
-_GATHERED = re.compile(
-    r"미리 견주기 모음(\(스위치 없이\))?: 비교 \d+ · 같음 \d+\(([a-z_,]*)\) · 본 만큼 같음 \d+\(([a-z_,]*)\)"
-    r" · 다름 \d+\([a-z_,]*\) · 다 못 봄 \d+\([a-z_,]*\) · 견주지 못함 \d+\([a-z_,]*\)", re.ASCII)
+#: 새벽 견주기가 맨 끝에 남기는 줄의 한 칸. 결과와 구역의 수, 구역의 이름이다.
+_KIND = re.compile(r" · (같음|본 만큼 같음|열린 것 없음|다름|다 못 봄|견주지 못함) \d+\(([a-z_,]*)\)", re.ASCII)
+#: 그 줄. 첫 괄호가 있으면 웹 서버의 스위치를 받지 못한 밤이다.
+_GATHERED = re.compile(rf"미리 견주기 모음(\(스위치 없이\))?: 비교 \d+(?:{_KIND.pattern})+", re.ASCII)
 _MOST_NIGHTS = 60
 
 _LOGS = """
@@ -106,10 +105,12 @@ def night_areas(target: str) -> int:
     cron = services["cron"]
     whole: dict[date, set[str]] = {}
     seen: dict[date, set[str]] = {}
+    shut: dict[date, set[str]] = {}
     for line in _from_cron(target, cron, '"미리 견주기 모음"', _MOST_NIGHTS):
         found, day = _GATHERED.match(line["message"].strip()), korean_time(line["timestamp"]).date()
-        wholly, partly = (set(filter(None, found[at].split(","))) if found and not found[1] else set() for at in (2, 3))
-        for nights, same in ((whole, wholly), (seen, wholly | partly)):
+        kinds = {kind: set(filter(None, areas.split(","))) for kind, areas in _KIND.findall(found[0])} if found and not found[1] else {}
+        wholly = kinds.get("같음", set())
+        for nights, same in ((whole, wholly), (seen, wholly | kinds.get("본 만큼 같음", set())), (shut, kinds.get("열린 것 없음", set()))):
             nights[day] = nights.get(day, same) & same  # 하룻밤에 두 번 돌았으면 두 번 다 같아야 한다
     print(f"밤마다 견준 결과 ({target}) · 기록이 있는 밤 {len(seen)}번")
     today = datetime.now(KST).date()
@@ -120,6 +121,8 @@ def night_areas(target: str) -> int:
     ready = {area: row for area, row in _in_a_row(whole, last).items() if row}
     _tell_rows("주소를 모두 본 구역", ready)
     _tell_rows("그날 몫만 본 구역", {area: row for area, row in _in_a_row(seen, last).items() if area not in ready})
+    if shut[last]:
+        print(f"  지난밤에 열린 주소가 하나도 없어 견준 것이 없는 구역 {len(shut[last])}개: {', '.join(sorted(shut[last]))}")
     unknown = _not_handed_over(target, services)
     if unknown:
         print(f"실패: 웹 서버의 스위치 {len(unknown)}개를 새벽 작업이 모른다: {', '.join(unknown)}\n"

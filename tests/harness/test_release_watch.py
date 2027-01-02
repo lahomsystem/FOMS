@@ -254,8 +254,9 @@ def test_night_job_shows_how_the_comparison_went(server: FakeServer, capsys: pyt
     assert "미리 견주기 flow: 견주지 못함\n" in said and "홍길동" not in said
 
 
-def _gathered(same: str = "", unlike: str = "", kind: str = "모음", partly: str = "") -> str:
-    return f"미리 견주기 {kind}: 비교 9 · 같음 1({same}) · 본 만큼 같음 1({partly}) · 다름 1({unlike}) · 다 못 봄 0() · 견주지 못함 0()"
+def _gathered(same: str = "", unlike: str = "", kind: str = "모음", partly: str = "", shut: str = "") -> str:
+    return (f"미리 견주기 {kind}: 비교 9 · 같음 1({same}) · 본 만큼 같음 1({partly}) · 열린 것 없음 1({shut})"
+            f" · 다름 1({unlike}) · 다 못 봄 0() · 견주지 못함 0()")
 
 
 def _nights(*said: str | None) -> list[dict]:
@@ -283,6 +284,14 @@ def test_nights_that_saw_only_a_part_are_counted_apart(server: FakeServer, capsy
     assert capsys.readouterr().out.split("번\n")[1] == (
         "  주소를 모두 본 구역\n    1밤 내리 같음 1개: completion\n"
         "  그날 몫만 본 구역\n    3밤 내리 같음 1개: files\n    1밤 내리 같음 1개: records\n")
+
+
+def test_areas_where_nothing_opened_are_told_and_not_counted(server: FakeServer, capsys: pytest.CaptureFixture[str]) -> None:
+    server.gathered = _nights(_gathered("completion", shut="files,channel_inbound"), _gathered("completion,files"))
+    assert release_watch.main(["--target", "staging", "night-areas"]) == 0
+    assert capsys.readouterr().out.endswith(
+        "    2밤 내리 같음 1개: completion\n  그날 몫만 본 구역\n    0밤 내리 같음 1개: files\n"
+        "  지난밤에 열린 주소가 하나도 없어 견준 것이 없는 구역 2개: channel_inbound, files\n")
 
 
 def test_a_night_without_the_switches_breaks_the_row(server: FakeServer, capsys: pytest.CaptureFixture[str]) -> None:

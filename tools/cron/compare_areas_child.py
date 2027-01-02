@@ -162,25 +162,31 @@ class Browser:
     def __init__(self, app: Any, people: dict[str, dict[str, Any]], without: tuple[str, ...] = ()) -> None:
         self.app, self.people, self.without = app, people, without
 
-    def raw(self, role: str, path: str, phone: bool = False) -> tuple[int, str, dict[str, str]]:
+    def raw(self, role: str, visit: Any, phone: bool = False) -> tuple[int, str, dict[str, str]]:
         from tools.qa.before_after import PC_UA, PHONE_UA
 
         client = self.app.test_client()
         with client.session_transaction(base_url=BASE) as login:
             login.update(self.people[role])
             login.permanent = True
-        answer = client.get(path, base_url=BASE, headers={"User-Agent": PHONE_UA if phone else PC_UA})
+        answer = client.open(visit.path, method=visit.method, data=visit.json_body, base_url=BASE,
+                             content_type="application/json" if visit.json_body else None,
+                             headers={"User-Agent": PHONE_UA if phone else PC_UA})
         return answer.status_code, readable(answer.get_data(), answer.content_type or ""), dict(answer.headers)
 
-    def ask(self, role: str, path: str) -> dict[str, Any]:
-        """견줄 답 하나. 상태, 부를 때마다 바뀌는 것을 지운 글, 저장하려 했는지. 화면이면 휴대폰으로 본 글도 잇는다."""
+    def ask(self, role: str, line: str) -> dict[str, Any]:
+        """견줄 답 하나. 상태, 부를 때마다 바뀌는 것을 지운 글, 저장하려 했는지. 화면이면 휴대폰으로 본 글도 잇는다.
+
+        `line` 은 주소 목록의 한 줄이다. 물어볼 글을 함께 보내야 답하는 주소도 있다(`POST /주소 {글}`).
+        """
         from tools.cron.compare_areas_text import left_after, seen_text
-        from tools.qa.before_after import clean, is_html
+        from tools.qa.before_after import Visit, clean, is_html
 
         _refused.clear()
-        code, body, heads = self.raw(role, path)
+        visit = Visit.parse(line)
+        code, body, heads = self.raw(role, visit)
         if is_html(heads, body):
-            phone_code, phone_body, phone_heads = self.raw(role, path, phone=True)
+            phone_code, phone_body, phone_heads = self.raw(role, visit, phone=True)
             body = "\n".join((seen_text(body), f"휴대폰 {phone_code} {phone_heads.get('Location', '')}", seen_text(phone_body)))
         return {"code": code, "body": left_after(clean(body, BASE), self.without),
                 "to": clean(heads.get("Location", ""), BASE), "wrote": bool(_refused)}
@@ -191,6 +197,7 @@ def make_plan(app: Any, area: str, most: int) -> dict[str, Any]:
     from foms.platform import area_switch
     from foms.services.datetime_kst import get_today_kst
     from tools.qa.area_profiles import profile_of
+    from tools.qa.before_after import Visit
     from tools.qa.stage_same import listed
 
     switches = dict(area_switch._read())
@@ -201,7 +208,7 @@ def make_plan(app: Any, area: str, most: int) -> dict[str, Any]:
 
     def get(path: str) -> tuple[int, str]:
         if path not in _answers:
-            code, body, _ = browser.raw("관리자", path)
+            code, body, _ = browser.raw("관리자", Visit("", path))
             _answers[path] = code, turned(body, day * ORDERS_A_NIGHT)
         return _answers[path]
 
@@ -225,6 +232,7 @@ def ready_app() -> Any:
 
     for limiter in app.extensions.get("limiter", ()):
         limiter.enabled = False  # 한 사람이 몇 분 안에 수백 번을 열어 요청 수 제한에 걸린다
+    app.config["WRITE_GUARD_ENABLED"] = False  # 물어보기만 하는 POST 에는 화면이 받은 표가 없다. 저장은 DB 가 막는다
     return app
 
 
