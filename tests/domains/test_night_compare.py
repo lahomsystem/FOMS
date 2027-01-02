@@ -31,15 +31,18 @@ if side == "old":
 save(place / f"{side}_0.json", {"code": 200, "body": "", "to": "", "wrote": False})
 time.sleep(600)
 """
-#: 첫 구역은 다 보고, 둘째 구역을 보다가 까닭을 남기지 못하고 죽는다.
+#: 첫 구역은 세 쪽이 모두 다 보고, 둘째 구역을 보다가 까닭을 남기지 못하고 죽는다.
+#: 서로 기다리지 않으면 먼저 죽은 하나 때문에 나머지가 다 적기 전에 끊긴다.
 DIES = """
-import pathlib, sys
+import pathlib, sys, time
 sys.path.insert(0, ".")
 from tools.cron.compare_areas_child import save
 first, side = pathlib.Path(sys.argv[1], sys.argv[3].split(",")[0]), sys.argv[2]
 save(first / "plan.json", {"whole": True, "visits": [["관리자", "/a"]]})
 save(first / f"{side}_0.json", {"code": 200, "body": "", "to": "", "wrote": False})
 save(first / f"{side}.done.json", 0)
+while len(list(first.glob("*.done.written"))) < 3:
+    time.sleep(0.01)
 raise SystemExit(7)
 """
 DOORS = """
