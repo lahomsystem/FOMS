@@ -6,8 +6,8 @@ import logging
 import pytest
 
 from foms.areas.notify.schemas import escalation_rules, facts as new_facts, push_rules, push_text as new_text
-from foms.areas.notify.schemas.link_urls import KNOWN_TYPES
 from foms.services.notifications import escalation, facts as old_facts, push_sender, push_text as old_text
+from foms.services.notifications.link_target import KNOWN_TYPES
 
 VALUES = [
     None, True, False, 0, 1, 4, 10, 11, -1, 2.0, "", " ", "홍길동", "  홍길동  ", "가" * 30, "a" * 64, "a" * 65, "가" * 81, "줄\n바꿈",

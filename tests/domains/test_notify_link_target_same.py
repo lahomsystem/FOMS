@@ -6,7 +6,6 @@ from types import SimpleNamespace
 
 import pytest
 
-from foms.areas.notify.schemas.link_urls import KNOWN_TYPES
 from foms.areas.notify.service import link_target as new, shipment_load_change as new_load
 from foms.services import datetime_kst
 from foms.services.notifications import link_target as old, shipment_load_change as old_load
@@ -14,7 +13,7 @@ from foms.services.orders.remake_state import RECEIVED
 from tests.support.notify_same import NOW
 
 TODAY = dt.date(2026, 3, 2)
-KINDS = sorted(KNOWN_TYPES | {"PRODUCTION_FLOOR_STOP_DATE", "PRODUCTION_FLOOR_", "NOT_A_KIND", ""})
+KINDS = sorted(old.KNOWN_TYPES | {"PRODUCTION_FLOOR_STOP_DATE", "PRODUCTION_FLOOR_", "NOT_A_KIND", ""})
 
 
 def _person(team=None, role="STAFF", partner_org_id=None):
