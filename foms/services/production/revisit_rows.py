@@ -15,7 +15,7 @@
 - 도면(사장님 2026-12-21 "재시공 및 as는 각 각 재시공, as 도면이 따로 들어가야 돼 · 재시공은 도면을 수정 해야 되는게 있고, 수정 필요 없는게 있어"):
   줄마다 ``dw = {state, label, files}``. 재시공은 도면팀 두 단추(``cycle.route`` — ``fix`` 이 장 도면 고치기 · ``factory`` 도면 그대로 공장으로)로
   '도면팀 확인 전' · '도면 수정 필요'(고치는 중 — 옛 도면은 안 건다) · '고친 도면' · '도면 수정 없음'을 가르고, 건 도면은 지금 확정 도면(고친 장이 들어간 것).
-  AS 는 사무실이 올린 AS 도면 + 도면팀 차수 AS 도면(``construction.as_visit_drawings`` — 폰 시공 탭과 같은 규칙), 없으면 'AS 도면 없음'.
+  AS 는 사무실이 올린 AS 도면 + 도면팀 차수 AS 도면 가운데 이번 차수 것(``as_shown_drawings`` — 2027-01-02 사장님 "이미 나간 as도면도 같이 뜸"), 없으면 'AS 도면 없음'.
   사무실 AS 도면 첨부는 AS 줄이 있을 때만 한 번에 읽는다(쿼리 +1, 없으면 0).
 - AS 줄마다 ``as_done``(생산 탭 [AS 생산 완료] — :mod:`foms.services.production.as_production_done`, 2026-12-22 사장님 "AS도 생산에서
   만들거나 자재를 챙겨야 되니깐 완료 버튼 하나는 만들어"). 아직이면 None.
@@ -45,6 +45,7 @@ from foms.services.production.as_delivery_rows import (
 )
 from foms.services.production.as_nodate_rows import NODATE_WORD, done_and_gone, is_nodate_as, nodate_candidate_clause
 from foms.services.production.as_production_done import as_production_state
+from foms.services.production.as_shown_drawings import shown_as_drawings
 from foms.services.orders.schedule_row_kind import (
     AS_ORDER_STATUSES, SHIPMENT_OPEN_STAGE_CODES, as_hides_main_flow, is_as_status,
 )
@@ -147,8 +148,8 @@ def remake_drawing(sd: dict, cycle: dict) -> dict[str, Any]:
 
 
 def as_drawing(sd: Any, office_atts: list | None) -> dict[str, Any]:
-    """AS 도면 칸 — 사무실이 올린 것 + 도면팀 차수(폰 시공 탭과 같은 규칙). 없으면 'AS 도면 없음'."""
-    files = [{"url": i["url"], "title": i["title"]} for i in as_drawing_items(sd, office_atts)]
+    """AS 도면 칸 — 사무실이 올린 것 + 도면팀 차수 가운데 이번 차수 것만(``as_shown_drawings``). 없으면 'AS 도면 없음'."""
+    files = [{"url": i["url"], "title": i["title"]} for i in as_drawing_items(*shown_as_drawings(sd, office_atts))]
     return {"state": "has" if files else "none", "label": "AS 도면" if files else "AS 도면 없음", "files": files}
 
 
