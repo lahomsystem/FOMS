@@ -182,11 +182,12 @@ def test_an_order_still_in_production_keeps_saying_so(pc: Open) -> None:
 
 @pytest.mark.parametrize(("today", "stage", "items"), [
     ("2026-12-27", "시공대기 분할 1차", "1차 12/28 홈바장 시공 끝 1차 12/28 파우더장 이번 시공 2차 1/6 냉장고장 시공 전"),
-    ("2027-01-02", "시공대기 분할 1차", "1차 12/28 홈바장 시공 끝 1차 12/28 파우더장 이번 시공 2차 1/6 냉장고장 시공 전"),
+    (FIRST, "시공대기 분할 1차", "1차 12/28 홈바장 시공 끝 1차 12/28 파우더장 이번 시공 2차 1/6 냉장고장 시공 전"),
+    ("2027-01-02", "시공대기 분할 2차", "1차 12/28 홈바장 시공 끝 1차 12/28 파우더장 완료 확인 전 2차 1/6 냉장고장 이번 시공"),
     (SECOND, "시공대기 분할 2차", "1차 12/28 홈바장 시공 끝 1차 12/28 파우더장 완료 확인 전 2차 1/6 냉장고장 이번 시공"),
 ])
 def test_an_unmarked_item_does_not_hold_the_list_back(pc: Open, today: str, stage: str, items: str) -> None:
-    """끝 표시가 빠진 제품이 남아 있어도 2차 시공일에는 2차가 이번 시공이다."""
+    """끝 표시가 빠진 제품이 남아 있어도 1차 시공일이 지나면 2차가 이번 시공이다."""
     oid = _after_first(done=(BAR,))
     with time_machine.travel(f"{today}T14:00:00+09:00", tick=False):
         row = _list_row(pc(_cons("")), oid)

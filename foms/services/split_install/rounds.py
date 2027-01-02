@@ -122,11 +122,9 @@ def round_of(rounds: tuple[Round, ...], day: Optional[str]) -> Optional[Round]:
 def day_to_work(order: Any, today: str) -> Optional[str]:
     """보는 날이 따로 없는 목록이 이번으로 볼 시공일.
 
-    오늘까지 온 마지막 시공일이다. 그날 일이 다 끝났으면 남은 차수의 다음 시공일이다.
-    앞 차수에 끝 표시가 빠졌어도 오늘 할 차수를 가린다.
+    남은 차수의 시공일 가운데 오늘이거나 오늘 뒤의 첫날이다. 없으면 마지막 시공일이다.
+    날이 지난 차수에 끝 표시가 빠졌어도 앞으로 할 차수를 가린다.
     """
     rounds = split_rounds(order)
-    passed = max((day for one in rounds for day in one.days if day <= today), default=None)
-    coming = min((day for one in rounds if not one.is_over for day in one.days if day > today), default=None)
-    now = round_of(split_rounds(order, passed), passed) if passed else None
-    return coming if coming and (now is None or now.is_over) else passed
+    coming = [day for one in rounds if not one.is_over for day in one.days if day >= today]
+    return min(coming) if coming else max((day for one in rounds for day in one.days), default=None)
