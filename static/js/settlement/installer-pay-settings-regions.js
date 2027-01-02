@@ -1,7 +1,7 @@
 /**
  * 정산 대시보드 · 탭 "설치 시공비" — 설정 화면 '기사님별 지급 방식' 표의 기사님별 지역 운임표(설계서 §5.2.2).
  *
- * 기사님 줄 바로 아래에 [지역 운임표] 펼침 줄을 한 줄 더 둔다. 현장 주소에 지역 이름이 들어 있으면 거리 대신 그 지역 운임을 쓴다.
+ * 기사님 줄 바로 아래에 [지역 운임표] 펼침 줄을 한 줄 더 둔다. 현장이 그 지역이면 거리 대신 그 지역 운임을 쓴다.
  * 금액 칸은 P.input('num') 이라 1000 단위 쉼표가 붙고, 저장 때는 쉼표를 빼고 정수로 모은다(P.parseWon).
  * 이 파일은 줄을 만들고(P.regionRow) 모으기만 한다(P.collectRegions) — 줄을 어디에 끼울지는 installer-pay-settings-extra.js 가 한다.
  */
@@ -10,7 +10,7 @@
 
   var P = window.FomsSettleInstallerPay = window.FomsSettleInstallerPay || {};
   var el = P.el, add = P.add;
-  var LEAD = '현장 주소에 이 지역 이름이 들어 있으면 거리 대신 이 운임을 씁니다. 표에 없는 곳은 0원입니다.';
+  var LEAD = '현장이 이 지역이면 거리 대신 이 운임을 씁니다. 표에 없는 곳은 0원입니다.';
   var S = function () { return P.ipSet; };
 
   function line(x, worker) {
