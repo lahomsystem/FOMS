@@ -27,7 +27,8 @@ USERS = {
 
 
 @pytest.fixture(autouse=True)
-def _pg_dialect(monkeypatch):
+def _pg_dialect(app, monkeypatch):
+    """영업팀 직원이면 프리랜서 설정을 DB 에서 읽는다. ``app`` 이 없으면 앞 시험이 표를 만들어 놓았을 때만 통과한다."""
     monkeypatch.setattr(ep, "_current_dialect_name", lambda: "postgresql")
 
 
