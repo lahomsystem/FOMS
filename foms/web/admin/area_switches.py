@@ -8,7 +8,7 @@ from flask import current_app, flash, g, redirect, render_template, request, url
 from werkzeug.wrappers import Response
 
 from db import get_db
-from foms.platform import area_switch, login_preview, new_areas
+from foms.platform import area_return, area_switch, login_preview, new_areas
 from foms.services.error_logging import words_for_screen
 from foms.web.admin.routes import admin_bp
 from foms.web.auth import log_access, login_required, role_required
@@ -21,7 +21,7 @@ def area_switches() -> str:
     """구역마다 지금 어느 코드로 도는지 보여 준다."""
     broken = {area: why.partition(":")[0] for area, why in new_areas.failures(current_app).items()}  # 오류 글에는 접속 주소가 섞일 수 있다
     return render_template("admin/area_switches.html", switches=area_switch.switches(), modes=area_switch.MODES,
-                           has_page=area_switch.has_page, broken=broken, has_new_login=_has_new_login(),
+                           has_page=area_switch.has_page, broken=broken, returned=area_return.returned(), has_new_login=_has_new_login(),
                            is_login_previewed=login_preview.is_on())
 
 

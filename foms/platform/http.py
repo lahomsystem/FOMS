@@ -10,6 +10,7 @@ from typing import Any, Callable
 
 from werkzeug.exceptions import HTTPException
 
+from foms.platform.area_return import count_noted
 from foms.platform.security_headers import apply_security_headers
 from foms.services.auth.freelancer_scope import freelancer_gate
 from foms.services.auth.partner_scope import partner_gate
@@ -198,6 +199,16 @@ _INLINE_HTML_500 = f"""<!DOCTYPE html>
 </body>
 
 </html>"""
+
+
+def _clean_up_after_requests(app: Flask, *closers: Callable[..., Any]) -> None:
+    """요청이 끝나면 할 일을 단다.
+
+    정리 함수는 등록한 차례의 거꾸로 돈다. 접속 시각을 적는 일과 새 코드의 오류를 세는 일은 ``closers`` 가 DB 연결을
+    돌려준 뒤에 해야 하므로 먼저 등록한다.
+    """
+    for work in (write_last_seen, count_noted, *closers):
+        app.teardown_appcontext(work)
 
 
 def register_http_bootstrap(
@@ -467,8 +478,5 @@ def register_http_bootstrap(
             }
         )
 
-    # 정리 함수는 등록한 차례의 거꾸로 돈다. 접속 시각은 close_db 가 연결을 돌려준 뒤에 적어야 하므로 맨 먼저 등록한다.
-    app.teardown_appcontext(write_last_seen)
-    app.teardown_appcontext(close_db)
-    app.teardown_appcontext(close_wdcalculator_db)
+    _clean_up_after_requests(app, close_db, close_wdcalculator_db)
     register_context_processors(app)

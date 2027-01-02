@@ -297,6 +297,7 @@ def test_drawing_transfer_points_at_history_row():
     ("PARTNER_CONSTRUCTION_REQUESTED", f"/erp/shipment?date=2026-12-18&focus_order={ORDER_ID}"),
     ("PARTNER_STATEMENT_DUE", f"/erp/partner-statements?order={ORDER_ID}"),
     ("ACCOUNT_SIGNUP", "/admin/users"),
+    ("AREA_RETURNED", "/admin/area-switches"),
     ("CS_MORNING_REPORT", "/erp/dashboard?open_notif=1"),
     ("WORKER_STALLED", "/erp/dashboard?open_notif=1"),
     ("REMAKE_TO_FACTORY", f"/erp/production/home?order={ORDER_ID}"),

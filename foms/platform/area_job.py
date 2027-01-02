@@ -22,7 +22,7 @@ from flask import g, has_app_context, has_request_context, request
 from sqlalchemy import event
 from sqlalchemy.orm import Session, SessionTransaction
 
-__all__ = ["one_job", "sides"]
+__all__ = ["one_job", "sides", "sides_when_it_failed"]
 
 _KEY = "foms.area_choice"
 
@@ -33,6 +33,7 @@ class _Job(local):
     def __init__(self) -> None:
         self.wrapped = False
         self.sides: dict[str, bool] = {}
+        self.ended: dict[str, bool] = {}  # 방금 끝난 일이 정했던 쪽
         self.since = 0.0
         self.saving: WeakSet[SessionTransaction] = WeakSet()  # 닫지 않고 버린 세션은 끝났다는 알림이 오지 않는다
 
@@ -56,17 +57,31 @@ def sides(idle_seconds: float) -> dict[str, bool]:
     return _job.sides
 
 
+def sides_when_it_failed(idle_seconds: float) -> dict[str, bool]:
+    """오류 기록을 남기는 지금, 그 오류를 낸 작업이 정한 쪽.
+
+    요청 없이 도는 일은 저장을 되돌려 작업이 끝난 뒤에야 기록을 남기곤 한다. 그때는 방금 끝난 작업의 것을 돌려준다.
+    """
+    return sides(idle_seconds) or ({} if has_request_context() else _job.ended)
+
+
 @contextmanager
-def one_job() -> Iterator[None]:
-    """감싼 동안을 한 작업으로 본다. 안에서 저장을 여러 번 해도 한쪽으로만 간다. 겹쳐 감싸면 바깥 것을 따른다."""
-    if _job.wrapped:
+def one_job(*, anew: bool = False) -> Iterator[None]:
+    """감싼 동안을 한 작업으로 본다. 안에서 저장을 여러 번 해도 한쪽으로만 간다. 겹쳐 감싸면 바깥 것을 따른다.
+
+    Args:
+        anew: 겹쳐 감싸도 바깥 것을 따르지 않고 지금 스위치로 새로 정한다. 스위치를 막 되돌린 뒤에 할 일에 쓴다.
+    """
+    if _job.wrapped and not anew:
         yield
         return
-    before, _job.sides, _job.wrapped = _job.sides, {}, True
+    before = _job.sides, _job.wrapped
+    _job.sides, _job.wrapped = {}, True
     try:
         yield
     finally:
-        _job.sides, _job.wrapped = before, False
+        _job.ended = _job.sides or _job.ended
+        _job.sides, _job.wrapped = before
 
 
 @event.listens_for(Session, "after_transaction_create")
@@ -79,4 +94,4 @@ def _started(_session: Session, transaction: SessionTransaction) -> None:
 def _ended(_session: Session, transaction: SessionTransaction) -> None:
     _job.saving.discard(transaction)
     if not _job.wrapped and not _job.saving:
-        _job.sides = {}
+        _job.ended, _job.sides = _job.sides or _job.ended, {}

@@ -82,6 +82,7 @@ _STATIC: Dict[str, Tuple[str, str]] = {
     DRAWING_FACTORY_REQUEST_REJECTED: ("요청 반려", "도면팀이 요청을 반려했습니다"),
     "WORKER_STALLED": ("자동 처리가 멈췄습니다", "발주확인·발송처리 같은 자동 처리가 멈췄습니다. 앱을 열어 확인하세요."),
     "WORKER_RECOVERED": ("자동 처리가 다시 시작됐습니다", "자동 처리가 다시 시작됐습니다."),
+    "AREA_RETURNED": ("옛 화면으로 되돌렸습니다", "새 화면에서 오류가 이어져 옛 화면으로 되돌렸습니다. 눌러서 확인해 주세요"),
     # 공지는 보낸 사람 · 공지 제목을 알 때 ``announcement_text`` 가 글을 만든다 — 아래는 종류만 아는 자리의 글이다.
     ANNOUNCEMENT_TYPE: ("공지", "새 공지가 있습니다. 눌러서 확인해 주세요"),
     URGENT_ANNOUNCEMENT_TYPE: ("긴급 공지", "새 긴급 공지가 있습니다. 눌러서 확인해 주세요"),

@@ -148,7 +148,7 @@
         "foms/services/notifications/link_target.py:_NAVER_TRIAGE_TYPES",
         "foms/services/notifications/link_target.py:_DRAFT_TYPES",
         "foms/services/notifications/link_target.py:_REMAKE_TYPES",
-        "foms/services/notifications/link_target.py:_ACCOUNT_TYPES",
+        "foms/services/notifications/link_target.py:_ADMIN_SCREENS",
         "foms/services/notifications/link_target.py:_BELL_ONLY_TYPES",
         "foms/services/notifications/link_target.py:_CS_AGENT_TYPES",
         "foms/services/notifications/link_target.py:_INSTALLER_TYPES",

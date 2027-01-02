@@ -135,6 +135,7 @@ GROUPS: tuple[ChoiceGroup, ...] = (
     ChoiceGroup("admin", "관리", (
         _item("account_requests", "가입 신청 · 비밀번호 재설정 요청", "ACCOUNT_SIGNUP", "ACCOUNT_RESET_REQUEST"),
         _item("worker_status", "서버 작업 멈춤 · 복구", "WORKER_STALLED", "WORKER_RECOVERED"),
+        _item("area_returned", "새 화면에 오류가 이어져 옛 화면으로 되돌림", "AREA_RETURNED"),
         _item("installer_pay_inquiry", "시공비 문의(기사님이 보냈을 때)", "INSTALLER_PAY_INQUIRY"),
     )),
 )
@@ -146,7 +147,7 @@ PARTNER_ONLY_TYPES = frozenset({
 })
 
 #: 마지막 한 명은 끌 수 없는 관리 줄(사장님 답 2026-12-18 #2) — 켜 둔 활성 관리자가 한 명은 남아야 한다.
-ADMIN_GUARDED_KEYS: tuple[str, ...] = ("account_requests", "worker_status")
+ADMIN_GUARDED_KEYS: tuple[str, ...] = ("account_requests", "worker_status", "area_returned")
 
 ITEMS: tuple[ChoiceItem, ...] = tuple(item for group in GROUPS for item in group.items)
 ALL_ITEM_KEYS: frozenset[str] = frozenset(item.key for item in ITEMS)

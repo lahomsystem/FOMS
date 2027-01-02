@@ -26,6 +26,9 @@
     <button name="mode" value="{{ mode }}" class="btn {{ 'btn-primary' if mode == now else 'btn-outline-primary' }}"
             {% if mode == now %}aria-current="true"{% endif %}>{{ label }}</button>
     {% endfor %}
+    {% if area in returned %}
+    <p class="w-100 mb-0 text-danger">{{ returned[area] }}</p>
+    {% endif %}
     {% if not has_page(area) %}
     <p class="w-100 mb-0 text-muted">화면이 따로 없는 구역입니다. [관리자만 새 코드]로 두면 관리자가 화면에서 하는 일에만 새 코드를 쓰고, 밤 작업처럼 저절로 도는 일은 옛 코드로 돕니다. 저절로 도는 일에만 쓰는 구역이라면 [옛 코드]와 다르지 않습니다.</p>
     {% endif %}

@@ -12,6 +12,7 @@ import logging
 import os
 import time
 from functools import wraps
+from importlib import import_module
 from typing import Any, Callable, Mapping, NamedTuple
 
 from flask import Flask, current_app, g, has_app_context, has_request_context
@@ -29,7 +30,11 @@ from models import SystemSetting
 logger = logging.getLogger(__name__)
 
 SETTING_KEY = "area_switches"
+#: 켜 둔 구역에서 난 오류의 수와, 저절로 되돌아간 때를 적는 줄. :mod:`foms.platform.area_return` 이 쓴다.
+FAILURES_KEY = "area_failures"
 MODES = {"old": "옛 코드", "admin": "관리자만 새 코드", "all": "모두 새 코드"}
+#: 한 사람이라도 새 코드를 쓰는 값.
+NEW_MODES = ("admin", "all")
 #: 서버마다 이 초만큼 값을 기억한다. 스위치를 바꾸면 늦어도 이만큼 뒤에는 모두 바뀐다.
 REMEMBER_SECONDS = 3.0
 #: 개발 컴퓨터에서 새 코드를 켜고 띄울 때만 쓴다(쉼표로 여럿). Railway 에서는 무시한다.
@@ -55,6 +60,8 @@ _remembered = Remembered(_NEVER, {})
 _first_read = Lock()
 #: 이 프로세스에서 달지 못한 구역. 앱 문맥이 없는 곳에서도 물을 수 있게 앱 밖에 둔다.
 _broken: set[str] = set()
+#: 이 프로세스가 새 코드의 오류를 듣고 있는가.
+_is_listening = False
 
 
 def install(app: Flask, area: str, title: str, new_views: Mapping[str, Callable[..., Any]]) -> None:
@@ -109,10 +116,36 @@ def uses_new(area: str) -> bool:
 def _choose(area: str) -> bool:
     if not _attached(area):
         return False  # 화면 주소가 옛 코드로 답하는데 템플릿이나 함수만 새 쪽으로 가면 짝이 맞지 않는다
-    if not is_railway() and area in os.environ.get(LOCAL_ENV, "").split(","):
+    if _is_on_for_me(area):
         return True
     mode = _modes().get(area)
-    return mode == "all" or (mode == "admin" and _asked_by_admin(area))
+    is_new = mode == "all" or (mode == "admin" and _asked_by_admin(area))
+    if is_new and not _is_listening:
+        _listen()
+    return is_new
+
+
+def _is_on_for_me(area: str) -> bool:
+    """개발 컴퓨터에서 환경변수로 켠 구역인가."""
+    return not is_railway() and area in os.environ.get(LOCAL_ENV, "").split(",")
+
+
+def _listen() -> None:
+    """새 코드의 오류를 듣기 시작한다. 모두 옛 코드로 도는 프로세스는 여기까지 오지 않는다.
+
+    듣는 모듈은 알림 모듈을 부르고 알림 모듈은 이 파일을 부른다. 그래서 파일 맨 위에서 불러올 수 없다.
+    """
+    global _is_listening
+    _is_listening = True  # 불러오지 못하면 다시 해도 마찬가지다. 요청마다 되풀이하지 않는다
+    try:
+        import_module("foms.platform.area_return").listen()
+    except Exception:  # noqa: BLE001 — 듣지 못해도 새 코드는 그대로 돌아야 한다
+        logger.exception("새 코드의 오류를 듣지 못합니다. 오류가 이어져도 저절로 옛 코드로 돌아가지 않습니다")
+
+
+def is_watched(area: str) -> bool:
+    """오류를 세어 되돌릴 구역인가. 사람이 스위치로 켠 구역만 본다. DB 는 읽지 않는다."""
+    return _remembered.at != _FOREVER and not _is_on_for_me(area) and _remembered.modes.get(area) in NEW_MODES
 
 
 def _attached(area: str) -> bool:
@@ -219,7 +252,7 @@ def switches() -> list[tuple[str, str, str]]:
 def in_use(app: Flask) -> list[str]:
     """한 사람이라도 새 코드를 쓰는 구역. 서버가 뜰 때 그 구역의 템플릿을 미리 데우려고 묻는다."""
     modes = _modes()
-    return [area for area in app.extensions.get(_EXTENSION, {}) if modes.get(area) in ("admin", "all")]
+    return [area for area in app.extensions.get(_EXTENSION, {}) if modes.get(area) in NEW_MODES]
 
 
 def has_page(area: str) -> bool:
@@ -233,7 +266,6 @@ def turn(session: Session, area: str, mode: str) -> str:
     Raises:
         ValueError: 달아 두지 않은 구역이거나 모르는 값이다.
     """
-    global _remembered
     if area not in current_app.extensions.get(_EXTENSION, {}) or mode not in MODES:
         raise ValueError("없는 구역이거나 고를 수 없는 값입니다.")
     row = session.get(SystemSetting, SETTING_KEY, with_for_update=True)
@@ -242,6 +274,21 @@ def turn(session: Session, area: str, mode: str) -> str:
         session.add(row)
     before = (row.setting_value or {}).get(area, "old")
     row.setting_value = modes = {**(row.setting_value or {}), area: mode}
+    if mode in NEW_MODES:
+        _forget_failures(session, area)
     session.commit()
-    _remembered = Remembered(time.monotonic(), modes)
+    remember(modes)
     return before
+
+
+def remember(modes: Mapping[str, str]) -> None:
+    """방금 DB 에서 본 값을 이 프로세스가 바로 따르게 한다."""
+    global _remembered
+    _remembered = Remembered(time.monotonic(), modes)
+
+
+def _forget_failures(session: Session, area: str) -> None:
+    """사람이 다시 켜면 오류를 처음부터 센다. 저장은 부르는 쪽이 한다."""
+    row = session.get(SystemSetting, FAILURES_KEY)
+    if row is not None and area in (row.setting_value or {}):
+        row.setting_value = {name: seen for name, seen in row.setting_value.items() if name != area}

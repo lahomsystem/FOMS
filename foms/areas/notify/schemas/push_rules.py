@@ -122,10 +122,12 @@ def _should_push_type(notification_type: Any, urgent: bool) -> bool:
         return True
     ntype = (notification_type or "").strip().upper()
     # 협력사 알림은 폰 말고는 협력사에게 닿을 길이 없고 공지는 모두 폰으로 보내므로, 환경변수로 목록을 바꿔도 늘 보낸다.
+    # 새 코드가 저절로 꺼졌다는 알림도 늘 보낸다. 관리자가 화면을 안 보고 있어도 알아야 한다.
     return (
         ntype in _p1_types()
         or is_partner_notification_type(ntype)
         or is_notice_notification_type(ntype)
+        or ntype == "AREA_RETURNED"
     )
 
 

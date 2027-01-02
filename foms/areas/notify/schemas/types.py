@@ -75,6 +75,8 @@ DEFAULT_P1_TYPES = frozenset(
         "WORKER_STALLED",
         # 돌아온 것도 폰에 알린다. 멈춤 알림과 꼬리표가 같아 쌓이지 않고, 소리 없이 글만 바뀐다.
         "WORKER_RECOVERED",
+        # 새 코드에 오류가 이어져 저절로 옛 코드로 돌아갔다. 관리자가 화면을 안 보고 있어도 알아야 까닭을 고친다.
+        "AREA_RETURNED",
         # 오늘(KST) 실측이 새로 들어온 주문. 영업이 화면을 안 보고 있어도 당일 안에 알아야 한다.
         "MEASURE_SAME_DAY_ADDED",
         # AI 상담 초안이 떴다 — 구독한 상담 직원에게만 만든다(cs_agent.staff_alert).

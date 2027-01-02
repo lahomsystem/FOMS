@@ -1,7 +1,7 @@
 """실제 Redis 가 필요한 RQ positive-path lane (opt-in: ``FOMS_TEST_REDIS_URL``).
 
 ``test_jobs_queue_failopen.py`` 는 Redis **장애** 계약을 stub 으로 전부 덮는다. 반면
-아래 세 가지는 stub 으로 덮을 수 없다 — stub 은 "우리가 rq 를 이렇게 호출했다"를
+아래 네 가지는 stub 으로 덮을 수 없다 — stub 은 "우리가 rq 를 이렇게 호출했다"를
 확인할 뿐, "rq 가 그 호출을 받아준다"를 확인하지 못하기 때문이다:
 
 * ``q.enqueue("<문자열 함수경로>", args, job_timeout=...)`` 가 실제로 job 을 적재하는가
@@ -9,6 +9,8 @@
   ``get_rq_worker_count`` 가 **조용히 0** 을 반환해(로그만 남기고 fallback) 운영에서
   "워커 0" 오진을 만든다
 * ``get_rq_runtime_status`` 가 살아있는 Redis 를 'reachable' 로 판정하는가
+* 잡이 새 코드에서 거듭 실패하면 그 구역이 옛 코드로 돌아가는가 — rq 가 자식 프로세스 안에서 실패를 오류로
+  기록하는 것을 듣고 센다. rq 가 기록하는 때나 등급을 바꾸면 **조용히** 세지 못한다
 
 rq 2.0 은 breaking 릴리스였고 다음 메이저도 같은 위험이 있다 — rq · redis 판을 올리는
 PR 을 이 lane 이 거른다.
@@ -22,16 +24,26 @@ from __future__ import annotations
 
 import logging
 import os
+import subprocess
+import sys
+import time
+from pathlib import Path
 from typing import Any, Iterator
 from urllib.parse import urlparse
 
 import pytest
+from sqlalchemy import create_engine, func, select
+from sqlalchemy.orm import Session
 
 import foms.services.jobs.queue as queue_mod
+from db import Base
+from foms.platform import area_return, area_switch
+from models import Notification, SystemSetting
 
 _ENV = "FOMS_TEST_REDIS_URL"
 _LOGGER_NAME = "foms.services.jobs.queue"
 LOCAL_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
+_ROOT = Path(__file__).resolve().parents[2]
 
 
 class RedisLaneSafetyError(RuntimeError):
@@ -140,3 +152,33 @@ def test_runtime_status_reachable_against_live_redis(real_queue: Any) -> None:
 
     assert status["state"] == "reachable"
     assert status["worker_count"] == 0
+
+
+def test_area_goes_back_to_old_code_when_its_jobs_keep_failing(real_queue: Any, tmp_path: Path) -> None:
+    """진짜 워커를 띄운다. 워커는 잡마다 자식 프로세스를 만들고, 실패는 그 자식이 새로 연 DB 연결로 적는다."""
+    url = f"sqlite:///{(tmp_path / 'worker.db').as_posix()}"
+    engine = create_engine(url)
+    Base.metadata.create_all(engine)
+    with Session(engine) as session:
+        session.add(SystemSetting(setting_key=area_switch.SETTING_KEY, setting_value={"completion": "all"}))
+        session.commit()
+    for _ in range(area_return.LIMIT):
+        real_queue.enqueue("tests.support.area_return.fail_in_completion")
+
+    def mode() -> str:
+        with Session(engine) as session:
+            return session.get(SystemSetting, area_switch.SETTING_KEY).setting_value["completion"]
+
+    worker = subprocess.Popen([sys.executable, "tools/ops/run_rq_worker.py"], cwd=_ROOT,
+                              env={**os.environ, "DATABASE_URL": url, "PYTHONPATH": str(_ROOT)})
+    try:
+        deadline = time.monotonic() + 90
+        while mode() == "all" and worker.poll() is None and time.monotonic() < deadline:
+            time.sleep(0.5)
+    finally:
+        worker.terminate()
+        worker.wait(30)
+    assert mode() == "old"
+    with Session(engine) as session:
+        alerts = session.scalar(select(func.count()).select_from(Notification).filter_by(notification_type=area_return.NOTIFICATION_TYPE))
+    assert alerts == 1

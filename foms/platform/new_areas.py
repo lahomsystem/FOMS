@@ -25,7 +25,7 @@ from foms.platform import area_switch
 from foms.platform.area_rehearsal import rehearse
 from foms.services.error_logging import log_handled_exception
 
-__all__ = ["addresses", "area_names", "failures", "install_new_areas"]
+__all__ = ["addresses", "area_names", "failures", "install_new_areas", "title_of"]
 
 _FAILURES = "foms_area_failures"
 
@@ -53,6 +53,11 @@ def area_names() -> tuple[str, ...]:
     return tuple(sorted(module.name for module in pkgutil.iter_modules(areas.__path__) if module.ispkg))
 
 
+def title_of(name: str) -> str:
+    """화면에 보일 구역 이름. 앱을 띄우지 않은 워커에서도 찾을 수 있다."""
+    return import_module(f"{areas.__name__}.{name}").TITLE
+
+
 def addresses(name: str) -> tuple[Sequence[Blueprint], Mapping[str, Callable[..., Any]]]:
     """구역이 적어 둔 (``BLUEPRINTS``, ``NEW_VIEWS``). 적지 않은 것은 비어 있다."""
     package = f"{areas.__name__}.{name}.routes"
@@ -67,7 +72,7 @@ def failures(app: Flask) -> dict[str, str]:
 
 def _install_one(app: Flask, name: str) -> None:
     """구역 하나를 단다. 걸리는 것이 있으면 하나도 달지 않고 오류를 낸다."""
-    title = import_module(f"{areas.__name__}.{name}").TITLE
+    title = title_of(name)
     blueprints, new_views = addresses(name)
     if blueprints:
         rehearse(app, blueprints, replaces_old=bool(new_views))

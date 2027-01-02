@@ -237,10 +237,12 @@ def _should_push_type(notification_type: Any, urgent: bool) -> bool:
     ntype = (notification_type or "").strip().upper()
     # 협력사 알림은 협력사에게 닿는 유일한 길이라 env 로 P1 집합을 바꿔도 늘 보낸다(PARTNER-FOMS 6).
     # 공지도 같다 — 모든 공지를 폰으로 보낸다는 사용자 결정(2026-11-02, 공지 설계서 §7).
+    # 새 코드가 저절로 꺼졌다는 알림도 늘 보낸다. 관리자가 화면을 안 보고 있어도 알아야 한다.
     return (
         ntype in _p1_types()
         or is_partner_notification_type(ntype)
         or is_notice_notification_type(ntype)
+        or ntype == "AREA_RETURNED"
     )
 
 

@@ -126,7 +126,7 @@ def test_second_admin_lets_first_turn_off_until_both_off(db):
 
 def test_last_admin_cannot_be_demoted_while_only_one_receiving(db):
     admin = _user("demote-admin", role="ADMIN", team=None)
-    _user("other-admin", role="ADMIN", team=None, off=["account_requests", "worker_status"])
+    _user("other-admin", role="ADMIN", team=None, off=["account_requests", "worker_status", "area_returned"])
     saving = types.SimpleNamespace(id=admin.id, role="STAFF", is_active=True)  # 저장할 값(역할을 직원으로 내림)
     assert "한 명은 있어야 합니다" in cc.validate_off(db, saving, None)
 

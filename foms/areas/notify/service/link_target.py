@@ -44,7 +44,7 @@ from foms.areas.notify.schemas.installer_text import (
     dayoff_result_url,
 )
 from foms.areas.notify.schemas.link_urls import (
-    _ACCOUNT_TYPES,
+    _ADMIN_SCREENS,
     _ANNOUNCEMENT_TYPES,
     _AS_FOCUS_TEAMS,
     _AS_SCREEN_TYPES,
@@ -75,7 +75,6 @@ from foms.areas.notify.schemas.link_urls import (
     SENT_UNREGISTERED_DRAFTS_URL,
     TRASH_ROLES,
     TRASH_URL,
-    USERS_URL,
     Target,
     is_same_site_path,
 )
@@ -379,7 +378,7 @@ _FIXED_URLS: dict[str, str] = {
     "DRAWING_AGENT_NOTE": "/erp/drawing-workbench/agent-note",
     FOMS_NOTICE_TYPE: notice_deep_link(False),
     "NAVER_APP_EXPIRY": NAVER_INGEST_URL,
-    **dict.fromkeys(_ACCOUNT_TYPES, USERS_URL),
+    **_ADMIN_SCREENS,
     **dict.fromkeys(_CS_AGENT_TYPES - _BELL_ONLY_TYPES, CS_AGENT_URL),
 }
 

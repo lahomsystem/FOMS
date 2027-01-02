@@ -104,7 +104,7 @@ _AS_SCREEN_TYPES = frozenset({"PARTNER_AS_REGISTERED", "AS_DRAWING"})
 _NAVER_TRIAGE_TYPES = frozenset({"NAVER_ORDER_CLAIMED", "NAVER_AUTO_DISPATCH"})
 _DRAFT_TYPES = frozenset({"DRAFT_SENT_NOT_REGISTERED", "DRAFT_NOT_REGISTERED"})
 _REMAKE_TYPES = frozenset({"REMAKE_REGISTERED", "REMAKE_TO_FACTORY", "REMAKE_MADE"})
-_ACCOUNT_TYPES = frozenset({"ACCOUNT_SIGNUP", "ACCOUNT_RESET_REQUEST"})
+_ADMIN_SCREENS = {"ACCOUNT_SIGNUP": USERS_URL, "ACCOUNT_RESET_REQUEST": USERS_URL, "AREA_RETURNED": "/admin/area-switches"}
 # 상담 아침 보고 · 약속 기한 넘김(여러 건이 본문에만 있다) · 서버 작업 멈춤 · 되살아남(상태 화면이 없다) — 종 목록에서 그 알림을 펼친다.
 _BELL_ONLY_TYPES = frozenset({"CS_MORNING_REPORT", "CS_PROMISE_OVERDUE", "WORKER_STALLED", "WORKER_RECOVERED"})
 _CS_AGENT_TYPES = frozenset({
@@ -118,7 +118,7 @@ _AS_FOCUS_TEAMS = frozenset({"SALES", "CS"})  # AS 도면 전달을 'AS 도면' 
 # 이 함수가 갈래를 갖고 있는 종류 전부(현장 알람 PRODUCTION_FLOOR_* 는 머리글자로 따로 본다).
 KNOWN_TYPES = frozenset(
     set(_HISTORY_TYPES) | _WORKBENCH_TYPES | _ORDER_SCREEN_TYPES | _COMPLETION_TYPES | _TRASH_TYPES | _ANNOUNCEMENT_TYPES | _AS_SCREEN_TYPES | _NAVER_TRIAGE_TYPES
-    | _DRAFT_TYPES | _REMAKE_TYPES | _ACCOUNT_TYPES | _CS_AGENT_TYPES | _BELL_ONLY_TYPES | _INSTALLER_TYPES | PAY_INQUIRY_TYPES
+    | _DRAFT_TYPES | _REMAKE_TYPES | set(_ADMIN_SCREENS) | _CS_AGENT_TYPES | _BELL_ONLY_TYPES | _INSTALLER_TYPES | PAY_INQUIRY_TYPES
     | PARTNER_NOTIFICATION_TYPES
     | {
         REGIONAL_MISSING_NOTIFICATION, HAUD_CONSULT_TYPE, "REGIONAL_SHARE_ASK", "SHIPMENT_ORDER_CHANGED",
@@ -425,8 +425,8 @@ def _rule_url_tail(n_type: str, oid: Optional[int], notification: Any, order_sd:
         if n_type == "DRAFT_SENT_NOT_REGISTERED" and _is_admin(recipient):
             return SENT_UNREGISTERED_DRAFTS_URL
         return DASHBOARD_URL
-    if n_type in _ACCOUNT_TYPES:
-        return USERS_URL
+    if n_type in _ADMIN_SCREENS:
+        return _ADMIN_SCREENS[n_type]
     if n_type in _BELL_ONLY_TYPES:
         return _bell_url(notification)
     if n_type in _CS_AGENT_TYPES:

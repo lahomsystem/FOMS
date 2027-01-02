@@ -79,6 +79,7 @@
 | | AI 할 일 제안 | ERP_ACTION_PROPOSAL |
 | 관리 | 가입 신청 · 비밀번호 재설정 요청 | ACCOUNT_SIGNUP, ACCOUNT_RESET_REQUEST |
 | | 서버 작업 멈춤 · 복구 | WORKER_STALLED, WORKER_RECOVERED |
+| | 새 화면에 오류가 이어져 옛 화면으로 되돌림 | AREA_RETURNED |
 
 빠지는 것: 협력사 직원만 받는 알림(PARTNER_NOTICE · PARTNER_DRAWING_READY · PARTNER_CONSTRUCTION_DATE · PARTNER_AS_VISIT · PARTNER_CONSTRUCTION_DONE). 협력사 계정은 이 화면에서 고치지 않기 때문입니다(협력사 관리 화면 몫).
 
