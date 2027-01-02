@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import sys
 from collections import Counter
@@ -25,8 +26,11 @@ from foms.areas.settlement.routes import sync
 from foms.platform import area_switch, new_areas
 from models import NaverSettleSyncRun, SystemSetting, User
 from tests.domains.test_auth_finance import _login, _make_user
+from tools.qa import area_profiles
 
 ROOT = Path(__file__).resolve().parents[2]
+#: 옛 코드와 화면이 구역의 새 코드로 갈지 묻는 곳.
+ASKED = re.compile(r"""\b(?:uses_new|uses_new_offline|area_is_new)\(\s*["'](\w+)["']""")
 URL = "/api/settlement/channel/sync/progress"
 NOW = datetime(2026, 12, 16, 5, 0, 0)
 STARTED = NOW - timedelta(seconds=90)
@@ -141,11 +145,24 @@ def test_every_new_view_is_attached_to_the_real_app(app, area) -> None:
     routes, views = _routes(area), _new_views(area)
     blueprints = getattr(routes, "BLUEPRINTS", ())
     assert routes is None or views or blueprints, "routes 가 있는데 내놓은 주소가 없다"
-    assert app.extensions["area_switch"].get(area) == (import_module(f"foms.areas.{area}").TITLE if views or not blueprints else None)
+    has_switch = views or not blueprints and new_areas.has_switch(area)
+    assert app.extensions["area_switch"].get(area) == (new_areas.title_of(area) if has_switch else None)
     for endpoint in views:
         assert area_switch.__file__ in _wrapping_files(app.view_functions[endpoint])
     for blueprint in blueprints:
         assert app.blueprints[blueprint.name] is blueprint
+
+
+def test_switch_and_what_it_turns_go_together(app) -> None:
+    """눌러도 바뀌는 것이 없는 스위치가 화면에 나오지 않고, 스위치가 없는 구역을 묻는 코드도 없다. 그런 물음은 늘 옛 코드로 답한다."""
+    asked = {name for folder, kind in (("foms", "*.py"), ("templates", "*.html")) for path in (ROOT / folder).rglob(kind)
+             for name in ASKED.findall(path.read_text(encoding="utf-8"))}
+    turning = {area for area in new_areas.area_names() if _new_views(area)} | asked
+    assert app.extensions["area_switch"].keys() == turning
+
+
+def test_night_comparison_looks_at_every_switch(app) -> None:
+    assert app.extensions["area_switch"].keys() == set(area_profiles.area_names())
 
 
 def test_endpoints_do_not_overlap() -> None:

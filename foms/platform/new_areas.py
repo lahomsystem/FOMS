@@ -5,6 +5,8 @@
 - ``foms/areas/<구역>/__init__.py`` 의 ``TITLE``(스위치 화면에 보일 이름)과 ``OLD_AREA``(``tools/qa/areas.py`` 의 옛 구역 이름).
 - ``foms/areas/<구역>/routes/__init__.py`` 의 ``NEW_VIEWS``(옛 endpoint → 새 view)와 ``BLUEPRINTS``(옛 주소가 없는 새 주소).
   내놓을 주소가 없는 구역은 ``routes`` 를 두지 않는다. 옛 함수 맨 위에 거는 문(:mod:`foms.core.area`)으로 갈아 끼운다.
+- 갈아 끼울 곳이 하나도 없는 구역은 ``HAS_SWITCH = False`` 도 적는다. 다른 구역이 함께 쓰는 코드라 그 구역들의 스위치를 따른다.
+  적지 않으면 눌러도 아무것도 바뀌지 않는 스위치가 화면에 나온다.
 
 ``NEW_VIEWS`` 가 있는 구역은 새 주소도 스위치를 따른다. 새 코드로 가지 않는 사람에게는 없는 주소(404)로 답한다.
 ``BLUEPRINTS`` 만 있는 구역은 스위치 화면에 없다. 옛것을 갈아 끼우는 것이 아니라 새로 보태는 기능이라 늘 열려 있다. 감출 일이 있으면 스스로 감춘다.
@@ -25,7 +27,7 @@ from foms.platform import area_switch
 from foms.platform.area_rehearsal import rehearse
 from foms.services.error_logging import log_handled_exception
 
-__all__ = ["addresses", "area_names", "area_of_script", "counts_screen_errors", "failures", "install_new_areas", "title_of"]
+__all__ = ["addresses", "area_names", "area_of_script", "counts_screen_errors", "failures", "has_switch", "install_new_areas", "title_of"]
 
 _FAILURES = "foms_area_failures"
 
@@ -59,6 +61,11 @@ def title_of(name: str) -> str:
     return import_module(f"{areas.__name__}.{name}").TITLE
 
 
+def has_switch(name: str) -> bool:
+    """구역이 스스로 스위치가 없다고 적지 않았는가."""
+    return getattr(import_module(f"{areas.__name__}.{name}"), "HAS_SWITCH", True)
+
+
 def area_of_script(name: str) -> str | None:
     """``static/dist/<이름>.js`` 로 나간 화면 스크립트의 구역. 이름은 폴더 이름으로 시작한다(``vite.config.mjs`` 가 지킨다)."""
     owners = [area for area in area_names() if f"{name}-".startswith(f"{area.replace('_', '-')}-")]
@@ -88,7 +95,7 @@ def _install_one(app: Flask, name: str) -> None:
     blueprints, new_views = addresses(name)
     if blueprints:
         rehearse(app, blueprints, replaces_old=bool(new_views))
-    if new_views or not blueprints:
+    if new_views or (not blueprints and has_switch(name)):
         area_switch.install(app, name, title, new_views)
     for blueprint in blueprints:
         app.register_blueprint(blueprint)

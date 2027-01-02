@@ -2,3 +2,4 @@
 
 TITLE = "생산 바닥"
 OLD_AREA = "생산"
+HAS_SWITCH = False

@@ -141,6 +141,16 @@ def test_area_without_addresses_still_has_a_switch(app, add_area, modes) -> None
         assert area_switch.uses_new("a_sample")
 
 
+def test_area_with_nothing_to_turn_says_so_and_gets_no_switch(app, add_area, modes) -> None:  # noqa: F811 — fixture
+    small = _small_app()
+    add_area("a_sample", "TITLE = '견본'\nHAS_SWITCH = False", "")
+    new_areas.install_new_areas(small)
+    modes["a_sample"] = "all"
+    with small.app_context():
+        assert new_areas.failures(small) == {} and not area_switch.uses_new("a_sample")
+        assert "a_sample" not in [area for area, _, _ in area_switch.switches()]
+
+
 @pytest.mark.parametrize("address", ["/old_page", "/orders/summary", "/orders/<int:number>", "/shelf/<name>", "/desk"])
 @pytest.mark.parametrize("replaces", [REPLACES, ""], ids=["갈아 끼움", "보태기만"])
 def test_new_address_may_not_take_an_old_one(app, add_area, address, replaces) -> None:  # noqa: F811 — fixture

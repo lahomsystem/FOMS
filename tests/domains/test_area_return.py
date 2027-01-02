@@ -292,24 +292,24 @@ def test_rehearsal_and_local_switch_are_not_counted(counted, monkeypatch) -> Non
     assert counted == []
 
 
-def test_alert_goes_out_even_when_the_notify_area_is_broken(app, monkeypatch) -> None:
-    """알림 구역이 고장 나 되돌린 것이어도 알림은 옛 코드로 나간다. 감싼 일 안에서도 새로 정한다."""
+def test_alert_goes_out_through_the_old_code_of_the_broken_area(app, monkeypatch) -> None:
+    """알림을 보내는 길에 방금 되돌린 구역이 있어도 알림은 옛 코드로 나간다. 감싼 일 안에서도 새로 정한다."""
     db_session.add(User(username="boss", password="x", name="대표", role="ADMIN", is_active=True))
-    switch_on(monkeypatch, {"notify": "all"})
+    switch_on(monkeypatch, {"completion": "all"})
     sides: list[bool] = []
     send = area_return.fan_out_new_notification
 
     def watched(*args: object, **kwargs: object) -> object:
-        sides.append(uses_new("notify"))
+        sides.append(uses_new("completion"))
         return send(*args, **kwargs)
 
     monkeypatch.setattr(area_return, "fan_out_new_notification", watched)
     with one_job():
-        assert uses_new("notify")
+        assert uses_new("completion")
         for _ in range(3):
-            area_return.note(blow_up("foms/areas/notify/service/push.py"))
-        assert uses_new("notify")  # 하던 일은 끝까지 한쪽으로 간다
-    assert sides == [False] and stored(area_switch.SETTING_KEY) == {"notify": "old"}
+            area_return.note(blow_up("foms/areas/completion/queries.py"))
+        assert uses_new("completion")  # 하던 일은 끝까지 한쪽으로 간다
+    assert sides == [False] and stored(area_switch.SETTING_KEY) == {"completion": "old"}
     assert len(alerts()) == 1
 
 

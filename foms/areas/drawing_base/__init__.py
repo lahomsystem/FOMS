@@ -2,3 +2,4 @@
 
 TITLE = "도면 바탕"
 OLD_AREA = "도면"
+HAS_SWITCH = False

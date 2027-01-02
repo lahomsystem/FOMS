@@ -46,7 +46,7 @@ def _went(scene: Scene, way: Way, answer: Any) -> None:
 
 def test_both_codes_are_seen(app: Any, code: str) -> None:
     with app.test_request_context():
-        seen = {uses_new(area) for area in ("order_stage", "order_field", "order_rules", "production_base", "production_steps", "remake", "as_visits")}
+        seen = {uses_new(area) for area in ("order_stage", "order_field", "order_rules", "production_steps", "remake", "as_visits")}
     assert seen == {code == "새 코드"}
 
 
