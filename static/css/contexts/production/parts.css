@@ -300,6 +300,8 @@ button.fph-wi { font-family: inherit; width: 100%; cursor: pointer; text-align: 
 .pp-vimg.is-anim img { transition: transform 0.22s ease; }
 /* 옆으로 넘기기(2026-12-23, parts-swipe.js) — 고객이 바뀌면 이름표를 1초쯤, 새 그림이 뜨기 전에는 앞 도면을 감춘다 */
 .pp-vimg img.is-wait { opacity: 0; }
+/* 그동안 그 장의 작은 그림을 같은 자리 · 같은 크기로 보여 준다(2027-01-02, 바탕 그림 주소는 parts-swipe.js 의 soon) */
+.pp-vimg { background-position: center; background-size: contain; background-repeat: no-repeat; }
 .pp-vflash { position: absolute; left: 50%; top: 84px; z-index: 3; transform: translateX(-50%); padding: 10px 24px; border-radius: 999px; background: var(--fph-brand); color: #fff; font-size: calc(24px * var(--foms-fs, 1)); font-weight: 800; white-space: nowrap; opacity: 0; pointer-events: none; }
 .pp-vflash.is-on { animation: pp-vflash 1.4s ease-out; }
 @keyframes pp-vflash { 0%, 65% { opacity: 1; } 100% { opacity: 0; } }

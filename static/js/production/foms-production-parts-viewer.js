@@ -174,7 +174,7 @@
     var isImage = !!card.querySelector('[data-pp-open]');
     clearBroken(vImg);
     vImg.hidden = !isImage;
-    if (isImage) { vImg.src = srcOf(card, state.show); }
+    if (isImage) { vImg.src = srcOf(card, state.show); window.FomsPartsSwipe.soon(card); } // 큰 그림이 올 때까지 작은 그림
     viewer.querySelector('[data-pp-v-zoom]').setAttribute('aria-label', isImage ? '손가락으로 크게 보기' : '파일 열기');
     toArr(viewer.querySelectorAll('[data-pp-v-step]')).forEach(function (btn) {
       var next = state.index + Number(btn.getAttribute('data-pp-v-step'));
