@@ -6,7 +6,7 @@ import { pageZoom } from '../../shell/zoom';
 import { root } from '../lib/home';
 import { type Swipe, board, zoom } from '../lib/links';
 import { leaveTo, listOf, sheetsOf } from './swipe-list';
-import { headTo, moved, receiveNeighbors } from './swipe-picture';
+import { headTo, moved, receiveNeighbors, soon, soonAgain, soonOff } from './swipe-picture';
 import { isWriting, picture, viewer } from './viewer-state';
 import { stage } from './zoom-scale';
 
@@ -198,9 +198,13 @@ function onArrow(event: KeyboardEvent): void {
 function listenToPicture(): void {
   picture.addEventListener('load', () => {
     picture.classList.remove('is-wait');
+    soonOff();
     receiveNeighbors();
   });
-  picture.addEventListener('error', () => picture.classList.remove('is-wait'));
+  picture.addEventListener('error', () => {
+    picture.classList.remove('is-wait');
+    soonAgain();
+  });
   stage.addEventListener('dragstart', (event) => event.preventDefault());
   stage.addEventListener('pointerdown', onPointerDown);
   stage.addEventListener('pointermove', onPointerMove);
@@ -213,7 +217,7 @@ function listenToPicture(): void {
 export function startSwipe(): void {
   if (board()?.root !== root) return;
   if (picture) listenToPicture();
-  offer<Swipe>('FomsPartsSwipe', { list: listOf, sheets: sheetsOf, leaveTo, moved, step, onKey });
+  offer<Swipe>('FomsPartsSwipe', { list: listOf, sheets: sheetsOf, leaveTo, moved, soon, step, onKey });
   document.addEventListener('keydown', onArrow);
   stopWhenRemoved(root, [() => document.removeEventListener('keydown', onArrow), () => window.clearTimeout(timer), () => window.clearTimeout(calm)]);
 }

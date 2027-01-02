@@ -193,7 +193,7 @@
   "static/css/contexts/production/materials-stats.css": ["4825fe91e4c295b1", "816987b1fc604b98"],
   "static/css/contexts/production/materials.css": ["024668e63b39c0b7", "62b148215b6f54b8"],
   "static/css/contexts/production/my-steps.css": ["c8023257a83b0ccd", "14cfd5e2dc9edcf6"],
-  "static/css/contexts/production/parts.css": ["618c034249bee3cb", "ff1c5aaf0a933e3e"],
+  "static/css/contexts/production/parts.css": ["5ab1a34ad2d7e9b9", "c413263121da564c"],
   "static/css/contexts/production/pc.css": ["aeafa5ca43ff0f5f", "04f9bfd4d0cad869"],
   "static/css/contexts/production/pen-record.css": ["096ca3316d8ba0a6", "7abdfb6adbdcb425"],
   "static/css/contexts/production/remake.css": ["26d206ea97a2a217", "d62611d16e3cc6e2"],
@@ -670,7 +670,7 @@
     "static/js/production/foms-production-parts-swipe.js:leaveTo → frontend/production_floor/board/swipe-list.ts:leaveTo": {"old": "83113bf4cf655f52", "new": "29413262f266d883", "verdict": "다름"},
     "static/js/production/foms-production-parts-swipe.js:listOf → frontend/production_floor/board/swipe-list.ts:listOf": {"old": "86b447c120d9d184", "new": "9dd0030999cbb857", "verdict": "다름"},
     "static/js/production/foms-production-parts-swipe.js:moved → frontend/production_floor/board/swipe-picture.ts:moved": {"old": "769eef300470dfce", "new": "28c4ba7a46cce18f", "verdict": "다름", "calls": {"img.classList.add → picture.classList.add (frontend/production_floor/board/viewer-state)": "", "dropFar → dropSkipped": "", "attr → attr (frontend/production_floor/lib/dom)": "", "viewer.querySelector → viewer.querySelector (frontend/production_floor/board/viewer-state)": ""}},
-    "static/js/production/foms-production-parts-swipe.js:near → frontend/production_floor/board/swipe-picture.ts:receiveNeighbors": {"old": "6c7af6f5a3c5a56f", "new": "48dcb61e106b70b2", "verdict": "다름", "calls": {"img.getAttribute → picture.getAttribute (frontend/production_floor/board/viewer-state)": ""}},
+    "static/js/production/foms-production-parts-swipe.js:near → frontend/production_floor/board/swipe-picture.ts:receiveNeighbors": {"old": "dbe59e5d6c1e73ad", "new": "ba4552466ad02d7b", "verdict": "다름", "calls": {"img.getAttribute → picture.getAttribute (frontend/production_floor/board/viewer-state)": ""}},
     "static/js/production/foms-production-parts-swipe.js:rest → frontend/production_floor/board/swipe.ts:rest": {"old": "a224de00484cce4f", "new": "5a6abaa96d9c906a", "verdict": "다름", "calls": {"clearTimeout → stopEase": ""}},
     "static/js/production/foms-production-parts-swipe.js:sheetsOf → frontend/production_floor/board/swipe-list.ts:sheetsOf": {"old": "f193238f991befa7", "new": "9050ac76e2af2d8c", "verdict": "다름"},
     "static/js/production/foms-production-parts-swipe.js:slide → frontend/production_floor/board/swipe.ts:slide": {"old": "de10b00355702f22", "new": "1e7d66fdc39724ee", "verdict": "다름"},
@@ -680,12 +680,12 @@
    },
    "reads": {
     "frontend/production_floor/board/swipe-list.ts": "0487496ad450f2ae",
-    "frontend/production_floor/board/swipe-picture.ts": "5c2ce344dd507f75",
-    "frontend/production_floor/board/swipe.ts": "633867eb7e5bfea2",
-    "static/js/production/foms-production-parts-swipe.js": "33e1e7934292c2d3"
+    "frontend/production_floor/board/swipe-picture.ts": "6ff1c5144fb7a299",
+    "frontend/production_floor/board/swipe.ts": "169248a872347a9a",
+    "static/js/production/foms-production-parts-swipe.js": "97b63fb718414858"
    },
    "rest": {
-    "static/js/production/foms-production-parts-swipe.js": "459825f8a3ab48df"
+    "static/js/production/foms-production-parts-swipe.js": "de01af7b2a555e7b"
    },
    "text": "733858c25fe54535"
   },
@@ -777,7 +777,7 @@
     "static/js/production/foms-production-parts-viewer.js:pbar → frontend/production_floor/board/viewer-draw.ts:bar": {"old": "88787ae68d872cac", "new": "03a23051b964fb95", "verdict": "다름"},
     "static/js/production/foms-production-parts-viewer.js:penEditing → frontend/production_floor/board/viewer-state.ts:isWriting": {"old": "805abf2ec077feaf", "new": "ce3d5d26cb3be099", "verdict": "다름"},
     "static/js/production/foms-production-parts-viewer.js:proxy → frontend/production_floor/board/viewer.ts:pressOnCard": {"old": "d50825cbc6b0c77c", "new": "ea3b3089035d379c", "verdict": "다름"},
-    "static/js/production/foms-production-parts-viewer.js:render → frontend/production_floor/board/viewer-draw.ts:render": {"old": "a47a048e231da474", "new": "4caa546fbe1a4de6", "verdict": "다름"},
+    "static/js/production/foms-production-parts-viewer.js:render → frontend/production_floor/board/viewer-draw.ts:render": {"old": "0804c34ffb7361ab", "new": "4caa546fbe1a4de6", "verdict": "다름"},
     "static/js/production/foms-production-parts-viewer.js:renderPen → frontend/production_floor/board/viewer-draw.ts:drawBar": {"old": "a5efe235689f832d", "new": "cfaae1389a8b6b6d", "verdict": "다름"},
     "static/js/production/foms-production-parts-viewer.js:showOf → frontend/production_floor/board/viewer-state.ts:firstShown": {"old": "49188edb1482c1de", "new": "faa9ee7719d91f96", "verdict": "다름"},
     "static/js/production/foms-production-parts-viewer.js:srcOf → frontend/production_floor/board/viewer-state.ts:srcOf": {"old": "6d930cbb73a477f5", "new": "62184ea53aaff41e", "verdict": "다름"},
@@ -814,13 +814,13 @@
     "static/js/production/foms-production-parts-zoom.js:zoomTo → frontend/production_floor/board/zoom-scale.ts:zoomTo": {"old": "a07129f6621a9d2f", "new": "3b365abdc9e759e4", "verdict": "다름"}
    },
    "reads": {
-    "frontend/production_floor/board/viewer-draw.ts": "5d5e8d7163325b28",
+    "frontend/production_floor/board/viewer-draw.ts": "ab6e2fd35b61d004",
     "frontend/production_floor/board/viewer-pane.ts": "28c9086c86668c38",
     "frontend/production_floor/board/viewer-state.ts": "eae2e4d6e9fa5041",
     "frontend/production_floor/board/viewer.ts": "7dc33336ed3b0a8b",
     "frontend/production_floor/board/zoom-scale.ts": "7c433e6afba57ee9",
     "frontend/production_floor/board/zoom.ts": "eb0c77df8fc8691c",
-    "static/js/production/foms-production-parts-viewer.js": "9a24819e3e12acc3",
+    "static/js/production/foms-production-parts-viewer.js": "336e3e9e2a1d1ef7",
     "static/js/production/foms-production-parts-zoom.js": "8c87b47fb03a86e8"
    },
    "rest": {

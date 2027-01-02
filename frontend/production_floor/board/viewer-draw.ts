@@ -127,7 +127,10 @@ function drawTitle(card: Element): void {
 function drawPicture(card: HTMLElement, isImage: boolean): void {
   clearBroken(picture);
   picture.hidden = !isImage;
-  if (isImage) picture.src = srcOf(card, state.show);
+  if (isImage) {
+    picture.src = srcOf(card, state.show);
+    pages().soon(card);
+  }
   inViewer('[data-pp-v-zoom]').setAttribute('aria-label', isImage ? '손가락으로 크게 보기' : '파일 열기');
 }
 

@@ -225,3 +225,26 @@ describe('화면', () => {
     expect(changed(seen)[4]).toBe(false);
   });
 });
+
+describe('큰 그림이 뜨기 전', () => {
+  const big = (): void => {
+    document.querySelectorAll('[data-pp-card]').forEach((card) => {
+      const open = card.querySelector('[data-pp-open]');
+      if (!open) return;
+      card.setAttribute('data-big-url', `/big/${card.getAttribute('data-key')}`);
+      if (!card.querySelector('img.pp-thumb')) open.innerHTML = '<img class="pp-thumb" src="/small.jpg">';
+    });
+  };
+  const behind = (): string => stage().style.backgroundImage;
+
+  it('그 장의 작은 그림을 먼저 보이고, 큰 그림이 뜨면 치운다', async () => {
+    const seen = await swiped([next, wait(150), loaded], { before: big });
+    expect(seen.shots[3]?.[0].html ?? '').toContain('background-image');
+    expect(behind()).toBe('');
+  });
+
+  it('그림을 못 받으면 치운다', async () => {
+    await swiped([fire(picture, () => new Event('error'))], { before: big });
+    expect(behind()).toBe('');
+  });
+});

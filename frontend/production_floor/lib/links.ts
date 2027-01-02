@@ -57,6 +57,8 @@ export interface Swipe {
   sheets: (list: Card[], index: number) => { card: Card; i: number }[];
   leaveTo: (card: Card, pane: Element | null) => boolean;
   moved: (was: Card | undefined, card: Card | undefined) => void;
+  /** 큰 그림이 뜰 때까지 그 장의 작은 그림을 보여 준다. */
+  soon: (card: Card) => void;
   step: (direction: number) => void;
   onKey: (event: KeyboardEvent) => void;
 }
