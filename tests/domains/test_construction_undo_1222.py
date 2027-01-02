@@ -17,6 +17,7 @@ from db import db_session
 from foms.services.construction.undo import undo_view
 from foms.services.erp_sync_columns import sync_erp_flat_columns
 from foms.services.datetime_kst import get_today_kst
+from foms.services.orders.board_state_display import construction_display_stage as shown_stage
 from foms.services.orders.state_axes import read_as_status, read_logistics, read_main_stage
 from foms.services.partners.history import _event_lines
 from models import InstallerPayStatement, Order, OrderEvent, SecurityLog, User
@@ -74,6 +75,7 @@ def _state(oid: int) -> dict:
     if not (sd["schedule"].get("as_visit") or {}).get("date"):
         sd["schedule"].pop("as_visit", None)
     return {"sd": {k: v for k, v in sd.items() if v not in ({}, [], None)}, "stage": read_main_stage(order),
+            "shown": shown_stage(order, order.structured_data),
             "status": order.status, "erp": order.erp_stage_code, "logistics": read_logistics(order),
             "as": read_as_status(order), "date": order.scheduled_date,
             "attempts": [(a.id, a.status, a.is_current, a.evidence, a.completed_at, a.completed_by, a.fail_reason)
