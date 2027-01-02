@@ -8177,5 +8177,25 @@
    },
    "text": "c7c6a6cf3498c53e"
   }
+ },
+ "styles": {
+  "static/css/contexts/drawing/wizard.css": {
+   "@media (max-width: 900px)|.dws-appbar": ["cc2439cc"],
+   "@media (min-width: 901px) and (max-width: 1179px), (min-width: 901px) and (max-width: 1279px) and (pointer: coarse)|.dws-appbar": ["b0bf7cf4"],
+   "|#dws-zoom-range": ["8986e567"],
+   "|#dws-zoom-range::-moz-range-thumb": ["1b4c32a0"],
+   "|#dws-zoom-range::-webkit-slider-thumb": ["af94bede"],
+   "|.dws-aligntoolbar": ["3513288b"],
+   "|.dws-help-close": ["935fe857"],
+   "|.dws-menu": ["e3132f20"],
+   "|.dws-minitoolbar": ["2610c003"],
+   "|.dws-pending": ["4a215fc3"],
+   "|.dws-pending-head": ["a67236b3"],
+   "|.dws-photos": ["d2101619"],
+   "|.dws-photos-head": ["a67236b3"],
+   "|.dws-popup": ["a94b1a99"],
+   "|.dws-review-close": ["3f55108f"],
+   "|.dws-savesend": ["0008f754"]
+  }
  }
 }

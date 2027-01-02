@@ -4,9 +4,11 @@ from __future__ import annotations
 from pathlib import Path
 
 from tools.qa.areas import AREAS, SHARED
+from tools.qa.css_rules import Unreadable
 from tools.qa.in_step_gaps import INSTALL, REWRITTEN, AreaLook, Gap, grade
 from tools.qa.in_step_ledger import LEDGER, MOVES, NO_AREA, NOT_TABLES, Ledger, SeenTable, read_ledger, write_ledger
 from tools.qa.in_step_now import NoNode, Repo, look_at_file, look_at_table, moved_names, planned_scripts, working
+from tools.qa.in_step_styles import Missing, missing_rules, newly_listed, styles_of
 from tools.qa.move_table import Place, TableError
 
 
@@ -36,7 +38,11 @@ def folder_of(root: Path, name: str) -> tuple[str, list[str]]:
 
 
 class Book:
-    """구역 하나의 장부를 고쳐 쓴다."""
+    """구역 하나의 장부를 고쳐 쓴다.
+
+    Attributes:
+        left_out: ``write`` 가 이번에 처음 적은, 새 CSS 에 없는 규칙.
+    """
 
     def __init__(self, root: Path, folder: str, area: str = "") -> None:
         """장부를 연다. 처음 만들거나 구역을 바꿀 때 ``area`` 에 areas.py 의 구역 이름을 준다.
@@ -48,6 +54,7 @@ class Book:
         names = [*dict.fromkeys(name for name, _ in AREAS), SHARED, NO_AREA]
         self.ledger = read_ledger(self.path) if self.path.is_file() else Ledger(area)
         self.ledger.area = area or self.ledger.area
+        self.left_out: list[Missing] = []
         if self.ledger.area not in names:
             raise Refused((f"그런 구역이 없습니다: {area}\n" if area else f"아직 장부가 없는 구역입니다: {folder}\n") + "구역 이름을 이렇게 적으십시오: "
                           f'in_step.py seen {folder} --area "<구역 이름>"\n구역 이름: {", ".join(names)}\n'
@@ -57,7 +64,7 @@ class Book:
         """지금 모습을 통째로 잰 장부.
 
         Raises:
-            Refused: 표가 틀렸거나, node 가 없어 화면 스크립트를 견줄 수 없다.
+            Refused: 표나 CSS 가 틀렸거나, node 가 없어 화면 스크립트를 견줄 수 없다.
         """
         repo = Repo(self.root)
         every = repo.tables(self.folder)
@@ -81,7 +88,15 @@ class Book:
         for path in repo.old_files(self.ledger.area, self.ledger.files):
             if path not in scripts:
                 now.files[path] = look_at_file(repo, path, moved.get(path, frozenset()))
+        now.styles = styles_of(self._missing_rules())
         return now
+
+    def _missing_rules(self) -> list[Missing]:
+        repo = Repo(self.root)
+        try:
+            return missing_rules(repo.tree, repo.tables(self.folder))
+        except Unreadable as err:
+            raise Refused(f"CSS 를 읽지 못해 옛것과 새것을 견주지 못했습니다.\n{err}") from err
 
     def write(self, names: list[str]) -> tuple[list[str], list[Gap]]:
         """장부에 적는다. ``names`` 를 주면 그것만 적는다. (새로 '다름'으로 적은 것, 남은 어긋난 곳)을 준다.
@@ -100,6 +115,7 @@ class Book:
         # 어긋난 곳이 없으면 읽은 파일의 지문까지 새로 적어, 다음부터 빨리 끝나게 한다.
         self.ledger = self.ledger if gaps else now
         write_ledger(self.path, self.ledger)
+        self.left_out = newly_listed(self._missing_rules(), before.styles, self.ledger.styles)
         return newly_different(before, self.ledger), gaps
 
 
@@ -116,7 +132,8 @@ def newly_different(before: Ledger, now: Ledger) -> list[str]:
 
 def take(ledger: Ledger, now: Ledger, name: str) -> bool:
     """이름 하나의 지금 모습을 장부로 옮긴다. 표 이름 · 옛 파일 · 짝 · 옛 자리 · 새 자리 · 함수 이름을 알아듣는다."""
-    if _move(ledger.tables, now.tables, name) or _move(ledger.files, now.files, name):
+    # CSS 는 파일 자체와 빠진 규칙을 따로 적으므로 셋을 모두 옮긴다.
+    if any([_move(ledger.tables, now.tables, name), _move(ledger.files, now.files, name), _move(ledger.styles, now.styles, name)]):
         return True
     rests = [_move(ledger.tables.setdefault(key, SeenTable("")).rest, table.rest, name) for key, table in now.tables.items()]
     if any(rests):

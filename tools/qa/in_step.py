@@ -11,6 +11,8 @@
 새 파일이 아직 없는 표와, 새 화면 스크립트끼리 옮긴 표는 넘어간다. 새 파일이 일부만 있으면 있는 것만 본다. 새 파일이 있는데 장부에 없는 표는 어긋난 것으로 알린다.
 줄이 모두 더 작은 표들에 있는 합본도 넘어간다. 두 표에 함께 있는 함수는 한 번만 알리고, copy 와 seen 은 두 표의 장부를 함께 고친다.
 
+옛 CSS 는 표에 줄이 하나라도 있으면 규칙을 모두 새 CSS 와 견준다. 새 CSS 에 없는 규칙은 장부에 적힌 것만 일부러 뺀 것으로 친다.
+
 이름은 ``파일:이름`` 이나 함수 이름, 옛 파일 경로로 적는다. 안 적으면 그 구역 모두다.
 사람이 고친 함수는 이름을 적어야만 다시 옮긴다. 처음부터 새로 쓴 함수는 다시 옮기지 않는다.
 
@@ -30,6 +32,7 @@ from tools.qa.in_step_gaps import AreaLook, Gap, unopened, wrong_syntax  # noqa:
 from tools.qa.in_step_ledger import LEDGER, MOVES, NOT_TABLES, LedgerError, read_ledger  # noqa: E402
 from tools.qa.in_step_now import Repo  # noqa: E402
 from tools.qa.in_step_seen import Book, Refused, absent, folder_of  # noqa: E402
+from tools.qa.in_step_styles import shown  # noqa: E402
 
 WHY = """옛 코드와 새 코드가 어긋난 곳이 있습니다.
 
@@ -88,6 +91,9 @@ def _seen(root: Path, args: argparse.Namespace) -> int:
     if different := [key for key in different if key not in lost]:
         print("옛 코드와 글이 달라, 사람이 새로 쓴 것으로 적었습니다. 앞으로 옛 코드가 바뀌면 손으로 맞춰야 합니다. 그대로 옮긴 것이어야 하면 새 코드를 고친 뒤 seen 을 다시 돌리십시오.")
         print("\n".join(f"  {key}" for key in different))
+    if book.left_out:
+        print("옛 CSS 에는 있는데 새 CSS 에는 없는 규칙입니다. 빠뜨린 것이면 새 CSS 로 옮긴 뒤 seen 을 다시 돌리고, 일부러 뺀 것이면 그대로 두십시오.")
+        print("\n".join(f"  {line}" for one in book.left_out for line in shown(one)))
     if gaps:
         print("\n아직 어긋난 곳이 남았습니다.\n" + report({folder: gaps}))
     return 1 if gaps else 0

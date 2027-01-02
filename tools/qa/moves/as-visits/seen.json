@@ -1168,5 +1168,36 @@
    "rest": {},
    "text": "1abcdc711df71ca5"
   }
+ },
+ "styles": {
+  "static/css/components/foms-as-mobile-card.css": {
+   "@media (max-width: 991.98px), ((min-width: 992px) and (pointer: coarse) and (orientation: portrait))|body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-mobile-card__action": ["f9b06489"],
+   "@media (max-width: 991.98px), ((min-width: 992px) and (pointer: coarse) and (orientation: portrait))|body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-mobile-card__action--pending": ["b42bdf9e"],
+   "@media (max-width: 991.98px), ((min-width: 992px) and (pointer: coarse) and (orientation: portrait))|body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-mobile-card__action--pending.erp-as-pending-btn--active": ["5455b3de"],
+   "@media (max-width: 991.98px), ((min-width: 992px) and (pointer: coarse) and (orientation: portrait))|body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-mobile-card__action.as-photos-btn--no-photos": ["68dffa27"],
+   "@media (max-width: 991.98px), ((min-width: 992px) and (pointer: coarse) and (orientation: portrait))|body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-mobile-card__schedule-btn": ["884f93ab"],
+   "@media (max-width: 991.98px), ((min-width: 992px) and (pointer: coarse) and (orientation: portrait))|body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-mobile-controls": ["899e355a"],
+   "@media (max-width: 991.98px), ((min-width: 992px) and (pointer: coarse) and (orientation: portrait))|body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-mobile-controls__stats,body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-mobile-controls__quick-actions": ["cf2ac56d"],
+   "@media (max-width: 991.98px), ((min-width: 992px) and (pointer: coarse) and (orientation: portrait))|body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-reintake-sheet__seg-btn": ["7fa0122c"],
+   "@media (max-width: 991.98px), ((min-width: 992px) and (pointer: coarse) and (orientation: portrait))|body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-pro-order-cards,body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .foms-mobile-queue-list": ["25832dd3"]
+  },
+  "static/css/components/foms-as-timeline.css": {
+   "|.as-tl-item__body[hidden]": ["04523ff4"]
+  },
+  "static/css/contexts/cs/as-dashboard-body.css": {
+   "@media (min-width: 768px)|.erp-as-dashboard .foms-as-camera-bar": ["04523ff4"],
+   "|.as-photos-btn.as-photos-btn--no-photos": ["265581b4"],
+   "|.as-photos-btn.as-photos-btn--no-photos:hover": ["40a7e71d"],
+   "|.erp-as-complete-cell--set": ["dbfb3b14"],
+   "|.erp-as-complete-row--set": ["dbfb3b14"],
+   "|.erp-as-customer-cell--pending": ["f41b7922"],
+   "|.erp-as-customer-row--pending": ["f41b7922"],
+   "|.erp-as-pending-btn": ["693519e1"],
+   "|.erp-as-pending-btn--active": ["bd3dd0e6"],
+   "|.erp-as-pending-btn--active:hover": ["87568e11"],
+   "|.erp-as-pending-btn:hover": ["5a8d94d5"],
+   "|.erp-as-visit-cell--set": ["c26b2c84"],
+   "|.erp-as-visit-row--set": ["c26b2c84"]
+  }
  }
 }

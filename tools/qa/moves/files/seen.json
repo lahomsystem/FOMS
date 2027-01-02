@@ -974,5 +974,15 @@
    },
    "text": "9804dadb6499a82e"
   }
+ },
+ "styles": {
+  "static/css/orders/foms-share-contract.css": {
+   "@media print|.foms-share-contract__actions,.foms-share-contract__note,.foms-share-contract__error,.foms-share-contract__copy,.foms-share-contract__scroll-hint": ["04523ff4"],
+   "|.erp-est-hidden": ["04523ff4"],
+   "|.foms-share-contract--exporting .foms-share-contract__copy,.foms-share-contract--exporting .foms-share-contract__scroll-hint": ["04523ff4"],
+   "|.foms-share-contract__export-clone": ["5ddad4d6"],
+   "|.foms-share-contract__export-clone .foms-share-contract__copy": ["04523ff4"],
+   "|.foms-share-contract__export-clone .foms-share-hist": ["04523ff4"]
+  }
  }
 }

@@ -7,9 +7,11 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 
 from tools.qa.areas import COMMON, area_of
+from tools.qa.css_rules import Unreadable
 from tools.qa.in_step_ledger import MOVES, NO_AREA, Ledger, Seen, SeenTable
 from tools.qa.in_step_now import NoNode, Repo, TableFile, changed_scripts, look_at_file, look_at_table, moved_names, planned_scripts, working
 from tools.qa.in_step_prints import WHOLE, left_names
+from tools.qa.in_step_styles import missing_rules, shown, unlisted
 from tools.qa.move_table import Place, TableError
 from tools.qa.same_code import CALLS, DECLARED, NOTES, SAME
 
@@ -17,6 +19,8 @@ RUN = "python -X utf8 tools/qa/in_step.py"
 #: 증명된 정도. 여기에 없는 판정은 사람이 새로 쓴 것이다.
 GRADES = {SAME: 0, NOTES: 0, DECLARED: 0, "선언만 다름": 0, "화면 값만 다름": 0, CALLS: 1, "부르는 이름만 다름": 1}
 REWRITTEN = 2
+#: 어긋난 곳 하나에 보여 줄 CSS 규칙의 수.
+SHOWN_RULES = 5
 INSTALL = "이 컴퓨터에 node 를 깔고 `npm ci` 를 한 번 돌리십시오."
 
 
@@ -58,7 +62,7 @@ class AreaLook:
     def gaps(self) -> list[Gap]:
         """어긋난 곳 모두."""
         try:
-            found = [*self._lost_tables(), *self._lost_new_files(), *(gap for table in self.tables for gap in self._table(table)), *self._files()]
+            found = [*self._lost_tables(), *self._lost_new_files(), *(gap for table in self.tables for gap in self._table(table)), *self._files(), *self._styles()]
             # 두 표에 함께 있는 함수는 한 번만 알린다.
             return list({(gap.name, gap.what): gap for gap in reversed(found)}.values())[::-1]
         except SyntaxError as err:
@@ -209,6 +213,19 @@ class AreaLook:
         for path, text in now.rest.items():
             if before.rest.get(path) != text:
                 yield Gap(path, f"옛 스크립트에서 표로 옮기지 않은 부분이 바뀌었습니다: {path}", self._by_hand(path, before.reads.get(path, "")))
+
+    # 표로 옮긴 CSS
+
+    def _styles(self) -> Iterator[Gap]:
+        try:
+            fresh = unlisted(missing_rules(self.repo.tree, self.every), self.ledger.styles)
+        except Unreadable as err:
+            yield Gap("CSS", f"CSS 를 읽지 못해 옛것과 새것을 견주지 못했습니다.\n   {err}", ("CSS 를 바로잡은 뒤 다시 돌리십시오.",))
+            return
+        for one in fresh:
+            rules = "\n".join(f"   {line}" for line in shown(one, SHOWN_RULES))
+            yield Gap(one.old, f"옛 CSS 에는 있는데 새 CSS 에는 없는 규칙이 {len(one.rules)}개 있습니다: {one.old}\n{rules}",
+                      (f"빠뜨린 것이면 새 CSS 로 옮기십시오: {' · '.join(one.news)}", "일부러 뺀 것이면 장부에 적으십시오.", self._seen(one.old)))
 
     # 표로 옮기지 않은 파일
 

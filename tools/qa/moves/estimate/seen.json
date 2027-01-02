@@ -1212,5 +1212,43 @@
    "rest": {},
    "text": "a4968219c38f4177"
   }
+ },
+ "styles": {
+  "static/css/orders/erp-wdc-split.css": {
+   "@media (max-width: 991.98px)|.erp-wdc-split-pane,.erp-wdc-split-toggle": ["04523ff4"],
+   "@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse)|#erpWdcSplitClose": ["e031ae84"],
+   "@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse)|.erp-wdc-split-toggle": ["88a0202f"],
+   "@media (min-width: 992px)|.erp-edit-shell--erp-order.is-wdc-split-open": ["2ddffafa"],
+   "@media (min-width: 992px)|.erp-edit-shell--erp-order.is-wdc-split-open .erp-edit-col--split-ready": ["506421cb"],
+   "@media (min-width: 992px)|.erp-edit-shell--erp-order.is-wdc-split-open .erp-edit-col--split-ready>.card,.erp-edit-shell--erp-order.is-wdc-split-open .erp-wdc-split-card": ["648e79a4"],
+   "@media (min-width: 992px)|.erp-edit-shell--erp-order.is-wdc-split-open .erp-edit-col--split-ready>.card>.card-body": ["c34cece7"],
+   "@media (min-width: 992px)|.erp-edit-shell--erp-order.is-wdc-split-open .erp-edit-col--split-ready>.card>.card-body,.erp-wdc-split-frame-wrap": ["8c718126"],
+   "@media (min-width: 992px)|.erp-edit-shell>.erp-edit-col": ["40648ad6"],
+   "@media (min-width: 992px)|.erp-wdc-split-card": ["cf2e66d5"],
+   "@media (min-width: 992px)|.erp-wdc-split-frame-wrap": ["f2edeb23"],
+   "@media (min-width: 992px)|.erp-wdc-split-frame-wrap iframe": ["94ed4783"],
+   "@media (min-width: 992px)|.erp-wdc-split-frame-wrap.is-loaded .erp-wdc-split-loading": ["6aa34d74"],
+   "@media (min-width: 992px)|.erp-wdc-split-loading": ["2bcf52b6"],
+   "@media (min-width: 992px)|.erp-wdc-split-pane": ["dfb5c32f"],
+   "@media (min-width: 992px)|.erp-wdc-split-toggle[aria-expanded=\"true\"]": ["dcd3d242"],
+   "|.estimate-card-actions": ["a4ff9d77"],
+   "|.estimate-card-actions .btn": ["5005b65f"]
+  },
+  "static/css/wdcalculator/builder.css": {
+   "@media (max-width: 991.98px)|body.wd-builder .wd-esec .base-component-row .base-additional-fees-list:empty": ["6aa34d74"]
+  },
+  "static/css/wdcalculator/category-picker.css": {
+   "|.wd-cat-group__head": ["308a6145"]
+  },
+  "static/css/wdcalculator/multi-add-picker.css": {
+   "|.wd-madd-group__head": ["0efa7cc5"]
+  },
+  "static/css/wdcalculator/tablet-skin.css": {
+   "@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse)|body.wdc-tablet-v2 .wdc2-directcell__nm": ["db995564"],
+   "@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse)|body.wdc-tablet-v2 .wdc2-optname": ["c1cd9bed"],
+   "@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse)|body.wdc-tablet-v2 .wdc2-topbar__search": ["04c2aa2e"],
+   "@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse)|body.wdc-tablet-v2 .wdc2-topbar__settings .btn": ["ae576744"],
+   "|html.wdc-tablet-pending .wdcalculator-container": ["811cdad1"]
+  }
  }
 }

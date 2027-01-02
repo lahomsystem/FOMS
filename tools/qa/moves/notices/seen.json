@@ -3194,5 +3194,18 @@
    "rest": {},
    "text": "f4beaec9523a067d"
   }
+ },
+ "styles": {
+  "static/css/components/foms-notice.css": {
+   "|.foms-notice-badge[hidden]": ["04523ff4"],
+   "|.foms-notice-gallery[hidden]": ["04523ff4"],
+   "|.foms-notice-gallery__nav[hidden]": ["04523ff4"],
+   "|.foms-notice-popup[hidden]": ["04523ff4"],
+   "|.foms-notice-thumbs[hidden]": ["04523ff4"]
+  },
+  "static/css/contexts/admin/notices.css": {
+   "|.btn.foms-notice-entry-btn": ["57008de5"],
+   "|.btn.foms-notice-entry-btn:hover": ["b450fbda"]
+  }
  }
 }

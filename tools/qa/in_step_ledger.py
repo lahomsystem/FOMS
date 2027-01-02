@@ -66,11 +66,13 @@ class Ledger:
     Attributes:
         area: ``areas.py`` 에 적힌 구역 이름이나 ``NO_AREA``.
         files: 구역의 옛 파일 → [글 지문, 표에 없는 부분의 뜻 지문, 그때 표에 있던 이름 …]. 모두 표에 있으면 뜻 지문이 비어 있다.
+        styles: 일부러 새 CSS 에 두지 않은 규칙. 옛 CSS → ``조건|고르개`` → 선언의 지문.
     """
 
     area: str
     files: dict[str, list[str]] = field(default_factory=dict)
     tables: dict[str, SeenTable] = field(default_factory=dict)
+    styles: dict[str, dict[str, list[str]]] = field(default_factory=dict)
 
 
 def read_ledger(path: Path) -> Ledger:
@@ -83,7 +85,7 @@ def read_ledger(path: Path) -> Ledger:
         data = json.loads(path.read_text(encoding="utf-8"))
         tables = {name: SeenTable(**{**table, "pairs": {pair: Seen(**seen) for pair, seen in table["pairs"].items()}})
                   for name, table in data["tables"].items()}
-        return Ledger(data["area"], data["files"], tables)
+        return Ledger(data["area"], data["files"], tables, data.get("styles", {}))
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as err:
         raise LedgerError(f"장부를 읽지 못했습니다: {path} ({err!r})") from err
 
@@ -93,6 +95,8 @@ def write_ledger(path: Path, ledger: Ledger) -> None:
     data = asdict(ledger)
     for table in data["tables"].values():
         table["pairs"] = {pair: {key: value for key, value in seen.items() if value or key == "new"} for pair, seen in table["pairs"].items()}
+    if not data["styles"]:
+        del data["styles"]
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(_laid(data, 0) + "\n", encoding="utf-8", newline="\n")
 

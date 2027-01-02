@@ -1591,5 +1591,12 @@
    "rest": {},
    "text": "cbd012affd6cf681"
   }
+ },
+ "styles": {
+  "static/css/foundation/foms-tablet-measurement.css": {
+   "@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse)|body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tmf__finput": ["4cc9d676"],
+   "@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse)|body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tmf__num": ["598e4e01"],
+   "@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse)|body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tmf__uploadbtn": ["ebb2a91e"]
+  }
  }
 }
