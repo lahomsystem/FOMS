@@ -35,7 +35,7 @@
   "foms/platform/http.py": ["33732a336cbec490", "2873b9c8aec89e23"],
   "foms/platform/logging_setup.py": ["654d7619acc8362c", "df2304c5e2df4581"],
   "foms/platform/login_preview.py": ["8b28e6199fd8334e", "5a9bb1564d50df72"],
-  "foms/platform/new_areas.py": ["eebc01e2cc5868da", "ca98adacd62b3b65"],
+  "foms/platform/new_areas.py": ["9edeebc89d2771a3", "764999f1fbf9c9ca"],
   "foms/platform/order_hold_notice.py": ["4eae441e52f2285a", "6c24dc7f509b1926"],
   "foms/platform/order_hold_question.py": ["6c2faa8ee9937044", "704201e73faf217e"],
   "foms/platform/realtime.py": ["00e5d2efe8729880", "241fb3a5f5ff1b9c"],
