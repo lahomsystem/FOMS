@@ -12,8 +12,8 @@ from typing import Any, Mapping
 
 from foms.services.files.list_thumb import list_thumb_url
 from foms.services.orders.as_content_text import as_factory_text
-from foms.services.orders.as_drawing import as_drawing_files
 from foms.services.orders.schedule_row_kind import SHIPMENT_OPEN_STAGE_CODES, as_hides_main_flow, is_as_status
+from foms.services.production.as_shown_drawings import shown_as_drawings, team_as_files
 from foms.services.production.ship_dates import due_day
 from foms.services.shipment_dashboard_helpers import extract_all_construction_dates, extract_as_visit_dates
 from foms.services.shipment_read_model import as_row_days
@@ -34,8 +34,9 @@ def as_sheet_fields(order: Any, sd: Mapping, office_atts: list | None = None) ->
     """
     if not is_as_status(order):
         return {'is_as': False, 'as_content': '', 'as_drawing_count': 0}
+    shown, atts = shown_as_drawings(sd, office_atts)
     content = as_factory_text(sd if isinstance(sd, dict) else dict(sd or {}))  # 첫 화면 AS 줄 사유와 같은 글 — 접수 내용, 비었으면 돈 글 뺀 메모(12-22)
-    return {'is_as': True, 'as_content': content or '', 'as_drawing_count': len(office_atts or []) + len(as_drawing_files(sd))}
+    return {'is_as': True, 'as_content': content or '', 'as_drawing_count': len(atts) + len(team_as_files(shown))}
 
 
 def _day(text: Any) -> datetime.date | None:
@@ -87,9 +88,10 @@ def as_sheet_items(sd: Mapping, office_atts: list | None = None) -> list[dict[st
         AS 장 목록(없으면 빈 목록). ``no`` 는 AS 번호(1부터)이고 처음 도면 번호와 따로 센다.
     """
     out: list[dict[str, Any]] = []
+    shown, atts = shown_as_drawings(sd, office_atts)
     office = [{'key': a.storage_key, 'filename': a.filename, 'thumb_key': a.thumbnail_key, 'image': a.file_type == 'image'}
-              for a in office_atts or []]
-    for n, f in enumerate([*office, *as_drawing_files(sd)], 1):
+              for a in atts]
+    for n, f in enumerate([*office, *team_as_files(shown)], 1):
         key = str(f.get('key') or '').strip()
         view = f"/api/files/view/{key}"
         small = f"/api/files/view/{f['thumb_key']}" if f.get('thumb_key') else view
