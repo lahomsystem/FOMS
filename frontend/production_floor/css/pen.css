@@ -34,6 +34,9 @@
 .pp-pmeta { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: calc(13px * var(--foms-fs, 1)); color: var(--pp-pen-fg2); }
 /* 이름과 쓴 사람은 줄이지 않고 품목 글부터 줄인다. */
 [data-pp-pview] > .pp-pttl, [data-pp-pview] > .pp-pmeta { flex-shrink: 0; }
+/* 좁은 폭과 큰 글자에서도 쓰기 단추는 늘 화면 안에 있다. 바뀐 도면 안내 글이 먼저 줄고, 그래도 넘치면 단추가 오른쪽에 붙는다. */
+[data-pp-pview] > .pp-pmeta.is-old { flex-shrink: 1; }
+[data-pp-pview] > [data-pp-pen-open] { position: sticky; right: 0; z-index: 1; }
 .pp-pmeta[hidden] { display: none; }
 .pp-pmeta.is-old { color: var(--fph-note-700, #7c2d12); font-weight: 700; }
 .pp-pask .pp-pttl { flex: 0 0 auto; }
@@ -66,6 +69,9 @@
 /* 도면이 일곱 장을 넘으면 머리 줄 안에서 옆으로 민다. */
 .pp-psheets { flex: 0 1 auto; min-width: 96px; max-width: calc(7 * 64px * var(--foms-fs, 1)); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
 .pp-psheets::-webkit-scrollbar { display: none; }
+/* 이름 단추가 [이전 이름]까지 늘어나면 [내 기록 고치기]를 밀어내지 않고 이 칸 안에서 옆으로 굴러간다. */
+[data-pp-pshow] { flex: 0 1 auto; min-width: 150px; max-width: calc(460px * var(--foms-fs, 1)); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+[data-pp-pshow]::-webkit-scrollbar { display: none; }
 .pp-pdot { display: inline-block; width: 6px; height: 6px; margin-left: 5px; border-radius: 50%; background: var(--pp-pen); vertical-align: 2px; }
 
 /* 지우개일 때는 색과 굵기의 자리만 비운다. 숨기면 다른 단추가 움직인다. */
