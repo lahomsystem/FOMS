@@ -15,8 +15,6 @@ import android.os.Bundle
 import android.os.Environment
 import android.os.SystemClock
 import android.print.PrintAttributes
-import android.print.PrintJob
-import android.print.PrintJobInfo
 import android.print.PrintManager
 import android.provider.MediaStore
 import android.util.TypedValue
@@ -92,7 +90,7 @@ class ShellActivity : Activity() {
     private var lastUrl: String? = null // 화면이 죽어 다시 띄울 때 돌아갈 곳
 
     // 사진 · 파일 고르기
-    @Volatile private var filePathCallback: ValueCallback<Array<Uri>>? = null
+    private var filePathCallback: ValueCallback<Array<Uri>>? = null
     private var cameraFile: File? = null
 
     // 숨은 메뉴: 왼쪽 위 모서리 길게 누르기
@@ -115,12 +113,7 @@ class ShellActivity : Activity() {
 
         origin = ShellConfig.savedOrigin(this)
         clearOldPhotos()
-        selfUpdate = SelfUpdate(
-            this,
-            askWriting = { answer -> askUnsaved { answer(ink.writing || it != Unsaved.NO) } },
-            askBusy = { answer -> askUnsaved(BUSY_SCRIPT) { answer(ink.writing || it != Unsaved.NO) } },
-            waitingForOther = { filePathCallback != null || inDiag || printing() },
-        )
+        selfUpdate = SelfUpdate(this) { answer -> askUnsaved { answer(ink.writing || it != Unsaved.NO) } }
 
         root = FrameLayout(this).apply { setBackgroundColor(Color.WHITE) }
         webView = WebView(this)
@@ -261,16 +254,11 @@ class ShellActivity : Activity() {
             "unknown"
         }
 
-    @Volatile private var printJob: PrintJob? = null
-
-    /** 인쇄 창이 열려 있는가. 이때 앱이 꺼지면 인쇄할 쪽을 넘겨주지 못한다. */
-    private fun printing(): Boolean = printJob?.info?.state == PrintJobInfo.STATE_CREATED
-
     private fun printPage(view: WebView) {
         try {
             val manager = getSystemService(Context.PRINT_SERVICE) as PrintManager
             val jobName = "FOMS 작업지시서"
-            printJob = manager.print(jobName, view.createPrintDocumentAdapter(jobName), PrintAttributes.Builder().build())
+            manager.print(jobName, view.createPrintDocumentAdapter(jobName), PrintAttributes.Builder().build())
         } catch (e: Exception) {
             Toast.makeText(this, "인쇄 화면을 열지 못했습니다.", Toast.LENGTH_LONG).show()
         }
@@ -418,7 +406,7 @@ class ShellActivity : Activity() {
     private enum class Unsaved { NO, YES, NO_ANSWER }
 
     /** 저장하지 않은 내용이 있는지 화면에 묻는다. 화면이 멈춰 있으면 [Unsaved.NO_ANSWER]. */
-    private fun askUnsaved(script: String = UNSAVED_SCRIPT, then: (Unsaved) -> Unit) {
+    private fun askUnsaved(then: (Unsaved) -> Unit) {
         if (webViewDead || navError.showing || !ShellConfig.isErpUri(Uri.parse(webView.url.orEmpty()))) return then(Unsaved.NO)
         var told = false
         fun tell(answer: Unsaved) {
@@ -427,7 +415,7 @@ class ShellActivity : Activity() {
             if (!isFinishing && !isDestroyed) then(answer)
         }
         root.postDelayed({ tell(Unsaved.NO_ANSWER) }, UNSAVED_WAIT_MS)
-        webView.evaluateJavascript(script) {
+        webView.evaluateJavascript(UNSAVED_SCRIPT) {
             // 화면이 아직 이 약속을 모르면(null) 펜 쓰기 화면이 열려 있는지로 대신한다.
             tell(if (it == "true" || (it == "null" && ink.writing)) Unsaved.YES else Unsaved.NO)
         }
@@ -588,7 +576,6 @@ class ShellActivity : Activity() {
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
         Rec.touch(ev) // 0.4.2: 펜 점 단위 녹화(꺼져 있으면 불린 하나 읽기뿐). super 가 사건을 바꾸기 전에 적는다
         val handled = super.dispatchTouchEvent(ev)
-        selfUpdate.touched()
         WinTouch.noteEvent(ev) // 0.3.9: 손날이 어떤 종류로 오는지 펜 기록에 적는다
         watchCorner(ev)
         return handled
@@ -623,8 +610,6 @@ class ShellActivity : Activity() {
         showHiddenMenu()
     }
 
-    @Volatile private var inDiag = false // 펜 진단 화면이 이 화면을 덮고 있다
-
     private fun showHiddenMenu() {
         val mark = { o: String -> if (o == origin) "● " else "○ " }
         val items = arrayOf(
@@ -638,10 +623,7 @@ class ShellActivity : Activity() {
                 when (which) {
                     0 -> switchOrigin(ShellConfig.PRODUCTION_ORIGIN)
                     1 -> switchOrigin(ShellConfig.STAGING_ORIGIN)
-                    2 -> {
-                        inDiag = true
-                        startActivity(Intent(this, MainActivity::class.java))
-                    }
+                    2 -> startActivity(Intent(this, MainActivity::class.java))
                 }
             }
             .show()
@@ -668,7 +650,6 @@ class ShellActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        inDiag = false
         selfUpdate.onResume(origin) // 새 버전 확인(update/UpdateClock.kt) · 설치 허용 설정에서 돌아온 뒤 이어서 설치
     }
 
@@ -676,11 +657,6 @@ class ShellActivity : Activity() {
         CookieManager.getInstance().flush() // 로그인 쿠키가 앱이 꺼져도 남게
         selfUpdate.onPause()
         super.onPause()
-    }
-
-    override fun onStop() {
-        super.onStop()
-        selfUpdate.onStop()
     }
 
     override fun onDestroy() {
@@ -712,13 +688,6 @@ class ShellActivity : Activity() {
         /** 화면마다 걸어 둔 window.fomsUnsaved = {이름: function(){return true/false;}} 가운데 하나라도 참인가. */
         const val UNSAVED_SCRIPT =
             "(function(){var u=window.fomsUnsaved;if(!u)return null;return Object.keys(u).some(function(k){try{return !!u[k]();}catch(e){return false;}});})()"
-        // 묻지 않고 바꿀 때는 더 넓게 본다: 도면 크게 보기를 뺀 열린 창 · 고른 사진 · 적던 글.
-        const val BUSY_SCRIPT =
-            "(function(){var u=window.fomsUnsaved||{};if(Object.keys(u).some(function(k){try{return !!u[k]();}catch(e){return true;}}))return true;" +
-                "return Array.prototype.some.call(document.querySelectorAll(" +
-                "'[role=dialog]:not([data-pp-viewer]),dialog[open],img[src^=\"blob:\"],textarea,input[type=text],input:not([type]),input[type=number],input[type=tel],[contenteditable=true]')," +
-                "function(n){if(!n.getClientRects().length||getComputedStyle(n).visibility==='hidden')return false;" +
-                "return 'defaultValue' in n?n.value!==n.defaultValue:true;});})()"
         const val LEAVING_SCRIPT = "window.FomsTabletApp&&(window.FomsTabletApp.leavingAt=Date.now());"
 
         private var lastDeathAt = 0L // 활동이 다시 만들어져도 남아야 한다

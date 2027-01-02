@@ -24,8 +24,8 @@ android {
         applicationId = "kr.foms.tablet"
         minSdk = 26
         targetSdk = 36
-        versionCode = 21
-        versionName = "0.4.8"
+        versionCode = 22
+        versionName = "0.4.9"
 
         // 잉크 라이브러리의 네이티브 조각은 ABI 마다 붙는다 — 태블릿에 맞는 것만 넣어 APK 를 줄인다.
         ndk {

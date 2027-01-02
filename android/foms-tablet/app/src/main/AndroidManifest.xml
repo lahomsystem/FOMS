@@ -4,10 +4,6 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- 앱 안에서 새 버전을 설치한다(update/SelfUpdate.kt). 처음 한 번은 사용자가 설정에서 허용한다. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
-    <!-- 0.4.6: 이 앱이 자기 자신을 바꿀 때 누르는 창 없이 설치한다(안드로이드 12 이상). -->
-    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
-    <!-- 화면을 끈 직후 그 설치를 마칠 때까지만(길어도 1분) 잠들지 않게 한다. -->
-    <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <!-- 사진 올리기 화면에서 카메라 앱을 찾는다(안드로이드 11 이후 앱 목록 가림 때문에 적어 둔다). -->
     <queries>

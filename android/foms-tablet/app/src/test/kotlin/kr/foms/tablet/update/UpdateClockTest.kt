@@ -22,13 +22,4 @@ class UpdateClockTest {
         assertEquals(1000L, UpdateClock.nextWait(minute, 900 * minute, waiting = false))
         assertEquals(5 * minute, UpdateClock.nextWait(minute, 2 * minute, waiting = true))
     }
-
-    @Test fun installsWhileOpenOnlyAtNightWhenNobodyTouches() {
-        assertTrue(UpdateClock.quietNight(0, 30 * minute))
-        assertTrue(UpdateClock.quietNight(4, 90 * minute))
-        assertFalse(UpdateClock.quietNight(3, 29 * minute))
-        assertFalse(UpdateClock.quietNight(5, 300 * minute))
-        assertFalse(UpdateClock.quietNight(13, 300 * minute))
-        assertFalse(UpdateClock.quietNight(23, 300 * minute))
-    }
 }
