@@ -26,6 +26,9 @@ OTHER_DAY = _press_day(date(2026, 12, 17))
 PHONE_TAB, PHONE_ROW = ".ship-ph-tab", "[data-ship-ph-row]"
 # 옛 일정판이 스크립트 주소를 적어 두던 빈 칸. 남겨 두면 요소 수가 달라 나머지를 견주지 못한다
 OLD_SCRIPT_LIST = ("#foms-chain-shipment-entry",)
+#: 태블릿의 날짜별 남은 자수 띠. 새 화면은 막대를 svg 로 그려서, 글은 같아도 줄이 날짜마다 끊긴다.
+#: 날마다 남은 자수는 왼쪽 표가 따로 보여 주므로 그쪽에서 견준다.
+SPARE_STRIP = r"(?:\d+/\d+ \([월화수목금토일]\) [\d.]+/[\d.]+ ?)+"
 #: 두 주에 이만큼은 있어야 바쁜 때로 본다.
 ENOUGH = 50
 
@@ -82,6 +85,7 @@ PROFILE = AreaProfile(
     tests="ship_board.txt",
     away="/erp/construction/dashboard",
     left_behind=("#shipmentAsRecommendModal", "#scheduleMapModal"),
+    without_text=(SPARE_STRIP,),
     stage_addresses=stage_addresses,
     stage_steps=stage_steps,
     api=(
