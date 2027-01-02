@@ -2455,5 +2455,60 @@
    "rest": {},
    "text": "c4712f6d99e89f22"
   }
+ },
+ "styles": {
+  "static/css/contexts/shipment/pc-card-table.css": {
+   "@media (min-width: 992px) and (pointer: fine)|.foms-ship-names": ["73d2530e"],
+   "@media (min-width: 992px) and (pointer: fine)|.foms-ship-names.is-busy .foms-ship-names__grid,.foms-ship-names.is-busy .foms-ship-names__foot,.foms-ship-names.is-busy .foms-ship-names__write": ["63bc4feb"],
+   "@media (min-width: 992px) and (pointer: fine)|.foms-ship-names__btn": ["16b09b57"],
+   "@media (min-width: 992px) and (pointer: fine)|.foms-ship-names__foot": ["95122c40"],
+   "@media (min-width: 992px) and (pointer: fine)|.foms-ship-names__grid": ["dca94cf8"],
+   "@media (min-width: 992px) and (pointer: fine)|.foms-ship-names__head": ["fcc167ad"],
+   "@media (min-width: 992px) and (pointer: fine)|.foms-ship-names__hint": ["fc5303f5"],
+   "@media (min-width: 992px) and (pointer: fine)|.foms-ship-names__input": ["a325e76f"],
+   "@media (min-width: 992px) and (pointer: fine)|.foms-ship-names__msg": ["9a2f10af"],
+   "@media (min-width: 992px) and (pointer: fine)|.foms-ship-names__msg:empty": ["6aa34d74"],
+   "@media (min-width: 992px) and (pointer: fine)|.foms-ship-names__nb": ["0dedb0db"],
+   "@media (min-width: 992px) and (pointer: fine)|.foms-ship-names__nb b": ["d4ebed32"],
+   "@media (min-width: 992px) and (pointer: fine)|.foms-ship-names__nb.is-off": ["6364495f"],
+   "@media (min-width: 992px) and (pointer: fine)|.foms-ship-names__nb.is-on": ["e9e71149"],
+   "@media (min-width: 992px) and (pointer: fine)|.foms-ship-names__nb::before": ["601df17b"],
+   "@media (min-width: 992px) and (pointer: fine)|.foms-ship-names__title": ["3d3fc413"],
+   "@media (min-width: 992px) and (pointer: fine)|.foms-ship-names__top": ["31909cb0"]
+  },
+  "static/css/contexts/shipment/pc-ship-sheet.css": {
+   "@media (min-width: 992px) and (pointer: fine)|.foms-pc-ship-drawer .foms-ship-sheet__link-btn,.foms-pc-ship-drawer .foms-ship-sheet__chip,.foms-pc-ship-drawer .foms-ship-sheet__btn,.foms-pc-ship-drawer .foms-ship-sheet__input": ["63961263"],
+   "@media (min-width: 992px) and (pointer: fine)|.foms-pc-ship-drawer__open,.foms-pc-ship-drawer__close,.foms-pc-ship-drawer__retry": ["338ef644"]
+  },
+  "static/css/contexts/shipment/phone-schedule.css": {
+   "@media (max-width: 991.98px), ((min-width: 992px) and (pointer: coarse) and (orientation: portrait))|.ship-ph-btn": ["9dd6ac83"],
+   "@media (max-width: 991.98px), ((min-width: 992px) and (pointer: coarse) and (orientation: portrait))|.ship-ph-load__save": ["938aaeab"],
+   "@media (max-width: 991.98px), ((min-width: 992px) and (pointer: coarse) and (orientation: portrait))|.ship-ph-sheet__change .erp-ship-change__ack": ["99d245ef"]
+  },
+  "static/css/contexts/shipment/shipment-dashboard-columns.css": {
+   "@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse)|body.erp-mobile-v2-layout .erp-dashboard-shipment .foms-ship-find.is-open .foms-ship-pcbar__filter": ["db400c03"],
+   "@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse)|body.erp-mobile-v2-layout .foms-ship-cap-card__bar-fill": ["7b4826f9"],
+   "@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse)|body.erp-mobile-v2-layout .foms-ship-more__menu": ["253f4e48"],
+   "@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse)|body.erp-mobile-v2-layout .foms-ship-pcbar__btn--pri": ["91892688"]
+  },
+  "static/css/contexts/shipment/tablet-day-sheet.css": {
+   "@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse)|body.erp-mobile-v2-layout .foms-ship-names": ["012b3b33"],
+   "@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse)|body.erp-mobile-v2-layout .foms-ship-names.is-busy .foms-ship-names__grid,body.erp-mobile-v2-layout .foms-ship-names.is-busy .foms-ship-names__foot,body.erp-mobile-v2-layout .foms-ship-names.is-busy .foms-ship-names__write": ["63bc4feb"],
+   "@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse)|body.erp-mobile-v2-layout .foms-ship-names__btn": ["ac9f0809"],
+   "@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse)|body.erp-mobile-v2-layout .foms-ship-names__foot": ["4c8a0b57"],
+   "@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse)|body.erp-mobile-v2-layout .foms-ship-names__grid": ["7b8a028a"],
+   "@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse)|body.erp-mobile-v2-layout .foms-ship-names__head": ["fcc167ad"],
+   "@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse)|body.erp-mobile-v2-layout .foms-ship-names__hint": ["fc5303f5"],
+   "@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse)|body.erp-mobile-v2-layout .foms-ship-names__input": ["7e038549"],
+   "@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse)|body.erp-mobile-v2-layout .foms-ship-names__msg": ["9a2f10af"],
+   "@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse)|body.erp-mobile-v2-layout .foms-ship-names__msg:empty": ["6aa34d74"],
+   "@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse)|body.erp-mobile-v2-layout .foms-ship-names__nb": ["0cf138a5"],
+   "@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse)|body.erp-mobile-v2-layout .foms-ship-names__nb b": ["d4ebed32"],
+   "@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse)|body.erp-mobile-v2-layout .foms-ship-names__nb.is-off": ["6364495f"],
+   "@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse)|body.erp-mobile-v2-layout .foms-ship-names__nb.is-on": ["e9e71149"],
+   "@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse)|body.erp-mobile-v2-layout .foms-ship-names__nb::before": ["601df17b"],
+   "@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse)|body.erp-mobile-v2-layout .foms-ship-names__title": ["3d3fc413"],
+   "@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse)|body.erp-mobile-v2-layout .foms-ship-names__top": ["31909cb0"]
+  }
  }
 }

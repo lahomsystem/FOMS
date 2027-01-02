@@ -9,13 +9,13 @@
     "frontend/construction_home/css/gate.css": {
       "about": "완료 확인 창.",
       "from": [
-        "static/css/components/foms-complete-gate.css:1-397"
+        "static/css/components/foms-complete-gate.css:1-440"
       ]
     },
     "frontend/construction_home/css/gate-phone.css": {
       "about": "휴대폰 새 화면에서 완료 확인 창의 모양.",
       "from": [
-        "static/css/components/foms-complete-gate.css:398-618"
+        "static/css/components/foms-complete-gate.css:441-662"
       ]
     },
     "frontend/construction_home/css/phone-home.css": {
@@ -28,19 +28,19 @@
     "frontend/construction_home/css/phone-card.css": {
       "about": "휴대폰의 현장 카드 · 배지 · 단추 · 다음 일정.",
       "from": [
-        "static/css/components/foms-field-construction.css:455-914"
+        "static/css/components/foms-field-construction.css:455-919"
       ]
     },
     "frontend/construction_home/css/phone-detail.css": {
       "about": "휴대폰의 현장 상세와, 바탕을 화면 끝까지 까는 여백.",
       "from": [
-        "static/css/components/foms-field-construction.css:915-1199"
+        "static/css/components/foms-field-construction.css:920-1224"
       ]
     },
     "frontend/construction_home/css/phone-as-done.css": {
       "about": "휴대폰 현장 상세의 AS 처리 완료.",
       "from": [
-        "static/css/components/foms-field-construction.css:1200-1587"
+        "static/css/components/foms-field-construction.css:1225-1611"
       ]
     },
     "frontend/construction_home/css/tablet-first.css": {

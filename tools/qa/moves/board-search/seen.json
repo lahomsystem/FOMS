@@ -776,6 +776,13 @@
   "static/css/components/foms-search-overlay.css": {
    "|.foms-search-overlay:not([open])": ["d107132e"]
   },
+  "static/css/contexts/history/history-tablet.css": {
+   "@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse)|body.erp-mobile-v2-layout .erp-history-mobile-shell .erp-pro-filters-form .erp-pro-btn": ["717b5dbf", "a621a3cf"],
+   "@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse)|body.erp-mobile-v2-layout .erp-history-mobile-shell .erp-pro-header": ["04523ff4"],
+   "@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse)|body.erp-mobile-v2-layout .erp-history-tsheet__item-name": ["1f53e603"],
+   "@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse)|body.erp-mobile-v2-layout .erp-history-tsheet__items": ["7bc75b33"],
+   "|.erp-history-tsheet__readonly-badge": ["a3d54859"]
+  },
   "static/css/contexts/orders/dashboard-grid.css": {
    "@media ((min-width: 992px) and (orientation: landscape)), ((min-width: 992px) and (pointer: fine)), ((min-width: 992px) and (pointer: none))|body.erp-mobile-v2-layout .foms-mobile-v2-dashboard,body.erp-mobile-v2-layout .foms-shell-fab": ["04523ff4"],
    "@media (max-width: 576px)|#erp-filters-form .btn-primary,#erp-filters-form .btn-outline-secondary": ["f3c74f5f"],

@@ -218,7 +218,7 @@ class AreaLook:
 
     def _styles(self) -> Iterator[Gap]:
         try:
-            fresh = unlisted(missing_rules(self.repo.tree, self.every), self.ledger.styles)
+            fresh = unlisted(missing_rules(self.repo, self.folder, self.ledger.area), self.ledger.styles)
         except Unreadable as err:
             yield Gap("CSS", f"CSS 를 읽지 못해 옛것과 새것을 견주지 못했습니다.\n   {err}", ("CSS 를 바로잡은 뒤 다시 돌리십시오.",))
             return

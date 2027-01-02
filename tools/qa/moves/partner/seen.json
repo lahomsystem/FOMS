@@ -2256,5 +2256,29 @@
    },
    "text": "4de970d1496708e7"
   }
+ },
+ "styles": {
+  "static/css/contexts/admin/partner-price-list.css": {
+   "|.foms-pl__tab td .form-control": ["d5aac376"],
+   "|.foms-pl__tab td.foms-pl__nm .form-control": ["15b59c1a"],
+   "|.foms-pl__tab td.foms-pl__pr .form-control": ["c45950c5"]
+  },
+  "static/css/contexts/cs/partner-statements.css": {
+   "@media (max-width: 600px)|.foms-pse__actions .ms-auto": ["c8f7f630"]
+  },
+  "static/css/contexts/partner/partner-portal.css": {
+   "@media (max-width: 520px)|.pp-actions__buttons .btn": ["cb59f6a9"],
+   "@media (max-width: 520px)|.pp-order .btn-sm": ["09d80d2f"],
+   "@media (max-width: 520px)|[data-pp-channel-push] .pp-push-btn": ["b9983477"],
+   "@media (max-width: 767.98px)|.pp-items-md .erp-preset-sheet .erp-preset-row": ["3e3431a7"],
+   "@media (max-width: 767.98px)|.pp-items-md .erp-preset-sheet .erp-preset-row__label": ["9caf7cd3"],
+   "@media (max-width: 767.98px)|.pp-items-md .erp-preset-sheet .erp-preset-row__value": ["2e4d462d"],
+   "@media (max-width: 767.98px)|.pp-items-md .erp-preset-sheet .erp-preset-row__value .form-control": ["03117e87"],
+   "@media (max-width: 767.98px)|.pp-items-md .item-detail__scroll": ["a2f72b8a"],
+   "@media (min-width: 768px)|.pp-items-md .erp-preset-sheet .erp-preset-row": ["825a9445"],
+   "@media (min-width: 768px)|.pp-items-md .erp-preset-sheet .erp-preset-row__label": ["1c4d9bb7"],
+   "|.pp-tcard__acts .btn": ["3cf95b0a"],
+   "|.pp-tcard__acts .btn-outline-primary": ["c320043a"]
+  }
  }
 }

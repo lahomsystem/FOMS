@@ -35,5 +35,27 @@
   "templates/cs/partials/settlement_products_body.html": ["688b20f9c44dcf62", "3abb86003e3cd539"],
   "templates/cs/settlement_dashboard.html": ["924bbcf1b24b134f", "d91973201bfefdd8"]
  },
- "tables": {}
+ "tables": {},
+ "styles": {
+  "static/css/settlement/settlement-channel.css": {
+   "|.foms-settle .s-ch": ["02e2b45f"],
+   "|.foms-settle .s-ch-dot--failed": ["cc75bb92"],
+   "|.foms-settle .s-ch-dot--never": ["cc75bb92"],
+   "|.foms-settle .s-ch-hidden": ["04523ff4"],
+   "|.foms-settle .s-ch-kpi-value i": ["70b34c2d"],
+   "|.foms-settle .s-ch-reconcile": ["22a08c80"],
+   "|.foms-settle .s-ch-state--loading": ["01193124"],
+   "|.foms-settle .s-ch-state-msg,.foms-settle .s-ch-state-detail": ["cfa295bb"],
+   "|.foms-settle .s-ch-sync-state,.foms-settle .s-ch-sync-text": ["d106579d"]
+  },
+  "static/css/settlement/settlement-dashboard.css": {
+   "@media (max-width: 720px)|.foms-settle .s-seg": ["00fb878d", "f67d0d5a"],
+   "|.foms-settle .s-hidden": ["04523ff4"],
+   "|.foms-settle .s-lg-rect": ["174c10bf", "72c16687"],
+   "|.foms-settle .s-strip": ["7309babb"],
+   "|.foms-settle .s-tt,.foms-settle.s-tt": ["1bc4a9f6"],
+   "|.foms-settle .s-tt.s-on,.foms-settle.s-tt.s-on": ["66a84ce7"],
+   "|body.foms-settle-focus:has(.foms-settlement-root) header.bg-light,body.foms-settle-focus:has(.foms-settlement-root) nav.layout-global-nav,body.foms-settle-focus:has(.foms-settlement-root) .erp-settlement>.erp-pro-header,body.foms-settle-focus:has(.foms-settlement-root) .erp-settlement>.erp-pro-nav": ["04523ff4"]
+  }
+ }
 }

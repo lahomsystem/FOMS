@@ -92,9 +92,8 @@ class Book:
         return now
 
     def _missing_rules(self) -> list[Missing]:
-        repo = Repo(self.root)
         try:
-            return missing_rules(repo.tree, repo.tables(self.folder))
+            return missing_rules(Repo(self.root), self.folder, self.ledger.area)
         except Unreadable as err:
             raise Refused(f"CSS 를 읽지 못해 옛것과 새것을 견주지 못했습니다.\n{err}") from err
 

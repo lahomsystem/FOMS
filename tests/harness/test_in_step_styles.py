@@ -7,9 +7,12 @@ import pytest
 
 from tests.support.moving_code import FILES, MOVES
 from tests.support.two_codes import FOLDER, SEEN, TwoCodes
+from tools.qa.areas import SHARED
+from tools.qa.in_step_ledger import MOVES as MOVES_AT
 
 OLD_CSS, NEW_CSS = "static/css/old.css", "frontend/sample/css/page.css"
 ROW, CELL = ".row { color: red; }\n", "@media print { .cell { color: blue; } }\n"
+UNTOLD = "static/css/untold.css"
 ADDED = ".added { color: green; }\n"
 
 Said = pytest.CaptureFixture[str]
@@ -105,3 +108,59 @@ def test_unreadable_sheet_is_told(styles: TwoCodes, capsys: Said) -> None:
     capsys.readouterr()
     assert styles.run("seen", FOLDER) == 1
     assert "CSS 를 읽지 못해" in capsys.readouterr().out
+
+def _without_a_table(tmp_path: Path, new: str) -> TwoCodes:
+    """표에 적지 않은 옛 CSS 가 있는 저장소."""
+    made = TwoCodes(tmp_path, {**FILES, UNTOLD: ROW + CELL})
+    made.write(NEW_CSS, new)
+    made.move()
+    assert made.run() == 0
+    return made
+
+
+def test_sheet_in_no_table_is_compared_with_the_folder_it_moved_to(tmp_path: Path, capsys: Said) -> None:
+    made = _without_a_table(tmp_path, ROW + CELL)
+    made.write("frontend/other/css/page.css", ADDED)
+    made.write(UNTOLD, ROW + CELL + ADDED + ".more { color: red; }\n")
+    capsys.readouterr()
+    assert made.run() == 1
+    said = capsys.readouterr().out
+    assert "규칙이 2개" in said, "다른 새 폴더에 있는 규칙은 옮긴 것으로 치지 않는다"
+    assert f"{UNTOLD}:3  .added {{ color:green }}" in said
+    assert "새 CSS 로 옮기십시오: frontend/sample/" in said
+    assert made.run("seen", FOLDER, UNTOLD) == 0
+    assert made.run() == 0
+    assert '"|.added"' in made.read(SEEN)
+
+
+def test_rule_kept_in_a_shared_sheet_is_not_missing(tmp_path: Path) -> None:
+    made = _without_a_table(tmp_path, ROW)
+    made.write("frontend/shared/added.css", ADDED)
+    made.write("frontend/sample/main.css", '@import "../shared/added.css";\n@import "./css/page.css";\n')
+    made.write(UNTOLD, ROW + ADDED)
+    made.run("seen", FOLDER, UNTOLD)
+    assert made.run() == 0
+    assert ".added" not in made.read(SEEN)
+
+
+def test_sheet_that_was_never_moved_is_only_told_as_changed(tmp_path: Path, capsys: Said) -> None:
+    made = _without_a_table(tmp_path, ".other { color: red; }\n")
+    made.write(NEW_CSS, ROW)  # 규칙 하나가 우연히 같다.
+    made.write(UNTOLD, ROW + CELL + ADDED + ".a { top: 0; }\n.b { top: 0; }\n")
+    capsys.readouterr()
+    assert made.run() == 1
+    said = capsys.readouterr().out
+    assert UNTOLD in said
+    assert "새 CSS 에는 없는 규칙" not in said
+
+
+def test_area_kept_in_two_ledgers_is_told_once(tmp_path: Path) -> None:
+    made = _without_a_table(tmp_path, ROW + CELL)
+    made.write(f"{MOVES_AT}/again/rows.json", made.read(f"{MOVES_AT}/{FOLDER}/rows.json"))
+    assert made.run("seen", "again", "--area", SHARED) == 0
+    made.write(UNTOLD, ROW + CELL + ADDED)
+    made.run("seen", "again", UNTOLD)
+    made.run("seen", FOLDER, UNTOLD)
+    assert made.run() == 0
+    assert ".added" in made.read(SEEN)
+    assert ".added" not in made.read(f"{MOVES_AT}/again/seen.json")

@@ -392,5 +392,21 @@
    },
    "text": "8010ef9c8ea1fa55"
   }
+ },
+ "styles": {
+  "static/css/contexts/admin/audit-tables.css": {
+   "@media (max-width: 575.98px)|.audit-table": ["15af1d4b"],
+   "@media (max-width: 575.98px)|.audit-table>thead>tr>th,.audit-table .audit-cell-time": ["eb99a4c1"]
+  },
+  "static/css/contexts/admin/team-menus.css": {
+   "@media (max-width:767.98px)|.foms-team-menus__body": ["3b0d88ae"],
+   "@media (max-width:767.98px)|.foms-team-menus__grid": ["532b080d"],
+   "@media (max-width:767.98px)|.foms-team-menus__title": ["8baab6f2"],
+   "@media (max-width:991.98px)|.foms-team-menus__grid": ["2a4acfee"],
+   "|.foms-team-menus__box": ["9dc30be0"],
+   "|.foms-team-menus__head": ["3bbff15a"],
+   "|.foms-team-menus__row.is-off .foms-team-menus__name": ["44307229"],
+   "|.foms-team-menus__tmeta": ["7a4c64c9"]
+  }
  }
 }

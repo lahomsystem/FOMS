@@ -1243,6 +1243,9 @@
   "static/css/wdcalculator/multi-add-picker.css": {
    "|.wd-madd-group__head": ["0efa7cc5"]
   },
+  "static/css/wdcalculator/product-settings-mobile.css": {
+   "@media (max-width: 991.98px)|body.ps-mobile #main-content": ["04523ff4"]
+  },
   "static/css/wdcalculator/tablet-skin.css": {
    "@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse)|body.wdc-tablet-v2 .wdc2-directcell__nm": ["db995564"],
    "@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse)|body.wdc-tablet-v2 .wdc2-optname": ["c1cd9bed"],
