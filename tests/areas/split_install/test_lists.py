@@ -18,7 +18,7 @@ from db import db_session
 from foms.services.orders.schedule_row_kind import ROW_IS_AS_ATTR
 from foms.services.split_install.rows import attach_row_split
 from models import OrderScheduleDate
-from tests.areas.split_install.scene import BAR, FIRST, HANGER, POWDER, SECOND, order_of, split_order
+from tests.areas.split_install.scene import BAR, FIRST, FRIDGE, HANGER, POWDER, SECOND, order_of, split_order
 from tests.support.dashboard_cache_reset import reset_dashboard_cache  # noqa: F401 (저절로 도는 준비)
 from tests.support.drawing_fix_transfer_seed import login, make_user
 from tests.support.production_factory_seed import set_cookies
@@ -177,7 +177,38 @@ def test_the_construction_list_splits_items_and_days(pc: Open) -> None:
 
 def test_an_order_still_in_production_keeps_saying_so(pc: Open) -> None:
     oid = _seed(stage="PRODUCTION")
-    assert _cell(_list_row(pc(_cons("")), oid), "단계") == "생산 · 부분 시공 분할 1차"
+    assert _cell(_list_row(pc(_cons("")), oid), "단계") == "생산 · 부분 시공 분할 2차"
+
+
+@pytest.mark.parametrize(("today", "stage", "items"), [
+    ("2026-12-27", "시공대기 분할 1차", "1차 12/28 홈바장 시공 끝 1차 12/28 파우더장 이번 시공 2차 1/6 냉장고장 시공 전"),
+    ("2027-01-02", "시공대기 분할 1차", "1차 12/28 홈바장 시공 끝 1차 12/28 파우더장 이번 시공 2차 1/6 냉장고장 시공 전"),
+    (SECOND, "시공대기 분할 2차", "1차 12/28 홈바장 시공 끝 1차 12/28 파우더장 완료 확인 전 2차 1/6 냉장고장 이번 시공"),
+])
+def test_an_unmarked_item_does_not_hold_the_list_back(pc: Open, today: str, stage: str, items: str) -> None:
+    """끝 표시가 빠진 제품이 남아 있어도 2차 시공일에는 2차가 이번 시공이다."""
+    oid = _after_first(done=(BAR,))
+    with time_machine.travel(f"{today}T14:00:00+09:00", tick=False):
+        row = _list_row(pc(_cons("")), oid)
+    assert (_cell(row, "단계"), _cell(row, "제품")) == (stage, items)
+
+
+def test_the_last_round_done_first_still_names_what_is_left(pc: Open) -> None:
+    oid = _after_first(done=(BAR, FRIDGE))
+    row = _list_row(pc(_cons("")), oid)
+    assert _cell(row, "단계") == "2차 시공 끝 분할 2차"
+    assert "1차 12/28 파우더장 완료 확인 전" in _cell(row, "제품")
+
+
+def test_an_item_built_over_two_days_belongs_to_todays_round(pc: Open) -> None:
+    oid = _after_first(done=(BAR,), days={FRIDGE: SECOND, POWDER: f"{FIRST}, {SECOND}"})
+    assert "2차 1/6 냉장고장 · 파우더장 이번 시공" in _cell(_list_row(pc(_cons("")), oid), "제품")
+
+
+def test_an_item_finished_before_its_last_day_does_not_hold_the_list_back(pc: Open) -> None:
+    oid = _after_first(days={FRIDGE: SECOND, POWDER: f"{FIRST}, 2026-12-29"})
+    with time_machine.travel(f"{FIRST}T19:00:00+09:00", tick=False):
+        assert _cell(_list_row(pc(_cons("")), oid), "단계") == "시공대기 분할 2차"
 
 
 # 태블릿 시공

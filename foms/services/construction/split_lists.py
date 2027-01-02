@@ -9,6 +9,7 @@ from foms.services.construction.split_visit import keys_by_view, round_drawings
 from foms.services.datetime_kst import get_today_kst
 from foms.services.orders.item_construction_view import SPLIT_PRODUCTION_STAGE_TEXT
 from foms.services.orders.schedule_row_kind import ROW_DAY_ATTR, row_is_as
+from foms.services.split_install.rounds import day_to_work
 from foms.services.split_install.view import SplitView, split_install
 
 _ON_SITE = ("시공대기", "시공중")
@@ -59,12 +60,14 @@ def _arranged(items: list[dict], split: SplitView, order: Any) -> list[dict]:
 def attach_list_split(rows: Iterable[dict], orders: Iterable[Any]) -> None:
     """PC 목록과 태블릿 작업 화면의 줄에 차수를 단다. 도면 그림을 붙인 뒤에 부른다.
 
-    ``split_stage`` 는 단계 배지의 글이다. 그날 줄이 아니면(PC 목록 · 찾기) 아직 안 끝난 첫 차수를 이번으로 본다.
+    ``split_stage`` 는 단계 배지의 글이다. 그날 줄이 아니면(PC 목록 · 찾기) 오늘 할 차수를 이번으로 본다.
     """
     by_id, today = {order.id: order for order in orders}, get_today_kst()
     for row in rows:
         order = by_id.get(row["id"])
-        split = None if order is None or row_is_as(order) else split_install(order, getattr(order, ROW_DAY_ATTR, None))
+        if order is None or row_is_as(order):
+            continue
+        split = split_install(order, getattr(order, ROW_DAY_ATTR, None) or day_to_work(order, today.isoformat()))
         if split is None:
             continue
         row.update(split=split, split_stage=_stage_text(row, split))
