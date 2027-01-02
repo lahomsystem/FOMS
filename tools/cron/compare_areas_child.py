@@ -218,10 +218,12 @@ def make_plan(app: Any, area: str, most: int) -> dict[str, Any]:
 
 
 def save(path: Path, value: Any) -> None:
-    """다 쓴 뒤에야 제 이름을 준다. 쓰다가 끊긴 파일을 답으로 읽지 않게 한다."""
-    part = path.with_suffix(".part")
-    part.write_text(json.dumps(value, ensure_ascii=False), encoding="utf-8")
-    part.replace(path)
+    """다 쓴 뒤에 다 썼다는 표시(`.written`)를 곁에 둔다. 쓰다가 끊긴 파일을 답으로 읽지 않게 한다.
+
+    이름을 바꿔 건네지 않는다. 윈도우에서는 이름을 막 받은 파일이 잠깐 열리지 않아 기다리던 쪽이 오류로 끝난다.
+    """
+    path.write_text(json.dumps(value, ensure_ascii=False), encoding="utf-8")
+    path.with_suffix(".written").touch()
 
 
 def ready_app() -> Any:
@@ -254,10 +256,11 @@ def take_side(app: Any, area: str, side: str, switches: dict[str, str]) -> None:
 
 
 def came(wanted: Path, ended: Path, until: float, now: Callable[[], float]) -> bool:
-    """앞선 쪽이 `wanted` 를 두기를 기다린다. 앞선 쪽이 그 구역을 마쳤거나(`ended`) 때가 되면 그만 기다린다."""
-    while not wanted.exists():
+    """앞선 쪽이 `wanted` 를 다 쓰기를 기다린다. 앞선 쪽이 그 구역을 마쳤거나(`ended`) 때가 되면 그만 기다린다."""
+    written = wanted.with_suffix(".written")
+    while not written.exists():
         if ended.exists() or now() >= until:
-            return wanted.exists()  # 방금 두고 마쳤을 수 있다
+            return written.exists()  # 방금 두고 마쳤을 수 있다
         time.sleep(PAUSE)
     return True
 

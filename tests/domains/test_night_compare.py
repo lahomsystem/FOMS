@@ -22,20 +22,24 @@ from tools.qa.before_after import clean
 
 ROOT = Path(__file__).resolve().parents[2]
 SLEEPER = """
-import json, pathlib, sys, time
+import pathlib, sys, time
+sys.path.insert(0, ".")
+from tools.cron.compare_areas_child import save
 place, side = pathlib.Path(sys.argv[1], sys.argv[3]), sys.argv[2]
 if side == "old":
-    (place / "plan.json").write_text(json.dumps({"whole": True, "visits": [["관리자", "/a"], ["관리자", "/b"]]}), encoding="utf-8")
-(place / f"{side}_0.json").write_text(json.dumps({"code": 200, "body": "", "to": "", "wrote": False}), encoding="utf-8")
+    save(place / "plan.json", {"whole": True, "visits": [["관리자", "/a"], ["관리자", "/b"]]})
+save(place / f"{side}_0.json", {"code": 200, "body": "", "to": "", "wrote": False})
 time.sleep(600)
 """
 #: 첫 구역은 다 보고, 둘째 구역을 보다가 까닭을 남기지 못하고 죽는다.
 DIES = """
-import json, pathlib, sys
+import pathlib, sys
+sys.path.insert(0, ".")
+from tools.cron.compare_areas_child import save
 first, side = pathlib.Path(sys.argv[1], sys.argv[3].split(",")[0]), sys.argv[2]
-(first / "plan.json").write_text(json.dumps({"whole": True, "visits": [["관리자", "/a"]]}), encoding="utf-8")
-(first / f"{side}_0.json").write_text(json.dumps({"code": 200, "body": "", "to": "", "wrote": False}), encoding="utf-8")
-(first / f"{side}.done.json").write_text("0")
+save(first / "plan.json", {"whole": True, "visits": [["관리자", "/a"]]})
+save(first / f"{side}_0.json", {"code": 200, "body": "", "to": "", "wrote": False})
+save(first / f"{side}.done.json", 0)
 raise SystemExit(7)
 """
 DOORS = """
@@ -260,13 +264,31 @@ def test_one_broken_area_does_not_stop_the_next(tmp_path, monkeypatch, pages) ->
 
 
 def test_waits_for_the_side_ahead(tmp_path, monkeypatch) -> None:
-    wanted, ended, naps = tmp_path / "wanted", tmp_path / "ended", []
-    monkeypatch.setattr(compare_areas_child.time, "sleep", lambda _seconds: naps.append(1) or len(naps) == 3 and wanted.touch())
+    wanted, ended, naps = tmp_path / "old_0.json", tmp_path / "ended", []
+    later = lambda _seconds: naps.append(1) or len(naps) == 3 and compare_areas_child.save(wanted, {})  # noqa: E731
+    monkeypatch.setattr(compare_areas_child.time, "sleep", later)
     assert compare_areas_child.came(wanted, ended, 1.0, lambda: 0.0) and len(naps) == 3
-    wanted.unlink()
+    wanted.with_suffix(".written").unlink()
     assert not compare_areas_child.came(wanted, ended, 1.0, lambda: 1.0)
     ended.touch()
     assert not compare_areas_child.came(wanted, ended, 1.0, lambda: 0.0)
+
+
+def test_half_written_answer_is_no_answer(tmp_path) -> None:
+    answer = tmp_path / "new_0.json"
+    answer.write_text('{"code": 2', encoding="utf-8")
+    assert compare_areas._read(answer) is None
+    compare_areas_child.save(answer, {"code": 200})
+    assert compare_areas._read(answer) == {"code": 200}
+
+
+def test_tells_the_others_only_after_writing(tmp_path, monkeypatch) -> None:
+    """윈도우에서는 이름을 막 받은 파일이 잠깐 열리지 않는다. 이름을 바꿔 건네면 기다리던 쪽이 가끔 오류로 끝난다."""
+    answer, seen, touch = tmp_path / "old_0.json", [], Path.touch
+    monkeypatch.setattr(Path, "replace", lambda *_: pytest.fail("이름을 바꿔 건넴"))
+    monkeypatch.setattr(Path, "touch", lambda path: seen.append(answer.read_text(encoding="utf-8")) or touch(path))
+    compare_areas_child.save(answer, [1, 2])
+    assert seen == ["[1, 2]"]
 
 
 @pytest.mark.parametrize(("old", "new", "again", "differs", "moved"), [

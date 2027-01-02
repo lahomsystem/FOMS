@@ -158,7 +158,7 @@ def open_sides(folder: Path, areas: list[str], most: int, seconds: float, env: d
 
 
 def _read(path: Path) -> Any:
-    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+    return json.loads(path.read_text(encoding="utf-8")) if path.with_suffix(".written").exists() else None
 
 
 def collect(place: Path, why: str = "") -> Tally:
