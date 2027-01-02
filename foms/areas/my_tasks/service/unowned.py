@@ -12,7 +12,7 @@ from foms.areas.my_tasks.queries.documents import row_words
 from foms.areas.my_tasks.queries.mine import MineOrder, unbuilt_orders
 from foms.areas.my_tasks.queries.owners import OwnerMarks, active_users, owner_marks
 from foms.areas.my_tasks.schemas import Unowned
-from foms.areas.my_tasks.service.access import is_admin, shown_to
+from foms.areas.my_tasks.service.access import has_orders, is_admin
 from foms.areas.my_tasks.service.days import near_day, order_days
 from foms.services.auth.freelancer_lists import is_list_freelancer
 from foms.services.erp_permissions import ADMIN_EXTRA_MINE_MANAGER_NAME
@@ -21,7 +21,7 @@ __all__ = ["unowned"]
 
 
 def unowned(db: Session | scoped_session, user: Any, today: datetime.date) -> list[Unowned]:
-    """시공이 안 끝났는데 담당이 비었거나, 적힌 이름이 '내 할 일'을 보는 누구와도 안 맞는 주문.
+    """시공이 안 끝났는데 담당이 비었거나, 적힌 이름이 주문을 맡는 누구와도 안 맞는 주문.
 
     관리자에게만 준다. 시공일이 지난 것(최근 것부터) · 다가오는 것(가까운 것부터) · 미정 차례다.
     """
@@ -52,10 +52,10 @@ def unowned(db: Session | scoped_session, user: Any, today: datetime.date) -> li
 
 
 def _viewers(db: Session | scoped_session) -> tuple[set[str], set[int], set[int]]:
-    """'내 할 일'을 보는 사람들의 (이름, 직원 번호, 프리랜서 번호). 프리랜서는 이름으로 찾지 않는다."""
+    """주문을 맡는 사람들의 (이름, 직원 번호, 프리랜서 번호). 프리랜서는 이름으로 찾지 않는다."""
     names, staff, freelancers = set(), set(), set()
     for person in active_users(db):
-        if not shown_to(person):
+        if not has_orders(person):
             continue
         if is_list_freelancer(person):
             freelancers.add(person.id)

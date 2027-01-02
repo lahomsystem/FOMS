@@ -87,6 +87,26 @@ export interface HoldCheck {
   can: boolean;
 }
 
+/** 답을 기다리는 기사님의 시공비 문의 한 건. 회계팀과 관리자에게만 온다. */
+export interface PayInquiry {
+  /** 문의 번호. 주문 번호가 아니다. */
+  id: number;
+  worker: string;
+  /** 어느 달 시공비인가: '2026-12'. */
+  month: string;
+  /** 물은 시공일. 달 전체를 물었으면 빈 글자. */
+  day: string;
+  customer: string;
+  item: string;
+  /** 기사님이 고른 까닭. */
+  reason: string;
+  /** 기사님이 적은 글. 없으면 빈 글자. */
+  message: string;
+  came_at: string;
+  /** 그 시공비 줄로 바로 가는 주소. */
+  url: string;
+}
+
 /** 도면팀이 그리고 있는 주문 한 건. */
 export interface Waiting {
   id: number;
@@ -198,6 +218,7 @@ export interface MyTasks {
   payments: Payment[];
   /** 다시 확인할 날이 된 보류. */
   holds: HoldCheck[];
+  pay_inquiries: PayInquiry[];
   waiting: Waiting[];
   /** 시공일이 잡힌 주문. 시공일이 빠른 순이다. */
   builds: Build[];

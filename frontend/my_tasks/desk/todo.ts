@@ -1,9 +1,9 @@
-/** 서랍의 '할 일': AS 도면 확인 · 고객 컨펌 · 잔금 · 보류 확인 · 도면팀 작업 중. */
+/** 서랍의 '할 일': AS 도면 확인 · 고객 컨펌 · 잔금 · 보류 확인 · 시공비 문의 · 도면팀 작업 중. */
 import { html, NOTHING, type Html } from '../../shell/html';
 import { orderAddress } from '../lib/links';
 import { holdOpener, NO_HOLD_RIGHT, NOT_MINE, ONLY_LOOKS, workingBox } from '../lib/parts';
-import { cameText, confirmBadge, dayAndLeft, dayLeft, holdWhy, isSentOnce } from '../lib/text';
-import type { AsDrawing, Confirm, DrawingFile, HoldCheck, MyTasks, Payment } from '../lib/types';
+import { cameText, confirmBadge, dayAndLeft, dayLeft, holdWhy, isSentOnce, payAbout } from '../lib/text';
+import type { AsDrawing, Confirm, DrawingFile, HoldCheck, MyTasks, PayInquiry, Payment } from '../lib/types';
 import { dotted, item, who } from './item';
 
 type Tone = 'new' | 'open' | 'late';
@@ -112,6 +112,16 @@ function holdRow(row: HoldCheck, today: string): Html {
   });
 }
 
+function payInquiryRow(row: PayInquiry, today: string): Html {
+  return item({
+    title: html`${row.worker} 기사님`,
+    badge: badge('new', cameText(row.came_at, today).join(' ')),
+    line: dotted(row.reason, payAbout(row)),
+    text: row.message,
+    actions: html`<a class="dwrd-ab ${BUTTONS.open}" href="${row.url}">답하러 가기</a>`,
+  });
+}
+
 function section(title: string, rows: readonly Html[], isLate = false): Html {
   if (!rows.length) return NOTHING;
   return html`<div class="dwrd-sec ${isLate ? 'dwrd-sec--late' : ''}">${title}</div>${rows}`;
@@ -125,11 +135,12 @@ function asBox(rows: readonly AsDrawing[], today: string): Html {
 }
 
 export function todoBody(data: MyTasks, opened: ReadonlySet<string>): Html {
-  const { today, as_drawings: drawings, confirms, payments, holds, waiting } = data;
+  const { today, as_drawings: drawings, confirms, payments, holds, pay_inquiries: asked, waiting } = data;
   const late = confirms.filter((row) => row.late).length;
   const lateHolds = holds.filter((row) => row.late).length;
-  const isDone = !drawings.length && !confirms.length && !payments.length && !holds.length;
-  return html`${asBox(drawings, today)}
+  const isDone = !drawings.length && !confirms.length && !payments.length && !holds.length && !asked.length;
+  return html`${section(`기사님 시공비 문의 ${asked.length}`, asked.map((row) => payInquiryRow(row, today)))}
+    ${asBox(drawings, today)}
     ${section(`고객 컨펌 ${confirms.length}${late ? ` · 이틀 넘음 ${late}` : ''}`, confirms.map((row) => confirmRow(row, today)), late > 0)}
     ${section(`잔금 미수 · 시공 임박 ${payments.length}`, payments.map((row) => paymentRow(row, today)))}
     ${section(`보류 확인 ${holds.length}${lateHolds ? ` · 확인일 지남 ${lateHolds}` : ''}`, holds.map((row) => holdRow(row, today)), lateHolds > 0)}

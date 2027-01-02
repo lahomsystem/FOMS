@@ -14,14 +14,18 @@ type WithBell = Window & { FOMSNotificationBadge?: { subscribe?: (name: string, 
 
 /** 보류 창에서 저장했다. */
 export const HOLD_SAVED = 'foms:hold-saved';
+/** 시공비 화면에서 기사님 문의에 답했다. */
+const PAY_ANSWERED = 'foms:pay-inquiry-answered';
 
 const RETRY_MS = 1500;
 const MOST_TRIES = 20;
 /** 도면이 왔거나 도면 상태가 바뀌었다는 알림의 종류. AS 도면도 들어 있다. */
 const ABOUT_DRAWING = /^(?:AS_)?DRAWING/;
+/** 기사님이 시공비를 물었다는 알림의 종류. */
+const PAY_ASKED = 'INSTALLER_PAY_INQUIRY';
 
 function onNotification({ notification_type: type = '' }: { notification_type?: string }): void {
-  if (ABOUT_DRAWING.test(type)) void refreshBoard();
+  if (ABOUT_DRAWING.test(type) || type === PAY_ASKED) void refreshBoard();
 }
 
 function listenToSocket(tries = 0): void {
@@ -46,7 +50,7 @@ export function followChanges(): void {
   listenToSocket();
   listenToBell();
   onSwap(refreshIfStale);
-  document.addEventListener(HOLD_SAVED, () => void refreshBoard());
+  [HOLD_SAVED, PAY_ANSWERED].forEach((name) => document.addEventListener(name, () => void refreshBoard()));
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') refreshIfStale();
   });

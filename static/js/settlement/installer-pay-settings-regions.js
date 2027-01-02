@@ -10,7 +10,7 @@
 
   var P = window.FomsSettleInstallerPay = window.FomsSettleInstallerPay || {};
   var el = P.el, add = P.add;
-  var LEAD = '현장 주소에 이 지역 이름이 들어 있으면 거리 대신 이 운임을 씁니다. 표에 없는 곳은 \'확인 필요\'에서 직접 넣습니다.';
+  var LEAD = '현장 주소에 이 지역 이름이 들어 있으면 거리 대신 이 운임을 씁니다. 표에 없는 곳은 0원입니다.';
   var S = function () { return P.ipSet; };
 
   function line(x, worker) {
