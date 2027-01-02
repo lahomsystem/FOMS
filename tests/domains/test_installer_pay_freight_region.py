@@ -1,6 +1,6 @@
 """설치 시공비 — 기사님별 지역 운임표(설계서 §5.1.4 '지역 운임표' · §5.2.2).
 
-- 표가 있는 기사님은 그날 운임을 거리 대신 표로 센다. 주소(공백 뺀 글)에 지역 이름이 들어 있으면 맞고, 여럿이면 가장 긴 이름.
+- 표가 있는 기사님은 그날 운임을 거리 대신 표로 센다. 주소가 그 지역이면 맞고, 여럿이면 가장 자세한 지역(주소 읽기는 test_installer_pay_region_places).
 - 하루 운임은 맞은 현장 금액 가운데 가장 큰 것. 표에 없는 곳은 0원, 주소가 비면 보류(확인 필요 NO_REGION), 직접 고침이 덮는다.
 - 표가 없는 기사님은 지금과 똑같이 거리 운임. 설정 저장: 공백 · 빈 줄 · 쉼표 금액 · 중복 지역 · 음수.
 저장소가 공개라 금액은 모두 지어낸 값이다.
@@ -56,7 +56,7 @@ def test_table_replaces_distance_freight():
 
 
 def test_address_spaces_do_not_matter():
-    days, _c, _p = _run([od(1, it("a", 5))], addresses={1: "서울 대 구 가상로"}, table=[{"region": " 대구 ", "amount": 11_000}])
+    days, _c, _p = _run([od(1, it("a", 5))], addresses={1: "대 구 가상로"}, table=[{"region": " 대구 ", "amount": 11_000}])
     assert _day(days).freight == 11_000
 
 

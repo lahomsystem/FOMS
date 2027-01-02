@@ -248,7 +248,7 @@ def _apply_freight(res: DayResult, k: tuple[str, str], lines: LinesResult, pline
     if res.sites:
         table = region_table(config, res.worker_key)   # 지역 운임표가 있는 기사님은 거리 대신 표로 센다
         if table:
-            res.freight_region, res.freight_auto = region_freight(res.sites, addresses, table) or (None, None)
+            res.freight_region, res.freight_auto = region_freight(res.sites, addresses, table, config) or (None, None)
             res.freight_held = None if res.freight_auto is not None else REASON_NO_REGION
         else:
             kms = [_site_km(o, distances_m, manual_km) for o in res.sites]

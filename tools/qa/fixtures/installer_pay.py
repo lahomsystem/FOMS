@@ -326,7 +326,7 @@ class Scenes:
                 ("지역밖", "2026-10-06", REGION_WORKER, 37.6), ("직접", "2026-10-05", "도담", 37.6),
                 ("길없음", "2026-10-06", "라온", 36.1), ("못잼", "2026-10-07", "라온", 37.6), ("잠시안됨", "2026-10-08", "라온", 35.1)):
             self.order(name, day, [worker], [product("붙박이장")], place=(place, 127.1),
-                       address="시험도 가온시 지역길 1" if name == "지역" else "")
+                       address={"지역": "시험도 가온시 지역길 1", "지역밖": "충북 청주시 지역밖길 1"}.get(name, ""))
         self.distance("먼곳", distance_m=62_400)
         self.distance("직접", distance_m=20_000, status="MANUAL", manual_km=48, manual_reason="배로 가는 길")
         self.distance("길없음", status="ROUTE_FAIL", attempts=3, last_error="길이 없습니다", prev_distance_m=51_000)

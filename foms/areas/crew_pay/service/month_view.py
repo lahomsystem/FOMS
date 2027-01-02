@@ -26,6 +26,7 @@ from foms.areas.crew_pay.service.as_cases import as_case_dict
 from foms.areas.crew_pay.service.as_duty import as_duty_keys, without_as_duty
 from foms.areas.crew_pay.service.branch_pay import attach_branch, load_branch
 from foms.areas.crew_pay.service.days import DayResult, compute_days
+from foms.areas.crew_pay.service.freight_region import closed_settings, frozen_settings
 from foms.areas.crew_pay.service.person_totals import REASON_NO_TAX_TYPE, person_totals
 from foms.areas.crew_pay.service.distance import distance_dicts, origin_from_settings, read_distances
 from foms.areas.crew_pay.service.entry_inputs import entries_to_inputs
@@ -127,7 +128,7 @@ def roster_from_settings(shipment: Mapping[str, Any], pay: Mapping[str, Any]) ->
 def calc_basis(pay: Mapping[str, Any], shipment: Mapping[str, Any]) -> dict[str, Any]:
     """그 달 셈에 쓴 설정 — 마감 사본에 굳힌다. 시공비 설정 전부(단가표 · 운임 규칙 · 추가 · AS 항목 · 분류 규칙 · 기사님
     옛 이름 · 본사 좌표)와 출고 설정의 시공자 명단 · AS 기사 · 별도 시공 상자."""
-    return {"pay": copy.deepcopy(dict(pay)),
+    return {"pay": copy.deepcopy(frozen_settings(pay)),
             "shipment": {k: copy.deepcopy(shipment.get(k)) for k in _SHIPMENT_BASIS_KEYS if k in shipment}}
 
 
@@ -330,7 +331,7 @@ def _adjusted(db: Any, month: str, by_month: Mapping[str, list], *, settings: Ma
         basis = basis_of(by_month.get(source) or [])
         if basis is None:
             return None
-        return _compute(db, source, settings=basis["pay"], roster=_basis_roster(basis, roster), reader=reader)[0]
+        return _compute(db, source, settings=closed_settings(basis["pay"]), roster=_basis_roster(basis, roster), reader=reader)[0]
 
     latest_rows, old_unpaid = _earlier_rows(db, month)
     adjust, notices = month_adjustments(month, statements_by_month=by_month, recompute=recompute,

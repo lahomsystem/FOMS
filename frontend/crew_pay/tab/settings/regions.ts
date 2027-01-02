@@ -1,11 +1,11 @@
-/** 기사님마다 따로 정하는 지역 운임표. 현장 주소에 지역 이름이 들어 있으면 거리 대신 이 운임을 쓴다. */
+/** 기사님마다 따로 정하는 지역 운임표. 현장이 그 지역이면 거리 대신 이 운임을 쓴다. */
 
 import { add, make } from '../dom';
 import { numberInput, textInput } from '../fields';
 import type { RegionFreight, WorkerSetting } from '../types';
 import { actions, button, cell, marked, markedRow, moneyOf, settingTable, valueOf } from './kit';
 
-const LEAD = "현장 주소에 이 지역 이름이 들어 있으면 거리 대신 이 운임을 씁니다. 표에 없는 곳은 0원입니다.";
+const LEAD = "현장이 이 지역이면 거리 대신 이 운임을 씁니다. 표에 없는 곳은 0원입니다.";
 
 function regionLine({ region, amount }: Partial<RegionFreight>, worker: string): HTMLTableRowElement {
   return add(

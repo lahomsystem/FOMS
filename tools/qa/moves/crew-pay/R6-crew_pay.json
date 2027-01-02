@@ -104,6 +104,12 @@
         "foms/services/installer_pay/freight.py:*"
       ]
     },
+    "foms/areas/crew_pay/service/region_places.py": {
+      "about": "주소와 지역 이름에서 시 · 도, 시 · 군 · 구를 읽는다.",
+      "from": [
+        "foms/services/installer_pay/region_places.py:*"
+      ]
+    },
     "foms/areas/crew_pay/service/freight_region.py": {
       "about": "지역으로 정해 둔 운임을 찾는다.",
       "from": [
