@@ -9,6 +9,7 @@ from foms.services.split_install.rounds import Product, Round, round_of, split_r
 from foms.services.datetime_kst import get_today_kst
 
 DONE_WORD = "시공 끝"
+ASK_WORD = "완료 확인 전"
 
 
 class Row(NamedTuple):
@@ -29,6 +30,20 @@ class Mark(NamedTuple):
     is_now: bool
 
 
+class Note(NamedTuple):
+    """목록 칸에 적는 다른 차수 한 줄. 예: ``1차 12/28 시공 끝``"""
+
+    text: str
+    is_done: bool
+
+
+class VisitDay(NamedTuple):
+    """시공일 하나. ``is_done`` 은 그날 시공이 모두 끝났다는 뜻이다."""
+
+    day: str
+    is_done: bool
+
+
 class SplitView(NamedTuple):
     """화면 하나에 적을 분할시공 정보."""
 
@@ -47,6 +62,18 @@ class SplitView(NamedTuple):
         return _names(self.now.products, self.outside)
 
     @property
+    def notes(self) -> tuple[Note, ...]:
+        """이번 차수가 아닌 차수마다 한 줄. 일부만 끝난 차수는 남은 제품을 적는다."""
+        today = get_today_kst().isoformat()
+        return tuple(Note(_note_text(one, self.outside, today), one.is_over) for one in self.rounds if one.no != self.now.no)
+
+    @property
+    def days(self) -> tuple[VisitDay, ...]:
+        """시공일 차례."""
+        days = sorted({day for one in self.rounds for day in one.days})
+        return tuple(VisitDay(day, all(one.is_over for one in self.rounds if day in one.days)) for day in days)
+
+    @property
     def elsewhere(self) -> frozenset[str]:
         """이번 차수가 아닌 제품에만 이어진 도면."""
         return frozenset(key for key, mark in self.marks.items() if not mark.is_now)
@@ -58,6 +85,17 @@ class SplitView(NamedTuple):
         return f"{numbers.pop()}차" if len(numbers) == 1 else "다른 날"
 
 
+def _title(one: Round) -> str:
+    return f"{one.no}차 {one.label}"
+
+
+def _note_text(one: Round, outside: frozenset[str], today: str) -> str:
+    if one.is_over:
+        return f"{_title(one)} {DONE_WORD}"
+    left = tuple(product for product in one.products if not product.is_done)
+    return f"{_title(one)} {_names(left, outside)} {ASK_WORD if one.day < today else '남음'}"
+
+
 def _names(products: tuple[Product, ...], outside: frozenset[str]) -> str:
     return " · ".join(f"{one.name} (외주)" if one.ref in outside else one.name for one in products)
 
@@ -66,14 +104,14 @@ def _words(one: Round, now: Round, word: str, today: str) -> tuple[str, str]:
     """안 끝난 제품 줄에 적을 말과 색."""
     if one is now:
         return word, "is-now"
-    return ("완료 확인 전", "is-ask") if one.day < today else ("시공 전", "")
+    return (ASK_WORD, "is-ask") if one.day < today else ("시공 전", "")
 
 
 def _rows(rounds: tuple[Round, ...], now: Round, word: str, *, is_office: bool, outside: frozenset[str]) -> tuple[Row, ...]:
     today = get_today_kst().isoformat()
     rows = []
     for one in rounds:
-        title = f"{one.no}차 {one.label}"
+        title = _title(one)
         done = tuple(product for product in one.products if product.is_done)
         left = tuple(product for product in one.products if not product.is_done)
         if done:

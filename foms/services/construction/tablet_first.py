@@ -34,6 +34,7 @@ from foms.services.common.business_calendar import get_holidays_kr
 from foms.services.common.partner_order_filter import partner_order_clause
 from foms.services.construction.day_absent import drop_absent_days
 from foms.services.construction_read_model import CONSTRUCTION_ACTIVE_STAGE_CODES
+from foms.services.construction.split_lists import attach_first_split
 from foms.services.datetime_kst import get_today_kst
 from foms.services.erp_permissions import (
     _current_dialect_name,
@@ -423,6 +424,7 @@ def build_tablet_first(db: Any, *, user: Any, mine_only: bool, partner_org: str 
             by_day.setdefault(row.day, []).append(row)
     sections = [build_day_section(d, by_day.get(d, []), worker_settings, count=counts.get(d, 0),
                                   preview=(d != sel)) for d in want]
+    has_split = attach_first_split(sections, {row.order.id: row.order for day_rows in by_day.values() for row in day_rows})
 
     holidays: set[str] = set()
     for year in {base.year, (base + datetime.timedelta(days=STRIP_DAYS)).year, int(sel[:4])}:
@@ -438,7 +440,7 @@ def build_tablet_first(db: Any, *, user: Any, mine_only: bool, partner_org: str 
         "has_packing_split": any(r["packing_state"] == "split" for sec in sections for g in sec["groups"] for r in g["rows"]),
         "worker_options": _worker_options(worker_settings, sections, include_settings=not is_freelancer),
         "worker_colors": {p["name"]: p["color_index"] for sec in reversed(sections) for p in sec["people"]},  # 고른 날 색 우선
-        "sections": sections, "cap": DAY_ROWS_CAP, "undated_count": counts.get(UNDATED_KEY, 0),
+        "sections": sections, "cap": DAY_ROWS_CAP, "undated_count": counts.get(UNDATED_KEY, 0), "has_split": has_split,
         # 상차 줄 모양(css)을 실을지 — 그날 · 미리 볼 날 줄에 상차 줄이 하나라도 있을 때만(없으면 응답 바이트 그대로).
         "has_load_split": any(r["load_text"] for sec in sections for g in sec["groups"] for r in g["rows"]),
     }

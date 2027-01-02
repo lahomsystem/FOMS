@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import datetime
-from typing import Any, Iterable, Optional
+from typing import Any, Iterable, NamedTuple, Optional
 
 from sqlalchemy import select
 
@@ -82,17 +82,35 @@ def _changed_in_round(doc: dict[str, Any], split: SplitView) -> dict[str, Any]:
     return {**doc, "drawing_transfer_history": history}
 
 
-def _count_drawings(card: dict, split: SplitView, order: Any, *, user: Any, day: str, today: datetime.date) -> None:
-    """도면 단추에 적을 이번 차수의 도면 수. 어느 제품 도면인지 모르는 것도 센다."""
+class RoundDrawings(NamedTuple):
+    """이번 차수의 도면 수와, 다른 차수 도면만 바꾼 전달을 뺀 도면 글(``drawing_glance``)."""
+
+    count: int
+    glance: dict[str, Any]
+
+
+def round_drawings(order: Any, split: SplitView, *, user: Any = None, day: str = "", today: datetime.date) -> Optional[RoundDrawings]:
+    """이번 차수의 도면. 어느 제품 도면인지 모르는 것도 센다. 최종 도면이 없는 집은 ``None``.
+
+    시공팀 ``user`` 를 주면 그날 그 사람이 맡지 않은 제품의 도면을 뺀다.
+    """
     doc = read_doc(order.structured_data)
     files = [entry for entry in resolve_final_drawing_files(doc) if _is_drawing_file_entry(entry)]
     if not files:
-        return
+        return None
     hidden = other_people_drawing_keys(order, user, day, files) if _is_crew(user) else set()
-    card["split_drawings"] = len({entry["key"] for entry in files} - split.elsewhere - hidden)
+    count = len({entry["key"] for entry in files} - split.elsewhere - hidden)
+    return RoundDrawings(count, drawing_glance(_changed_in_round(doc, split), today=today))
+
+
+def _count_drawings(card: dict, split: SplitView, order: Any, *, user: Any, day: str, today: datetime.date) -> None:
+    """도면 단추에 적을 이번 차수의 도면 수와 바뀐 날."""
+    seen = round_drawings(order, split, user=user, day=day, today=today)
+    if seen is None:
+        return
+    card["split_drawings"] = seen.count
     if card.get("drawing_changed"):
-        glance = drawing_glance(_changed_in_round(doc, split), today=today)
-        card.update(drawing_text=glance["text"], drawing_changed=glance["changed"])
+        card.update(drawing_text=seen.glance["text"], drawing_changed=seen.glance["changed"])
 
 
 def _add_proofs(db: Any, closed: list[tuple[dict, SplitView]], photos_needed: int) -> None:
@@ -132,7 +150,7 @@ def attach_split(db: Any, cards: list[dict], rows: Iterable[Any], *, user: Any, 
     _add_proofs(db, closed, photos_needed)
 
 
-def _keys_by_view(order: Any) -> dict[Optional[str], str]:
+def keys_by_view(order: Any) -> dict[Optional[str], str]:
     """지금 도면의 크게 보기 주소 → 도면 key. 도면 미리보기에는 key 가 없어 주소로 맞춘다."""
     files = [entry for entry in read_doc(order.structured_data).get("drawing_current_files") or [] if isinstance(entry, dict)]
     return {_url_from_file_entry(entry): str(entry.get("key") or "") for entry in files}
@@ -143,7 +161,7 @@ def keep_other_rounds(site: dict, order: Any, hidden: set[str]) -> set[str]:
     split = site.get("split")
     if not split or not hidden:
         return hidden
-    keys = _keys_by_view(order)
+    keys = keys_by_view(order)
     return {view for view in hidden if keys.get(view) not in split.elsewhere}
 
 
@@ -152,7 +170,7 @@ def arrange_drawings(site: dict, order: Any, drawings: list[dict[str, Any]]) -> 
     split = site.get("split")
     if not split:
         return drawings
-    keys = _keys_by_view(order)
+    keys = keys_by_view(order)
     marked = [{**one, "key": keys.get(one["url"], ""), "is_other": keys.get(one["url"]) in split.elsewhere} for one in drawings]
     arranged = sorted(marked, key=lambda one: one["is_other"])
     checklist = site.get("checklist")
