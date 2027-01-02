@@ -13,6 +13,7 @@ from sqlalchemy import and_, or_
 from sqlalchemy.orm import joinedload
 
 from foms.areas.production_base.service.as_production_done import as_production_state
+from foms.areas.production_base.service.as_shown_drawings import shown_as_drawings
 from foms.areas.production_base.service.home_day import production_home_day
 from foms.areas.production_base.service.home_scope import production_home_mine_only
 from foms.areas.production_base.service.lang import KO, t
@@ -161,8 +162,8 @@ def remake_drawing(sd: dict, cycle: dict) -> dict[str, Any]:
 
 
 def as_drawing(sd: Any, office_atts: list | None) -> dict[str, Any]:
-    """AS 도면 칸. 사무실이 올린 것과 도면팀이 차수마다 보낸 것을 폰 시공 탭과 같은 규칙으로 모은다. 없으면 'AS 도면 없음'."""
-    files = [{"url": i["url"], "title": i["title"]} for i in as_drawing_items(sd, office_atts)]
+    """AS 도면 칸. 사무실이 올린 것과 도면팀이 보낸 것 가운데 이번 차수 것만 모은다. 없으면 'AS 도면 없음'."""
+    files = [{"url": i["url"], "title": i["title"]} for i in as_drawing_items(*shown_as_drawings(sd, office_atts))]
     return {"state": "has" if files else "none", "label": "AS 도면" if files else "AS 도면 없음", "files": files}
 
 

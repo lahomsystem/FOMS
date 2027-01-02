@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from typing import Any, Mapping
 
+from foms.areas.production_base.service.as_shown_drawings import shown_as_drawings, team_as_files
 from foms.areas.production_base.service.lang import KO, t
 from foms.services.orders.as_content_text import as_reception_text, without_money
-from foms.services.orders.as_drawing import as_drawing_files
 from foms.services.orders.schedule_row_kind import is_as_status
 
 
@@ -26,7 +26,8 @@ def as_row_fields(order: Any, sd: Mapping, office_atts: list | None = None) -> d
     """
     if not is_as_status(order):
         return {'is_as': False}
-    count = len(office_atts or []) + len(as_drawing_files(sd))
+    shown, atts = shown_as_drawings(sd, office_atts)
+    count = len(atts) + len(team_as_files(shown))
     # 접수 내용만 보인다. 메모에는 입금 · 금액 글이 섞여 있어 공장에 보이지 않는다
     content = without_money(as_reception_text(sd if isinstance(sd, dict) else dict(sd or {}))) if not count else ''
     return {'is_as': True, 'as_drawing_count': count, 'as_content': content,

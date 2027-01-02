@@ -1058,6 +1058,7 @@ foms/services/production/as_nodate_rows.py	생산	production_floor
 foms/services/production/as_production_done.py	생산	production_base	
 foms/services/production/as_row.py	생산	production_base	
 foms/services/production/as_sheet.py	생산	production_base	
+foms/services/production/as_shown_drawings.py	생산	production_base	
 foms/services/production/auto_advance.py	생산	production_steps	
 foms/services/production/auto_advance_early.py	생산	production_steps	
 foms/services/production/cancel_rows.py	생산	production_floor	
