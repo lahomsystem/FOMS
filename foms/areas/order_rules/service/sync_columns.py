@@ -75,6 +75,18 @@ def sync_as_axis_column(order, structured_data: dict) -> None:
         order.as_axis_status = derived_as_axis
 
 
+def sync_as_axis_after_status_write(order) -> None:
+    """``order.status`` 를 바로 쓴 뒤 AS 상태 칸을 맞춘다.
+
+    AS 로 바꿀 때는 본 단계를 건드리지 않아 주문 문서가 그대로다. 문서가 바뀔 때만 칸을 맞추면 이 칸이 비어
+    AS 탭에서 빠진다.
+
+    :param order: 상태를 막 바꾼 주문.
+    """
+    document = getattr(order, 'structured_data', None)
+    sync_as_axis_column(order, document if isinstance(document, dict) else {})
+
+
 def sync_erp_flat_columns(order, structured_data: dict) -> None:
     """커밋하기 전에 주문의 여러 칸을 주문 문서에 맞춘다."""
     # AS 상태는 ERP 주문이 아니어도 맞추므로 먼저 한다.

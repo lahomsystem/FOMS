@@ -31,7 +31,7 @@ from foms.areas.order_rules.service.construction_type import normalize_regional_
 from foms.areas.order_rules.service.draft_guard import draft_not_promoted_body, is_unpromoted_draft
 from foms.areas.order_rules.service.order_flags import is_erp_order_record
 from foms.areas.order_rules.service.state_axes import open_as_outranks_main_status_write
-from foms.areas.order_rules.service.sync_columns import sync_erp_flat_columns
+from foms.areas.order_rules.service.sync_columns import sync_as_axis_after_status_write, sync_erp_flat_columns
 from foms.areas.order_stage.service.admin_override import (
     admin_override_error,
     log_admin_override_denied,
@@ -196,6 +196,7 @@ def _write_field(edit: FieldEdit) -> Answer:
         return refused
     _save_doc(edit)
     if field == "status" and not edit.transitioned:
+        sync_as_axis_after_status_write(order)
         stay_on_hold(order)
     record_change(edit)
     edit.db.commit()

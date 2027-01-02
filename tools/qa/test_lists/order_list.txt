@@ -1,5 +1,6 @@
 # 주문 목록 구역의 시험. 옛 코드로 한 번, 새 코드로 한 번 돌린다(tools/qa/area_tests.py).
 tests/domains/test_app_smoke.py
+tests/domains/test_as_axis_projection.py
 tests/domains/test_as_open_overlay_main_write_guard.py
 tests/domains/test_auth_enforcement.py
 tests/domains/test_board_logistics_transition.py

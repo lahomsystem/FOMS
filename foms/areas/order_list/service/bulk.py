@@ -16,6 +16,7 @@ from foms.areas.order_rules.service.items_construction_gate import (
 from foms.areas.order_rules.service.logistics_overlay import close_logistics_before_main
 from foms.areas.order_rules.service.state_axes import open_as_outranks_main_status_write
 from foms.areas.order_rules.service.status_constants import STATUS
+from foms.areas.order_rules.service.sync_columns import sync_as_axis_after_status_write
 from foms.core.auth import get_user_by_id, log_access
 from foms.core.cache import invalidate_dashboard_caches_after_delete_transition
 from foms.core.db import get_db
@@ -176,6 +177,7 @@ def _write_status(db: Any, order: Order, order_id: str, change: tuple[str, str],
     # 출고 표시를 먼저 닫는다. 남겨 두면 바꾼 뒤에 '설치예정'이 되살아난다.
     close_logistics_before_main(db, order, new_status, actor_id=user_id)
     order.status = new_status
+    sync_as_axis_after_status_write(order)
     stay_on_hold(order)
     context = order_audit_context(order)
     message = describe_field_change(

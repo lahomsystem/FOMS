@@ -27,7 +27,7 @@ from foms.areas.order_rules.service.status_constants import (
     STATUS_WRITE_PRESERVE_WORKFLOW_STAGE,
     is_logistics_board_status,
 )
-from foms.areas.order_rules.service.sync_columns import sync_erp_flat_columns
+from foms.areas.order_rules.service.sync_columns import sync_as_axis_after_status_write, sync_erp_flat_columns
 from foms.areas.order_rules.service.transition import transition_order
 from foms.areas.order_rules.service.transition_commands import TransitionError
 from foms.areas.order_stage.service.admin_override import Answer, record_admin_override_event
@@ -274,6 +274,7 @@ def _write_as_is(db: Any, write: StatusWrite, today: Callable[[], Any]) -> None:
     write.as_kept = open_as_outranks_main_status_write(order, write.new_status)
     if not write.as_kept:
         order.status = write.new_status
+    sync_as_axis_after_status_write(order)
     if write.new_status == "AS_RECEIVED" and not getattr(order, "as_received_date", None):
         setattr(order, "as_received_date", today().strftime("%Y-%m-%d"))
     document = getattr(order, "structured_data", None)
