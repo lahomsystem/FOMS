@@ -122,6 +122,16 @@ def _line(day: str, kind: str, name: str, amount: Any, *, order_id: Any = None, 
     }
 
 
+def _split_of(ln: Mapping[str, Any], people: int) -> Optional[dict[str, Any]]:
+    """나누기 전 자수와 사람 수. 자수를 고친 품목은 고친 뒤의 것이고, 나눠서 내 몫이 안 나오면(몫이 서로 다르면) None."""
+    whole = ln.get("item_units")
+    if ln.get("units_overridden") or ln.get("shared_units"):
+        whole, people = ln.get("shared_units"), int(ln.get("shared_people") or 0)
+        if people < 2 or abs(_dec(whole) / people - _dec(ln.get("units"))) >= Decimal("0.01"):
+            return None
+    return None if whole in (None, "") else {"before": units_text(whole), "n": people}
+
+
 def _item_line(day: str, ln: Mapping[str, Any], show_all: bool) -> dict[str, Any]:
     name = str(ln.get("item_name") or "시공")
     mine = units_text(ln.get("units"))
@@ -130,8 +140,9 @@ def _item_line(day: str, ln: Mapping[str, Any], show_all: bool) -> dict[str, Any
     out["mates"] = mates
     edited = bool(ln.get("overridden") or ln.get("units_overridden"))
     parts = [out["order_no"]] if out["order_no"] else []
-    if show_all and mates and ln.get("item_units") not in (None, ""):
-        out["split"] = {"before": units_text(ln.get("item_units")), "n": len(mates) + 1}
+    split = _split_of(ln, len(mates) + 1) if show_all and mates else None
+    if split:
+        out["split"] = split
         parts.append(f"나누기 전 {out['split']['before']} ÷ {out['split']['n']}명 → 내 몫 {mine}")
     elif mine:
         parts.append(mine)

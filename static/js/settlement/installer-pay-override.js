@@ -89,6 +89,8 @@
   /** 창을 열 때 채울 품목 자수(나누기 전)와 사람 수. 이미 자수를 고친 줄은 고친 몫 × 사람 수가 품목 자수와 맞을 때만 그 사람 수를 쓴다. */
   function splitStart(line) {
     var whole = Number(line.item_units), share = Number(line.share), units = Number(line.units);
+    var all = Number(line.shared_units), mates = Number(line.shared_people);   // 고친 뒤의 나누기 전 자수와 사람 수
+    if (mates > 1 && Math.abs(all / mates - units) < 0.01) return { whole: all, n: mates };
     var n = share > 0 && whole > 0 ? Math.max(1, Math.round(whole / share)) : 1;
     if (!(whole > 0) || !(units >= 0)) return { whole: line.units, n: 1 };
     if (Math.abs(units * n - whole) < 0.02) return { whole: whole, n: n };

@@ -46,7 +46,7 @@ function panel(view: View, board: Board): Html {
     <div class="dwrd-head">
       <div class="dwrd-title">
         <h2>내 할 일</h2>
-        <span class="dwrd-sum">내 담당 주문만</span>
+        <span class="dwrd-sum">내가 맡은 일만</span>
         <button type="button" class="dwrd-x" data-mytask-desk="close" aria-label="닫기">✕</button>
       </div>
       <div class="dwrd-chips">

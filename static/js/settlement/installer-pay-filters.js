@@ -135,6 +135,7 @@
     P.reload(ctx);
   };
 
+  /** 다른 달로 옮겨 다시 읽는다. 문의에서 바로 갈 때도 쓴다(installer-pay-url.js). */
   function setMonth(ctx, month) {
     var st = ctx.state;
     if (!P.monthOk(month)) return;
@@ -143,8 +144,9 @@
     if (st.mode === 'day') st.day = P.defaultDay(ctx);
     fillYearMonth(ctx);
     P.syncFilters(ctx);
-    P.reload(ctx);
+    return P.reload(ctx);
   }
+  P.setMonth = setMonth;
 
   function onWorkerCheck(ctx) {
     var st = ctx.state, picked = [];

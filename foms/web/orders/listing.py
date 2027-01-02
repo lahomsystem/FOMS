@@ -30,6 +30,7 @@ from foms.services.orders.structured_data_readers import (
 from foms.services.order_display_utils import format_options_for_display, _ensure_dict
 from foms.services.error_logging import log_handled_exception
 from foms.services.erp_display import manager_display_name
+from foms.services.erp_sync_columns import sync_as_axis_after_status_write
 # 지오코드 enqueue 는 이제 생성자(order_create)가 tx-내 GEOCODE outbox 로 예약한다. 이
 # 바인딩은 namespace surface 계약(foms_namespace_surface_tests: order_pages 가 canonical
 # jobs.queue 를 재노출)을 위해 유지한다.
@@ -581,6 +582,7 @@ def _write_bulk_status(db, order, new_status, user_id):
     # 본 단계로 바꿀 때는 물류 표시를 먼저 정식 전환으로 닫는다 — 남기면 '설치예정'이 되살아난다(2026-12-21).
     close_logistics_before_main(db, order, new_status, actor_id=user_id)
     setattr(order, 'status', new_status)
+    sync_as_axis_after_status_write(order)
     stay_on_hold(order)
 
 
