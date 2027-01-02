@@ -1,19 +1,25 @@
-"""한 구역의 읽기 주소를 옛 코드나 새 코드 한쪽으로만 열어 답을 파일에 둔다. `compare_areas.py` 가 띄운다.
+"""여러 구역의 읽기 주소를 옛 코드나 새 코드 한쪽으로만 열어 답을 파일에 둔다. `compare_areas.py` 가 셋을 함께 띄운다.
 
-    python tools/cron/compare_areas_child.py <임시 폴더> <old|new|again> <구역> <멈출 때(유닉스 초)>
+    python tools/cron/compare_areas_child.py <임시 폴더> <old|new|again> <구역,구역,…> <멈출 때(유닉스 초)>
+
+`old` 가 앞서 가고 `new` 가 바로 뒤따라 같은 주소를 연다. 둘의 답이 다르면 `again` 이 옛 코드로 한 번 더 열어, 그사이 자료가
+바뀐 것인지 가린다. 셋은 서로 기다리는 일 말고는 주고받지 않는다.
 
 진짜 자료를 읽는다. 그래서 앱을 부르기 전에 이 프로세스의 DB 연결을 읽기 전용으로 만들고, 밖으로 나가는 길과 다른 프로그램을
 띄우는 길을 막는다. 셋 다 프로그램이 끝날 때까지 풀리지 않는다.
 """
 from __future__ import annotations
 
+import io
 import json
 import os
 import sys
 import time
 import traceback
+import zipfile
 from collections import Counter
 from collections.abc import Callable
+from hashlib import sha256
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
@@ -30,6 +36,10 @@ FAR_FUTURE = 4_102_444_800
 ORDERS_A_NIGHT = 14
 #: 멈춘 까닭을 몇 번까지 거슬러 적을지.
 MOST_REASONS = 4
+#: 누가 먼저 연 것을 뒤따라 여는지. 여기 없는 `old` 가 맨 앞이다.
+AHEAD = {"new": "old", "again": "new"}
+#: 앞선 쪽의 답을 기다리며 쉬는 시간(초).
+PAUSE = 0.02
 
 _refused: list[str] = []
 _stopped: Counter[str] = Counter()
@@ -129,31 +139,45 @@ def in_turn(paths: list[str], roles: list[str], day: int) -> list[tuple[str, str
     return visits[start:] + visits[:start]
 
 
+def readable(body: bytes, kind: str) -> str:
+    """답을 글로. 내려받는 파일은 조각마다 지문을 낸다. 엑셀에서 만든 시각을 적는 조각은 뺀다."""
+    if kind.startswith("text/") or "json" in kind:
+        return body.decode("utf-8", "replace")
+    if not zipfile.is_zipfile(io.BytesIO(body)):
+        return sha256(body).hexdigest()
+    with zipfile.ZipFile(io.BytesIO(body)) as packed:
+        return "\n".join(f"{name} {sha256(packed.read(name)).hexdigest()}"
+                         for name in sorted(packed.namelist()) if name != "docProps/core.xml")
+
+
 class Browser:
     """로그인한 사람의 눈으로 주소를 연다. 부를 때마다 새 창이라 앞 화면이 남긴 안내가 섞이지 않는다."""
 
-    def __init__(self, app: Any, people: dict[str, dict[str, Any]]) -> None:
-        self.app, self.people = app, people
+    def __init__(self, app: Any, people: dict[str, dict[str, Any]], without: tuple[str, ...] = ()) -> None:
+        self.app, self.people, self.without = app, people, without
 
-    def raw(self, role: str, path: str) -> tuple[int, str, dict[str, str]]:
-        from tools.qa.before_after import PC_UA
+    def raw(self, role: str, path: str, phone: bool = False) -> tuple[int, str, dict[str, str]]:
+        from tools.qa.before_after import PC_UA, PHONE_UA
 
         client = self.app.test_client()
         with client.session_transaction(base_url=BASE) as login:
             login.update(self.people[role])
             login.permanent = True
-        answer = client.get(path, base_url=BASE, headers={"User-Agent": PC_UA})
-        return answer.status_code, answer.get_data(as_text=True), dict(answer.headers)
+        answer = client.get(path, base_url=BASE, headers={"User-Agent": PHONE_UA if phone else PC_UA})
+        return answer.status_code, readable(answer.get_data(), answer.content_type or ""), dict(answer.headers)
 
     def ask(self, role: str, path: str) -> dict[str, Any]:
-        """견줄 답 하나. 상태, 부를 때마다 바뀌는 것을 지운 글, 저장하려 했는지."""
-        from tools.cron.compare_areas_text import seen_text
+        """견줄 답 하나. 상태, 부를 때마다 바뀌는 것을 지운 글, 저장하려 했는지. 화면이면 휴대폰으로 본 글도 잇는다."""
+        from tools.cron.compare_areas_text import left_after, seen_text
         from tools.qa.before_after import clean, is_html
 
         _refused.clear()
         code, body, heads = self.raw(role, path)
-        body = clean(seen_text(body) if is_html(heads, body) else body, BASE)
-        return {"code": code, "body": body, "to": clean(heads.get("Location", ""), BASE), "wrote": bool(_refused)}
+        if is_html(heads, body):
+            phone_code, phone_body, phone_heads = self.raw(role, path, phone=True)
+            body = "\n".join((seen_text(body), f"휴대폰 {phone_code} {phone_heads.get('Location', '')}", seen_text(phone_body)))
+        return {"code": code, "body": left_after(clean(body, BASE), self.without),
+                "to": clean(heads.get("Location", ""), BASE), "wrote": bool(_refused)}
 
 
 def make_plan(app: Any, area: str) -> dict[str, Any]:
@@ -184,15 +208,12 @@ def save(path: Path, value: Any) -> None:
     part.replace(path)
 
 
-def ready_app(area: str) -> Any:
+def ready_app() -> Any:
     """막을 것을 모두 막은 뒤에 띄운 앱."""
     lock_database()
     lock_the_doors()
     from app import app
-    from foms.platform.new_areas import failures
 
-    if area in failures(app):
-        raise LookupError("새 코드를 달지 못한 구역")
     for limiter in app.extensions.get("limiter", ()):
         limiter.enabled = False  # 한 사람이 몇 분 안에 수백 번을 열어 요청 수 제한에 걸린다
     return app
@@ -202,30 +223,60 @@ def take_side(app: Any, area: str, side: str, switches: dict[str, str]) -> None:
     """이 프로세스에서만 스위치를 한쪽으로 둔다. 다른 구역은 지금 켜진 대로 둔다.
 
     Raises:
-        LookupError: 스위치가 듣지 않는다. 그대로 견주면 옛 코드끼리 견주고 '다름 0' 이라고 하게 된다.
+        LookupError: 새 코드를 달지 못했거나 스위치가 듣지 않는다. 그대로 견주면 옛 코드끼리 견주고 '다름 0' 이라고 하게 된다.
     """
     from foms.platform import area_switch
+    from foms.platform.new_areas import failures
 
+    if area in failures(app):
+        raise LookupError("새 코드를 달지 못한 구역")
     area_switch.pretend({**switches, area: "all" if side == "new" else "old"})
     with app.app_context():
         if area_switch.uses_new(area) != (side == "new"):
             raise LookupError("스위치가 듣지 않는 구역")
 
 
-def visit_all(folder: Path, side: str, area: str, until: float, now: Callable[[], float] = time.time) -> None:
-    """차례대로 열어 답을 둔다. 때가 되면 남은 것을 두고 멈춘다."""
-    app = ready_app(area)
-    if side == "old":
-        save(folder / "plan.json", make_plan(app, area))
-    plan = json.loads((folder / "plan.json").read_text(encoding="utf-8"))
+def came(wanted: Path, ended: Path, until: float, now: Callable[[], float]) -> bool:
+    """앞선 쪽이 `wanted` 를 두기를 기다린다. 앞선 쪽이 그 구역을 마쳤거나(`ended`) 때가 되면 그만 기다린다."""
+    while not wanted.exists():
+        if ended.exists() or now() >= until:
+            return wanted.exists()  # 방금 두고 마쳤을 수 있다
+        time.sleep(PAUSE)
+    return True
+
+
+def visit(app: Any, place: Path, side: str, until: float, now: Callable[[], float]) -> None:
+    """한 구역의 주소를 차례대로 열어 답을 `place` 에 둔다. 때가 되면 남은 것을 두고 멈춘다."""
+    from tools.qa.area_profiles import profile_of
+
+    area, ahead, plan_file = place.name, AHEAD.get(side), place / "plan.json"
+    if not ahead:
+        save(plan_file, make_plan(app, area))
+    elif not came(plan_file, place / "old.done.json", until, now):
+        return
+    plan = json.loads(plan_file.read_text(encoding="utf-8"))
     take_side(app, area, side, plan["switches"])
-    browser = Browser(app, plan["people"])
+    browser = Browser(app, plan["people"], profile_of(area).without_text)
     for number, (role, path) in enumerate(plan["visits"]):
-        if now() >= until:
-            break
-        if side == "old" or (folder / f"old_{number}.json").exists():
-            save(folder / f"{side}_{number}.json", browser.ask(role, path))
-    save(folder / f"{side}.stopped.json", sum(_stopped.values()))
+        before = [place / f"{one}_{number}.json" for one in ("old", "new")]
+        if now() >= until or ahead and not came(place / f"{ahead}_{number}.json", place / f"{ahead}.done.json", until, now):
+            return
+        if side == "again" and before[0].read_bytes() == before[1].read_bytes():
+            continue
+        save(place / f"{side}_{number}.json", browser.ask(role, path))
+
+
+def visit_all(folder: Path, side: str, areas: list[str], until: float, now: Callable[[], float] = time.time) -> None:
+    """구역을 차례로 본다. 앞서 가는 쪽은 남은 시간을 남은 구역에 고루 나눈다. 한 구역이 고장 나도 다음 구역으로 간다."""
+    app = ready_app()
+    for left, area in zip(range(len(areas), 0, -1), areas, strict=True):
+        place, stopped = folder / area, sum(_stopped.values())
+        ends = until if side in AHEAD else now() + (until - now()) / left
+        try:
+            visit(app, place, side, ends, now)
+        except Exception as error:  # noqa: BLE001 — 오류 글에 손님 자료가 섞일 수 있어, 종류와 자리만 남기고 다음 구역으로 간다
+            (place / f"{side}.error").write_text(reasons(error), encoding="utf-8")
+        save(place / f"{side}.done.json", sum(_stopped.values()) - stopped)
 
 
 def reasons(error: BaseException | None) -> str:
@@ -239,9 +290,9 @@ def reasons(error: BaseException | None) -> str:
 
 
 def main(argv: list[str]) -> int:
-    folder, side, area, until = Path(argv[0]), argv[1], argv[2], float(argv[3])
+    folder, side, areas, until = Path(argv[0]), argv[1], argv[2].split(","), float(argv[3])
     try:
-        visit_all(folder, side, area, until)
+        visit_all(folder, side, areas, until)
     except Exception as error:  # noqa: BLE001 — 오류 글에 손님 자료가 섞일 수 있어, 종류와 자리만 남기고 끝낸다
         (folder / f"{side}.error").write_text(reasons(error), encoding="utf-8")
         return 1

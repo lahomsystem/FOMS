@@ -61,12 +61,14 @@ def check(url: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capfd: pyte
     seed(url)
     same = run(url, tmp_path, monkeypatch, capfd, wrong="")
     assert "미리 견주기 completion: 비교 4 · 다름 0 · 그사이 바뀜 0 · 못 봄 0 · 저장하려 함 1\n" in same
-    assert "관리자: 열림 3 · 막힘 0 · 오류 1\n" in same
+    assert "  열림/막힘/오류: 관리자 3/0/1\n" in same
     assert "저장하려다 거절됨: /api/orders/completion?save=…\n" in same
-    # 세 번 여는 동안 한 번에 하나씩: 이름 찾기 · 다른 프로그램 띄우기.
-    assert "밖으로 나가려다 막힘: 6번\n" in same
+    # 두 쪽이 여는 동안 한 번에 하나씩: 이름 찾기 · 다른 프로그램 띄우기.
+    assert "밖으로 나가려다 막힘: 4번\n" in same
+    assert "미리 견주기 모음: 비교 4 · 같음 1(completion) · 다름 0() · 다 못 봄 0() · 견주지 못함 0()\n" in same
 
     broken = run(url, tmp_path, monkeypatch, capfd, wrong="1")
-    assert re.search(r"비교 4 · 다름 2 · .* 저장하려 함 1\n", broken)
+    assert re.search(r"비교 4 · 다름 3 · .* 저장하려 함 1\n", broken)
     assert "다름 관리자 200 -> 200 · 2줄 · /api/orders/completion\n" in broken
+    assert "다름 관리자 200 -> 200 · 1줄 · /erp/completion\n" in broken  # 휴대폰 화면만 틀린 것도 잡는다
     assert '- "customer_name": "가",\n' in broken and '+ "customer_name": "가 가 0-0-0",\n' in broken

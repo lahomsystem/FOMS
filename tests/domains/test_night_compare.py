@@ -1,12 +1,14 @@
 """새벽 견주기: 다른 것을 찾아내는지, 자료 · 바깥 · 로그를 건드리지 않는지. PostgreSQL 은 tests/postgres/test_night_compare_pg.py."""
 from __future__ import annotations
 
+import io
 import json
 import os
 import re
 import subprocess
 import sys
 import tempfile
+import zipfile
 from pathlib import Path
 
 import pytest
@@ -18,10 +20,20 @@ from tools.cron import compare_areas, compare_areas_child, compare_areas_text, n
 ROOT = Path(__file__).resolve().parents[2]
 SLEEPER = """
 import json, pathlib, sys, time
-folder, side = pathlib.Path(sys.argv[1]), sys.argv[2]
-(folder / "plan.json").write_text(json.dumps({"visits": [["관리자", "/a"], ["관리자", "/b"]]}), encoding="utf-8")
-(folder / f"{side}_0.json").write_text(json.dumps({"code": 200, "body": "", "to": "", "wrote": False}), encoding="utf-8")
+place, side = pathlib.Path(sys.argv[1], sys.argv[3]), sys.argv[2]
+if side == "old":
+    (place / "plan.json").write_text(json.dumps({"visits": [["관리자", "/a"], ["관리자", "/b"]]}), encoding="utf-8")
+(place / f"{side}_0.json").write_text(json.dumps({"code": 200, "body": "", "to": "", "wrote": False}), encoding="utf-8")
 time.sleep(600)
+"""
+#: 첫 구역은 다 보고, 둘째 구역을 보다가 까닭을 남기지 못하고 죽는다.
+DIES = """
+import json, pathlib, sys
+first, side = pathlib.Path(sys.argv[1], sys.argv[3].split(",")[0]), sys.argv[2]
+(first / "plan.json").write_text(json.dumps({"visits": [["관리자", "/a"]]}), encoding="utf-8")
+(first / f"{side}_0.json").write_text(json.dumps({"code": 200, "body": "", "to": "", "wrote": False}), encoding="utf-8")
+(first / f"{side}.done.json").write_text("0")
+raise SystemExit(7)
 """
 DOORS = """
 import socket
@@ -82,7 +94,7 @@ def test_web_switches_reach_only_the_child(monkeypatch, capsys, child) -> None:
     child("""
 import os, pathlib, sys
 said = [os.environ.get("FOMS_MY_TASKS"), os.environ.get("CHANNEL_WAM_ENABLED"), [n for n in os.environ if n.startswith("WEB__")]]
-pathlib.Path(sys.argv[1], "old.error").write_text(repr(said))
+pathlib.Path(sys.argv[1], sys.argv[2] + ".error").write_text(repr(said))
 raise SystemExit(1)""")
     monkeypatch.setenv("FOMS_MY_TASKS", "cron")
     monkeypatch.setenv("WEB__FOMS_MY_TASKS", "web")
@@ -90,7 +102,8 @@ raise SystemExit(1)""")
     before = dict(os.environ)
     assert compare_areas.main() == 1
     assert capsys.readouterr().out == (
-        "웹 서버의 기능 스위치 2개를 함께 씀\n미리 견주기 completion: 견주지 못함 (['web', '1', []])\n")
+        "웹 서버의 기능 스위치 2개를 함께 씀\n미리 견주기 completion: 견주지 못함 (['web', '1', []])\n"
+        "미리 견주기 모음: 비교 0 · 같음 0() · 다름 0() · 다 못 봄 0() · 견주지 못함 1(completion)\n")
     assert dict(os.environ) == before
 
     given = []
@@ -122,7 +135,9 @@ def test_says_when_no_switch_came(monkeypatch, capsys, child) -> None:
     monkeypatch.setenv("WEB__FOMS_MY_TASKS", "")
     monkeypatch.setenv("WEB__DATABASE_URL", "x")
     compare_areas.main()
-    assert capsys.readouterr().out.startswith("웹 서버의 기능 스위치를 받지 못해, 꺼진 화면끼리 견줌\n미리 견주기 completion: ")
+    said = capsys.readouterr().out
+    assert said.startswith("웹 서버의 기능 스위치를 받지 못해, 꺼진 화면끼리 견줌\n미리 견주기 completion: ")
+    assert "\n미리 견주기 모음(스위치 없이): " in said
 
 
 def test_a_child_that_never_ends_is_cut_off(monkeypatch, capsys, child) -> None:
@@ -133,9 +148,29 @@ def test_a_child_that_never_ends_is_cut_off(monkeypatch, capsys, child) -> None:
 
 
 def test_a_broken_child_fails_the_step(capsys, child) -> None:
-    child("import pathlib, sys\npathlib.Path(sys.argv[1], 'old.error').write_text('KeyError x.py:3')\nraise SystemExit(1)")
+    child("import pathlib, sys\npathlib.Path(sys.argv[1], sys.argv[2] + '.error').write_text('KeyError x.py:3')\nraise SystemExit(1)")
     assert compare_areas.main() == 1
     assert "미리 견주기 completion: 견주지 못함 (KeyError x.py:3)\n" in capsys.readouterr().out
+
+
+def test_what_was_seen_before_a_child_died_still_counts(monkeypatch, capsys, child) -> None:
+    child(DIES)
+    monkeypatch.setenv(compare_areas.AREAS_ENV, "completion,records")
+    assert compare_areas.main() == 1
+    said = capsys.readouterr().out
+    assert "미리 견주기 completion: 비교 1 · 다름 0 · 그사이 바뀜 0 · 못 봄 0 · 저장하려 함 0\n" in said
+    assert "미리 견주기 records: 견주지 못함 (종료 코드 7)\n" in said
+
+
+def test_every_area_is_looked_at_once_and_the_time_is_shared(monkeypatch, capsys) -> None:
+    areas, given = [f"area_{number}" for number in range(40)], []
+    monkeypatch.setenv(compare_areas.AREAS_ENV, ",".join(areas))
+    monkeypatch.setattr(compare_areas, "compare", lambda some, seconds: given.append((some, seconds)) or {area: compare_areas.Tally() for area in some})
+    assert compare_areas.main(budget=4000.0) == 0
+    assert sorted(area for some, _ in given for area in some) == sorted(areas)
+    assert all(len(some) <= compare_areas.BUNDLE for some, _ in given)
+    assert [round(seconds, -1) for _, seconds in given] == [1000, 1330, 2000, 4000]  # 가짜는 시간을 쓰지 않아 남은 것을 다음이 받는다
+    assert "같음 40(" in capsys.readouterr().out
 
 
 def test_only_the_database_name_can_be_looked_up() -> None:
@@ -158,25 +193,84 @@ def test_a_failure_is_traced_back_to_its_first_cause() -> None:
     assert compare_areas_child.reasons(KeyError("손님 이름")) == "KeyError"
 
 
-def test_stops_opening_when_time_is_up(tmp_path, monkeypatch) -> None:
-    plan = {"switches": {}, "people": {}, "visits": [["관리자", f"/{n}"] for n in range(5)]}
-    monkeypatch.setattr(compare_areas_child, "ready_app", lambda _area: None)
-    monkeypatch.setattr(compare_areas_child, "make_plan", lambda *_: plan)
-    monkeypatch.setattr(compare_areas_child, "take_side", lambda *_: None)
-    monkeypatch.setattr(compare_areas_child.Browser, "ask",
-                        lambda *_: {"code": 200, "body": "", "to": "", "wrote": False})
+@pytest.fixture()
+def pages(tmp_path, monkeypatch):
+    """`pages(답, 구역, …)` 은 앱 없이 그 답만 돌려주는 자식을 차례로 돌린다. 답은 `답(쪽, 주소)`. 연 주소를 쪽마다 모아 준다."""
+    opened: dict[str, list[str]] = {}
+
+    def run(answer, areas: list[str], until: float = 1e9, clock=lambda: 0.0) -> dict[str, list[str]]:
+        monkeypatch.setattr(compare_areas_child, "ready_app", lambda: None)
+        monkeypatch.setattr(compare_areas_child, "take_side", lambda *_: None)
+        for area in areas:
+            (tmp_path / area).mkdir()
+        for side in compare_areas.SIDES:
+            def ask(_browser, _role, path, side=side):
+                opened.setdefault(side, []).append(path)
+                return {"code": 200, "body": answer(side, path), "to": "", "wrote": False}
+
+            monkeypatch.setattr(compare_areas_child.Browser, "ask", ask)
+            compare_areas_child.visit_all(tmp_path, side, areas, until, now=clock if side == "old" else lambda: 0.0)
+        return opened
+
+    monkeypatch.setattr(compare_areas_child, "make_plan", lambda _app, area: {
+        "switches": {}, "people": {}, "visits": [["관리자", f"/{area}/{n}"] for n in range(5)]})
+    return run
+
+
+def test_stops_opening_when_time_is_up(tmp_path, pages) -> None:
     clock = iter(range(100))
-    for side in compare_areas.SIDES:
-        compare_areas_child.visit_all(tmp_path, side, "completion", 3, now=lambda: next(clock) if side == "old" else 0)
-    seen, missed = compare_areas.collect(tmp_path)
-    assert (len(seen), missed) == (3, 2)
+    pages(lambda *_: "", ["completion"], until=6, clock=lambda: next(clock))
+    found = compare_areas.collect(tmp_path / "completion")
+    assert (found.seen, found.missed) == (3, 2)
 
 
-@pytest.mark.parametrize(("old", "new", "again", "differs"), [
-    ("a", "a", "a", False), ("a", "b", "b", False), ("a", "a", "b", False), ("a", "b", "a", True), ("a", "b", "c", True),
+def test_opens_the_old_side_again_only_where_the_answers_differ(tmp_path, pages) -> None:
+    opened = pages(lambda side, path: side if path.endswith("3") else "같은 글", ["completion"])
+    assert opened["old"] == opened["new"] == [f"/completion/{n}" for n in range(5)]
+    assert opened["again"] == ["/completion/3"]
+    found = compare_areas.collect(tmp_path / "completion")
+    assert (found.seen, found.wrong, found.moved, found.missed) == (5, 1, 0, 0)
+
+
+def test_one_broken_area_does_not_stop_the_next(tmp_path, monkeypatch, pages) -> None:
+    plan = compare_areas_child.make_plan
+    monkeypatch.setattr(compare_areas_child, "make_plan", lambda app, area: {}["없음"] if area == "records" else plan(app, area))
+    pages(lambda *_: "", ["records", "completion"])
+    with pytest.raises(compare_areas.Broken, match="KeyError"):
+        compare_areas.collect(tmp_path / "records")
+    assert compare_areas.collect(tmp_path / "completion").seen == 5
+
+
+def test_waits_for_the_side_ahead(tmp_path, monkeypatch) -> None:
+    wanted, ended, naps = tmp_path / "wanted", tmp_path / "ended", []
+    monkeypatch.setattr(compare_areas_child.time, "sleep", lambda _seconds: naps.append(1) or len(naps) == 3 and wanted.touch())
+    assert compare_areas_child.came(wanted, ended, 1.0, lambda: 0.0) and len(naps) == 3
+    wanted.unlink()
+    assert not compare_areas_child.came(wanted, ended, 1.0, lambda: 1.0)
+    ended.touch()
+    assert not compare_areas_child.came(wanted, ended, 1.0, lambda: 0.0)
+
+
+@pytest.mark.parametrize(("old", "new", "again", "differs", "moved"), [
+    ("a", "a", None, 0, 0), ("a", "b", "b", 0, 1), ("a", "b", "a", 1, 0), ("a", "b", "c", 1, 0),
 ])
-def test_differs_only_from_both_old_answers(old, new, again, differs) -> None:
-    assert compare_areas.Seen("관리자", "/", *({"body": body} for body in (old, new, again))).differs is differs
+def test_differs_only_from_both_old_answers(old, new, again, differs, moved) -> None:
+    tally = compare_areas.Tally()
+    tally.add(compare_areas.Seen("관리자", "/", *(body and {"code": 200, "body": body, "wrote": False} for body in (old, new, again))))
+    assert (tally.wrong, tally.moved) == (differs, moved)
+
+
+def test_a_downloaded_sheet_is_compared_by_what_is_inside() -> None:
+    def sheet(cell: str, made: str) -> str:
+        kept = io.BytesIO()
+        with zipfile.ZipFile(kept, "w") as packed:
+            packed.writestr("xl/worksheets/sheet1.xml", cell)
+            packed.writestr("docProps/core.xml", made)
+        return compare_areas_child.readable(kept.getvalue(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+
+    assert sheet("10", "1월 2일") == sheet("10", "1월 3일") != sheet("11", "1월 2일")
+    assert compare_areas_child.readable(b"\x89PNG\x00", "image/png") != compare_areas_child.readable(b"\x89PNG\x01", "image/png")
+    assert compare_areas_child.readable("글".encode(), "application/json") == "글"
 
 
 def test_pretended_switch_is_not_read_again(monkeypatch) -> None:
