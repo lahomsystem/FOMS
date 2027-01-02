@@ -128,12 +128,14 @@ class TransferSides(RevisionSides):
             self._spy(module, "sync_steps_in_drawing_write", go_on=True)
 
     def _fix_clock(self) -> None:
-        """시계를 바로 읽는 네 파일을 정해 둔 때로 맞춘다."""
+        """시계를 바로 읽는 여섯 파일을 정해 둔 때로 맞춘다."""
         for module in (old, new_hotfix):
             self.patch.setattr(module, "datetime", _FixedClock)
         clock = SimpleNamespace(datetime=_FixedClock, timezone=datetime.timezone)
         for module in (old_fix, new_fix):
             self.patch.setattr(module, "datetime", clock)
+        for module in (old_wizard, new_versions):
+            self.patch.setattr(module, "now_kst", lambda: NOW)
 
     def send(self, who: Any, order_id: int, *bodies: Any, **more: Any) -> dict[str, Any]:
         """도면을 본문마다 한 번씩 보낸다."""

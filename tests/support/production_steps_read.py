@@ -30,7 +30,7 @@ from models import (
 )
 
 _WRITTEN = (Order, OrderEvent, ProductionRun, ProductionPartMark, Notification, SecurityLog, OrderMutationReceipt)
-_NEW_EACH_TIME = re.compile(r"\d{4}-\d\d-\d\d[T ]\d\d:[\d:.]+(\+\d\d:\d\d)?|\b\d\d/\d\d \d\d:\d\d\b"
+_NEW_EACH_TIME = re.compile(r"\d{4}-\d\d-\d\d[T ]\d\d:[\d:.]+(\+\d\d:\d\d)?|\b\d{1,2}/\d{1,2} \d\d:\d\d\b"
                             r"|[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}")
 
 

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import datetime
 import io
+import re
 from collections.abc import Callable
 from typing import Any
 
@@ -35,6 +36,11 @@ def paper(**changed: Any) -> dict[str, Any]:
     data = {"customer_name": " 손님 ", "phone": "010-0000-0000", "address": "서울 어딘가", "orderer": "첫발주사",
             "received_date": "2026-01-02", "items": [{"product_name": "장", "price": "1,000"}], **changed}
     return {"schema_version": 1, "step": 4, "data": data}
+
+
+def _without_minutes(value: Any) -> str:
+    """때를 지운 글자. 목록에 분까지만 적는 저장 시각은 해가 없어 ``plain`` 이 못 알아보니 여기서 지운다."""
+    return re.sub(r"('updated_label': )'\d\d-\d\d \d\d:\d\d'", r"\1'<때>'", plain(value))
 
 
 class Shelf:
@@ -144,7 +150,7 @@ def both(app: Flask) -> Both:
                     event.remove(db_session, "do_orm_execute", note_lock)
             seen.append((answers, desk.rows(), desk.shelf.got, desk.log))
         for was, now in zip(seen[0], seen[1], strict=True):
-            assert plain(now) == plain(was)
+            assert _without_minutes(now) == _without_minutes(was)
         return seen[1][0], seen[1][1]
 
     return run

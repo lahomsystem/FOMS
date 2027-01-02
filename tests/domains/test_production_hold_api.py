@@ -461,7 +461,7 @@ def _play(client, stage: str, requests: list[tuple], content: dict | None = None
                  if row.id not in receipts])
     text = json.dumps([seen, kept], ensure_ascii=False, sort_keys=True, default=str)
     text = re.sub(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|\b[0-9a-f]{32,64}\b", "번호", text)
-    text = re.sub(r"\d{4}-\d\d-\d\d[T ]\d\d:[\d:.]+(\+\d\d:\d\d)?|\b\d\d/\d\d \d\d:\d\d\b", "때", text)
+    text = re.sub(r"\d{4}-\d\d-\d\d[T ]\d\d:[\d:.]+(\+\d\d:\d\d)?|\b\d{1,2}/\d{1,2} \d\d:\d\d\b", "때", text)
     text = re.sub(r"\bal_\d+_[0-9a-f]+", "AS 기록 번호", text)
     # 이벤트와 불량 번호는 이 주문의 몇 번째인지로 바꿔, 엉뚱한 줄을 가리키면 드러나게 한다.
     events = [row.id for row in db_session.query(OrderEvent.id).filter_by(order_id=oid).order_by(OrderEvent.id)]
