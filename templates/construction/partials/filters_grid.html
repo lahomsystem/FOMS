@@ -1,6 +1,6 @@
 {# 실측일/시공일 헤더 정렬: ERP 작업 큐와 같은 매크로·같은 sort/dir 규약.
    sort 미지정(기본)이면 기존 접수 최신순을 그대로 쓴다. #}
-{% from 'orders/partials/sort_header_macro.html' import erp_sort_header with context %}{% from 'order_hold/work_marks.html' import work_item_tag, work_line %}
+{% from 'orders/partials/sort_header_macro.html' import erp_sort_header with context %}{% from 'order_hold/work_marks.html' import work_item_tag, work_line %}{% from 'split_install/parts.html' import split_badge, split_days, split_files, split_rows %}{% if orders|selectattr('split', 'defined')|list %}{{ split_files() }}{% endif %}
   <div class="erp-dashboard-layout px-3 pt-3">
     <!-- Middle: Grid -->
     <div class="erp-dashboard-workqueue">
@@ -64,8 +64,8 @@
                     {% endif %}
                     </div>
                   </td>
-                  <td data-label="단계"><span class="badge bg-secondary erp-c-stage-badge"
-                      >{{ o.stage_text or o.stage }}</span></td>
+                  <td data-label="단계">{% if o.split %}<div class="spl-cell">{% endif %}<span class="badge bg-secondary erp-c-stage-badge"
+                      >{{ o.split_stage or o.stage_text or o.stage }}</span>{% if o.split %}{{ split_badge(o.split) }}</div>{% endif %}</td>
                   <td data-label="현재 작업" class="erp-quest-cell erp-wrap">
                     {# 열린 재시공 집은 폰 · 태블릿과 같이 재방문 날부터 [시공 완료]만 둔다. #}
                     {% set _rm = o.remake if (flag_remake|default(false) and o.stage in ('시공대기', '시공중')) else none %}
@@ -129,7 +129,7 @@
                     {% set is_erp_order = o.is_erp_order %}
                     {% if is_erp_order and o.structured_data and o.structured_data.get('items') %}
                     {% set items = o.structured_data.get('items', []) %}
-                    {% for item in items %}
+                    {{ split_rows(o.split) }}{% for item in items if not o.split or work_item_tag(o.hold, item.get('uid'))|trim %}
                     <div>{{ work_item_tag(o.hold, item.get('uid')) }}{{ item.get('product_name', '-') }}</div>
                     {% endfor %}
                     {% else %}
@@ -145,7 +145,7 @@
                   <td data-label="시공일" class="fw-semibold erp-c-cell">
                     {% set _c = (o.construction_date or '') %}
                     {% set _cparts = (_c.split(',')|map('trim')|list)|select|list %}
-                    {% for _d in _cparts %}<span class="badge bg-secondary me-1">{{ _d }}</span>{% endfor %}
+                    {% if o.split %}{{ split_days(o.split) }}{% else %}{% for _d in _cparts %}<span class="badge bg-secondary me-1">{{ _d }}</span>{% endfor %}{% endif %}
                     {% if not _cparts and o.wish_date %}<span class="badge bg-secondary me-1">{{ o.wish_date }}</span><span class="badge bg-info text-dark" data-cons-wish>협력사 희망</span>{% elif not _cparts %}-{% endif %}
                   </td>
                   <td data-label="담당" class="erp-c-cell">{{ (o|manager_label) or '-' }}</td>

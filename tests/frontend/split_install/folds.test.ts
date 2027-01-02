@@ -19,6 +19,19 @@ describe('접어 둔 도면', () => {
     expect(state()).toEqual([true, '1차 도면 2장 보기', 'false']);
   });
 
+  it('접는 도면을 보고 있었으면 맨 앞 도면으로 돌아간다', () => {
+    document.body.innerHTML = `<div><button id="first">냉장고장</button><span id="box"><button class="is-active">홈바장</button></span>
+      <button data-spl-more="box" data-spl-open="보기" data-spl-close="접기">접기</button></div>`;
+    const pressed: string[] = [];
+    need(document, '#first').addEventListener('click', () => pressed.push('first'));
+    void press(document, '[data-spl-more]');
+    expect(pressed).toEqual(['first']);
+    void press(document, '[data-spl-more]');
+    need(document, '#box .is-active').classList.remove('is-active');
+    void press(document, '[data-spl-more]');
+    expect(pressed).toEqual(['first']);
+  });
+
   it('상자가 없는 단추는 아무 일도 하지 않는다', () => {
     need(document, '#box').remove();
     void press(document, 'button');

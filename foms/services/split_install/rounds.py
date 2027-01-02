@@ -47,6 +47,12 @@ class Round(NamedTuple):
     def is_done(self) -> bool:
         return all(product.is_done for product in self.products)
 
+    @property
+    def is_over(self) -> bool:
+        """우리 기사님 몫이 모두 끝났나. 외주 제품은 시공 끝 표시가 남지 않아, 우리 몫이 하나라도 있으면 세지 않는다."""
+        ours = [product for product in self.products if not product.is_outside] or self.products
+        return all(product.is_done for product in ours)
+
 
 def _is_on_build_day(order: Any, doc: dict[str, Any]) -> bool:
     """시공일에 싣는 주문인지. 상차일 하루에 모두 싣는 지방 주문은 나누지 않는다."""
@@ -108,6 +114,17 @@ def split_rounds(order: Any, day: Optional[str] = None) -> tuple[Round, ...]:
 def round_of(rounds: tuple[Round, ...], day: Optional[str]) -> Optional[Round]:
     """그날의 차수. 날을 주지 않으면 아직 안 끝난 첫 차수(모두 끝났으면 마지막)다. 그날 시공하는 제품이 없으면 ``None``."""
     if not day:
-        return next((one for one in rounds if not one.is_done), rounds[-1] if rounds else None)
+        return next((one for one in rounds if not one.is_over), rounds[-1] if rounds else None)
     started = [one for one in rounds if day in one.days]
     return started[-1] if started else None
+
+
+def day_to_work(order: Any, today: str) -> Optional[str]:
+    """보는 날이 따로 없는 목록이 이번으로 볼 시공일.
+
+    남은 차수의 시공일 가운데 오늘이거나 오늘 뒤의 첫날이다. 없으면 마지막 시공일이다.
+    날이 지난 차수에 끝 표시가 빠졌어도 앞으로 할 차수를 가린다.
+    """
+    rounds = split_rounds(order)
+    coming = [day for one in rounds if not one.is_over for day in one.days if day >= today]
+    return min(coming) if coming else max((day for one in rounds for day in one.days), default=None)

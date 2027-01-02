@@ -6,6 +6,13 @@
 {% macro split_badge(split) -%}
 {% if split %}<span class="spl-b">{{ split.badge }}</span>{% endif %}
 {%- endmacro %}
+{#- 좁은 칸에 적는 다른 차수 한 줄. 예: 1차 12/28 시공 끝 -#}
+{% macro split_notes(split) -%}
+{% if split %}{% for note in split.notes %}<span class="spl-note{% if note.is_done %} is-done{% endif %}">{{ note.text }}</span>{% endfor %}{% endif %}
+{%- endmacro %}
+{% macro split_days(split) -%}
+{% for one in split.days %}<span class="spl-day{% if one.is_done %} is-done{% endif %}">{{ one.day }}{% if one.is_done %} 끝{% endif %}</span>{% endfor %}
+{%- endmacro %}
 {% macro split_rows(split) -%}
 {% if split %}<div class="spl" role="group" aria-label="분할시공">
 {% for row in split.rows %}<div class="spl-r{% if row.tone %} {{ row.tone }}{% endif %}"><b>{{ row.title }}</b><span>{{ row.names }}</span><em>{{ row.word }}</em></div>
