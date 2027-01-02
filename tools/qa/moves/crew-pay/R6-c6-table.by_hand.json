@@ -176,7 +176,7 @@
     "test": "tests/frontend/crew_pay/table-closing.test.ts"
   },
   "mine": {
-    "why": "이름을 inquiriesOf 로 바꿔 내보냈다. 거르는 조건과 차례는 같다",
+    "why": "이름을 waitingOf 로 바꿔 내보냈다. 거르는 조건과 차례는 같다",
     "test": "tests/frontend/crew_pay/table-closing.test.ts"
   },
   "P.inquiryGuard": {

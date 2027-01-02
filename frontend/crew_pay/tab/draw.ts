@@ -3,6 +3,7 @@
 import { syncAddress } from './address';
 import { slot } from './dom';
 import type { Tab } from './state';
+import { markWaiting } from './waiting';
 
 const CLOSED = '마감한 달입니다. 마감 때 굳힌 금액을 보여 드립니다.';
 /** 한 해를 볼 때 숨기는 단추. */
@@ -30,6 +31,7 @@ export function drawTable(tab: Tab): void {
   if (!tab.state.shown) return;
   if (tab.state.mode === 'year') tab.parts.table.drawYear();
   else tab.parts.table.drawMonth();
+  markWaiting(tab);
 }
 
 /** 숫자 칸부터 내역 창까지 모두 다시 그린다. */

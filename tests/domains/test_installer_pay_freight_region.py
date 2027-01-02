@@ -1,7 +1,7 @@
 """설치 시공비 — 기사님별 지역 운임표(설계서 §5.1.4 '지역 운임표' · §5.2.2).
 
 - 표가 있는 기사님은 그날 운임을 거리 대신 표로 센다. 주소(공백 뺀 글)에 지역 이름이 들어 있으면 맞고, 여럿이면 가장 긴 이름.
-- 하루 운임은 맞은 현장 금액 가운데 가장 큰 것. 한 현장이라도 표에 없으면 보류(확인 필요 NO_REGION), 직접 고침이 덮는다.
+- 하루 운임은 맞은 현장 금액 가운데 가장 큰 것. 표에 없는 곳은 0원, 주소가 비면 보류(확인 필요 NO_REGION), 직접 고침이 덮는다.
 - 표가 없는 기사님은 지금과 똑같이 거리 운임. 설정 저장: 공백 · 빈 줄 · 쉼표 금액 · 중복 지역 · 음수.
 저장소가 공개라 금액은 모두 지어낸 값이다.
 """
@@ -77,8 +77,27 @@ def test_several_sites_in_a_day_take_the_largest_amount():
     assert (_day(days).freight, _day(days).freight_region) == (22_000, "구미")
 
 
-def test_site_missing_from_table_holds_freight():
-    days, checks, people = _run([od(1, it("a", 5)), od(4, it("b", 5))])
+def test_day_outside_every_region_is_free():
+    """그날 간 곳이 모두 표에 없으면 운임은 0원이고 확인 필요에도 오르지 않는다."""
+    days, checks, people = _run([od(4, it("a", 5))])
+    day = _day(days)
+    assert (day.freight, day.freight_auto, day.freight_held, day.freight_region) == (0, 0, None, "지정한 지역 밖")
+    assert not checks and not next(p for p in people if p.worker == "김일").checks
+
+
+def test_region_amount_wins_when_mixed_with_an_outside_site():
+    """표에 있는 곳과 없는 곳을 같은 날 갔으면 표 금액이다. 표에 0원으로 적은 지역도 그 지역 이름을 쓴다."""
+    for orders in ([od(1, it("a", 5)), od(4, it("b", 5))], [od(4, it("a", 5)), od(2, it("b", 5))]):
+        days, checks, _p = _run(orders)
+        assert _day(days).freight == (11_000 if orders[0].order_id == 1 else 22_000) and not checks
+    days, _c, _p = _run([od(1, it("a", 5)), od(4, it("b", 5))], table=[{"region": "대구", "amount": 0}])
+    assert (_day(days).freight, _day(days).freight_region) == (0, "대구")
+
+
+@pytest.mark.parametrize("addresses", [{1: "", 4: ADDR[4]}, {1: "  ", 4: ADDR[4]}, {1: "-", 4: ADDR[4]}, {1: {"address": " 미정 "}, 4: ADDR[4]}, {4: ADDR[4]}, None])
+def test_empty_address_holds_freight(addresses):
+    """주소가 비면 어느 지역인지 모르므로 0원으로 넘기지 않고 보류한다."""
+    days, checks, people = _run([od(1, it("a", 5)), od(4, it("b", 5))], addresses=addresses)
     day = _day(days)
     assert day.freight is None and day.freight_held == REASON_NO_REGION and day.freight_region is None
     assert any(ch.reason == REASON_NO_REGION for ch in checks)
@@ -86,17 +105,10 @@ def test_site_missing_from_table_holds_freight():
     assert code_for_reason(REASON_NO_REGION) == "NO_REGION"
 
 
-def test_empty_address_is_not_in_table():
-    days, _c, _p = _run([od(1, it("a", 5))], addresses={1: ""})
-    assert _day(days).freight_held == REASON_NO_REGION
-    days, _c, _p = _run([od(1, it("a", 5))], addresses=None)
-    assert _day(days).freight_held == REASON_NO_REGION
-
-
 def test_only_the_address_of_a_site_is_matched():
     """주소 사전에 든 다른 칸의 글에 지역 이름이 있어도 그 지역으로 보지 않는다."""
     days, _c, _p = _run([od(1, it("a", 5))], addresses={1: {"address": "충북 청주시 가상로 4", "note": "대구 창고"}})
-    assert _day(days).freight_held == REASON_NO_REGION
+    assert _day(days).freight == 0
 
 
 def test_no_distance_hold_is_not_raised_for_table_workers():
@@ -104,7 +116,7 @@ def test_no_distance_hold_is_not_raised_for_table_workers():
     assert (_day(days).freight, _day(days).freight_held) == (11_000, None)
 
 
-def test_manual_override_covers_the_held_day():
+def test_manual_override_covers_the_day():
     override = DayOverride(day=D, worker="김일", kind=KIND_FREIGHT, amount=44_000, entry_id=7)
     days, checks, _p = _run([od(4, it("a", 5))], day_overrides=[override])
     day = _day(days)
@@ -128,6 +140,14 @@ def test_table_still_waits_for_worker_confirmation():
     day = next(d for d in days if d.worker == "김일" and d.day == AS_DAY)
     assert (day.freight, day.freight_auto, day.freight_region) == (None, 11_000, "대구")
     assert day.freight_held == REASON_FREIGHT_HELD
+
+
+def test_outside_every_region_does_not_wait_for_worker_confirmation():
+    """모두 지정한 지역 밖이면 누가 갔든 0원이다. 보류로 뜨지 않는다."""
+    days, checks, _p = _run([_as_order()], addresses={9: ADDR[4]})
+    day = next(d for d in days if d.worker == "김일" and d.day == AS_DAY)
+    assert (day.freight, day.freight_held) == (0, None)
+    assert not any(ch.reason == REASON_FREIGHT_HELD and ch.worker == "김일" for ch in checks)
 
 
 # --- 설정 검증 -------------------------------------------------------------

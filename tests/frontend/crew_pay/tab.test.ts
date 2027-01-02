@@ -32,7 +32,7 @@ const month = (extra: object): Record<string, Reply> => ({ [`GET ${MONTH_API}`]:
 describe('조회', () => {
   it('달을 받아 조각을 차례대로 그린다', async () => {
     const { calls } = await expectSame({ watchParts: true }) as { calls: unknown[][] };
-    expect(calls.map(([name]) => name)).toEqual(['filters.sync', 'totals.draw', 'table.drawMonth', 'closing.draw', 'issues.load']);
+    expect(calls.map(([name]) => name)).toEqual(['filters.sync', 'totals.draw', 'table.drawMonth', 'closing.draw', 'issues.load', 'detail.askWithoutPanel']);
   });
   it('조각을 모두 돌려도 뼈대가 그린 자리는 같다', () => expectSame({}));
   it('마감한 달은 안내를 보인다', async () => {
@@ -127,7 +127,7 @@ describe('누르기', () => {
   };
   it('줄과 숫자 칸', async () => {
     const { calls } = await expectSame({ watchParts: true }, clickAll) as { calls: unknown[][] };
-    expect(calls.slice(5)).toEqual([
+    expect(calls.slice(6)).toEqual([
       ['detail.open', 'key-b'], ['detail.open', 'key-a'], ['issues.show', { worker: 'key-a' }], ['issues.show'], ['issues.show'],
     ]);
   });

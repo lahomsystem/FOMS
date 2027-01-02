@@ -5,7 +5,7 @@ import { openExtra } from '../entries/extra';
 import { openExtraFix, openExtraRemove } from '../entries/extra-fix';
 import type { ExtraTarget } from '../entries/extra-form';
 import type { ExtraLine } from '../entries/types';
-import type { DayLine } from '../line-types';
+import type { Amount, DayLine } from '../line-types';
 import { canWrite } from '../state';
 import type { Tab } from '../state';
 import type { Day, Person } from '../types';
@@ -59,10 +59,16 @@ export function itemCell(tab: Tab, person: Person, day: string, line: DayLine): 
     ...pickMarks(tab, person, day, line));
 }
 
+/** 나누기 전 자수와 사람 수. 자수를 고쳤으면 고친 뒤의 것이고, 그것을 모르면 나눈 글을 적지 않도록 한 사람으로 본다. */
+function splitOf({ share, item_units: whole, units_overridden: isFixed, shared_units: shared, shared_people: mates }: DayLine): [Amount, number] {
+  if (shared !== undefined) return [shared, Number(mates)];
+  return [whole, !isFixed && Number(share) > 0 ? Math.round(Number(whole) / Number(share)) : 1];
+}
+
 /** 자수와 그 값을 계산한 근거. 여럿이 했으면 나누기 전 자수도 적는다. */
 export function unitsCell(line: DayLine): HTMLTableCellElement {
-  const { units: own, share, item_units: whole, price_label: label, unit_price: price, remake_half: isHalf } = line;
-  const people = Number(share) > 0 ? Math.round(Number(whole) / Number(share)) : 1;
+  const { units: own, price_label: label, unit_price: price, remake_half: isHalf } = line;
+  const [whole, people] = splitOf(line);
   const priceText = price === null || price === undefined ? '1자 단가 없음' : `× ${won(price)}`;
   return add(make('td', 's-ipp-num'),
     make('div', '', `${unitsExact(own)}자`),

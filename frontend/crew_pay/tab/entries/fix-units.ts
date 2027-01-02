@@ -14,11 +14,14 @@ interface Split {
   people: number;
 }
 
-/** 창을 열 때 채울 값. 이미 고친 자수는 사람 수를 곱해 품목 자수가 될 때만 나눈 것으로 본다. */
+/** 창을 열 때 채울 값. 함께 고친 자수는 고친 뒤의 것으로 채운다. 혼자 고친 자수는 사람 수를 곱해 품목 자수가 될 때만 나눈 것으로 본다. */
 export function splitOf(line: DayLine): Split {
   const whole = Number(line.item_units);
   const share = Number(line.share);
   const units = Number(line.units);
+  const shared = Number(line.shared_units);
+  const mates = Number(line.shared_people);
+  if (mates > 1 && Math.abs(shared / mates - units) < 0.01) return { whole: shared, people: mates };
   if (!(whole > 0) || !(units >= 0)) return { whole: line.units, people: 1 };
   const makesWhole = (people: number): boolean => people >= 1 && Math.abs(units * people - whole) < CLOSE;
   const byShare = share > 0 ? Math.max(1, Math.round(whole / share)) : 1;

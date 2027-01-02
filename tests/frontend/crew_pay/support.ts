@@ -87,6 +87,8 @@ export interface Setup {
   tab?: string;
   /** 조각을 부르는 차례만 적고 조각은 돌리지 않는다. */
   watchParts?: boolean;
+  /** 표를 받을 때 기사님 문의는 따로 받지 않는다. 조각 하나만 견줄 때 쓴다. */
+  noInquiries?: boolean;
   isAdmin?: boolean;
   replies?: Record<string, Reply>;
 }
@@ -97,6 +99,7 @@ function openScreen({ search = '', tab = 'installer-pay', isAdmin = false, watch
   server.on(`GET ${MONTH_API}`, () => good(monthData()));
   server.on(`GET ${YEAR_API}`, () => good(yearData()));
   server.on('GET /api/installer-pay/issues', () => good({ items: [], counts: {} }));
+  server.on('GET /api/installer-pay/inquiries', () => good({ inquiries: [], waiting: [] }));
   for (const [route, reply] of Object.entries(replies)) server.on(route, reply);
   const shell = openShell(TEMPLATE, { tab });
   giveHeadRows(shell);
@@ -139,7 +142,7 @@ export function oldNames(): OldNames {
 const OLD_PARTS: Record<string, string> = {
   syncFilters: 'filters.sync', renderKpis: 'totals.draw', renderRows: 'table.drawMonth', renderYearRows: 'table.drawYear',
   renderClose: 'closing.draw', openPanel: 'detail.open', renderPanel: 'detail.draw', closePanel: 'detail.close',
-  showIssues: 'issues.show', loadIssues: 'issues.load',
+  showIssues: 'issues.show', loadIssues: 'issues.load', followInquiries: 'detail.followInquiries', askWithoutPanel: 'detail.askWithoutPanel',
 };
 
 /** 첫 조회 전에 조각이 스스로 준비하는 일은 적지 않는다. */
@@ -157,6 +160,7 @@ export async function openOld(setup: Setup = {}): Promise<Opened> {
       oldFunctions()[old] = (_tab: OldTab, ...values: unknown[]) => record(...values);
     }
   }
+  if (setup.noInquiries) oldFunctions().followInquiries = () => undefined;
   names.run('mountAll');
   await settled();
   return opened;
@@ -185,7 +189,7 @@ export async function openNew(setup: Setup = {}): Promise<Opened> {
 
 /** 옛 탭과 새 탭을 하나씩 만들어 도우미를 바로 부를 수 있게 한다. */
 export async function openBoth(): Promise<{ old: { names: OldNames; tab: OldTab; opened: Opened }; now: { tab: Tab; opened: Opened } }> {
-  const oldOpened = await openOld();
+  const oldOpened = await openOld({ noInquiries: true });
   const names = oldNames();
   const nowOpened = await openNew({ tab: 'other' });
   return {

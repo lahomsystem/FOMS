@@ -102,8 +102,10 @@ export async function reload(tab: Tab): Promise<void> {
   syncAddress(tab);
   if (state.mode !== 'year' && !isMonth(state.month)) return;
   if (!state.shown) show(tab, 'loading');
+  tab.parts.detail.followInquiries();
   try {
     await (state.mode === 'year' ? loadYear : loadMonth)(tab, isLate);
+    tab.parts.detail.askWithoutPanel();
   } catch (error) {
     if (!isLate()) showFailure(tab, error as Error);
   }

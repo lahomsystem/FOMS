@@ -114,7 +114,7 @@ describe('확인 끝', () => {
         return [asking, shown(opened)];
       });
       expect(JSON.stringify(seen)).toContain('문의가 2건 있습니다');
-      expect(requests[requests.length - 3]?.body).toMatchObject({ checked: true });
+      expect(requests.find(({ body }) => body)?.body).toMatchObject({ checked: true });
     });
     it('그만두면 보내지 않고, 곧바로 다시 누르면 문의를 다시 받지 않는다', async () => {
       const { requests } = await expectSame(setup(saved, asked), async (opened) => {

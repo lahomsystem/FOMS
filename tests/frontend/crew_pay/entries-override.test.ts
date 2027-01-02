@@ -56,6 +56,17 @@ describe('여는 모습', () => {
     const cases = [[10, 5, 5], [10, 3.33, 3.33], [10, 5, 2.5], [10, 0, 5], [10, 5, 7], [10, 20, 10], [0, 1, 4], [10, 5, 0.004], [7, null, 3.5], [10, 3.33, -1], [10, 4, 3.33]];
     for (const [item_units, share, units] of cases) await lineSame({ ...LINE, item_units, share, units: units as number }, nothing);
   });
+  it('함께 고친 자수는 고친 뒤의 나누기 전 자수로 채운다', async () => {
+    const seen: string[][] = [];
+    for (const shared of [[17.6, 2, 8.8], [17.5, 3, 5.83], [18.8, 2, 8.8]]) {
+      const line = { ...TEAM, item_units: 15.6, share: 7.8, units: shared[2], units_overridden: true, shared_units: shared[0], shared_people: shared[1] };
+      await lineSame(line, (root) => {
+        seen.push(Array.from(root.querySelectorAll<HTMLInputElement>('.s-ip-fld-cols input'), ({ value }) => value).slice(1));
+      });
+    }
+    expect(seen.filter((_row, at) => at % 2 === 0)).toEqual([['17.6', '2'], ['17.5', '3'], ['8.8', '1']]);
+    expect(seen.filter((_row, at) => at % 2 === 1)).toEqual(seen.filter((_row, at) => at % 2 === 0));
+  });
   it('운임과 채움', async () => {
     const changes = [{}, { far_km: null }, { far_km: 0, freight: 0, freight_auto: 0 }, { freight_entry_id: 77, fill_entry_id: 77, freight_auto: null, fill_auto: undefined }, { units: null, min_units: 4.5 }];
     for (const change of changes) for (const target of ['FREIGHT', 'FILL'] as const) await daySame({ ...DAY_DATA, ...change }, target, nothing);

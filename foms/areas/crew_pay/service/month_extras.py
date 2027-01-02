@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Any, Iterable, Mapping, Optional
 
 from foms.areas.crew_pay.service.classify import price_version
@@ -172,11 +173,33 @@ def decorate_people(people: list[dict[str, Any]], meta: EntryMeta, *, cleared: I
     mark_freight_mates(people)
 
 
-def mark_co_workers(people: list[dict[str, Any]]) -> None:
-    """품목 줄마다 같은 날 · 주문 · 품목을 같이 맡은 다른 분 ``co_workers: [{worker, override_entry_id}]`` 를 붙인다.
+def _before_split(units: list[Decimal]) -> Decimal:
+    """몫들의 합. 몫은 둘째 자리까지라 셋이 나누면 17.49 처럼 모자란다. 다시 나눠 같은 몫이 되는 첫째 자리 수가 있으면 그 수다."""
+    total = sum(units, Decimal(0))
+    tenth = total.quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
+    same = len(set(units)) == 1 and (tenth / len(units)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP) == units[0]
+    return tenth if same else total
 
-    고치기 창이 '같이 시공한 분 줄도 똑같이 바뀝니다'(아무도 안 고침) · '똑같이 / 이 사람만' 고르기(누가 고침)를 가른다.
-    거르기 전 달 전체로 센다. 자수를 못 읽은 분(``pending``)도 같이 맡은 사람으로 센다(고침 없음)."""
+
+def _mark_shared_units(members: list[tuple[Any, Optional[dict]]]) -> None:
+    """자수를 고친 품목이면 줄마다 고친 뒤의 나누기 전 자수 ``shared_units`` 와 나눈 사람 수 ``shared_people`` 을 붙인다.
+
+    ``item_units`` 는 주문의 자수라 고쳐도 그대로다. 자수를 모르는 사람이나 외주가 끼면 합을 알 수 없어 붙이지 않는다."""
+    lines = [ln for _name, ln in members]
+    if len(lines) < 2 or None in lines or not any(ln.get("units_overridden") for ln in lines) \
+            or any(ln.get("with_outsource") for ln in lines):
+        return
+    units = [Decimal(str(ln.get("units") or 0)) for ln in lines]
+    counted = [u for u in units if u > 0]
+    if not counted:
+        return
+    whole = float(_before_split(counted))
+    for ln in lines:
+        ln["shared_units"], ln["shared_people"] = whole, len(counted)
+
+
+def _item_groups(people: list[dict[str, Any]]) -> Iterable[list[tuple[Any, Optional[dict]]]]:
+    """같은 날 · 주문 · 품목을 맡은 ``(이름, 줄)`` 묶음들. 자수를 못 읽은 분(``pending``)은 줄이 None 이다."""
     groups: dict[tuple, list[tuple[Any, Optional[dict]]]] = {}
     for p in people:
         for d in p.get("days") or []:
@@ -184,11 +207,20 @@ def mark_co_workers(people: list[dict[str, Any]]) -> None:
                 groups.setdefault((d.get("day"), ln.get("order_id"), ln.get("item_ref")), []).append((p.get("worker"), ln))
             for x in d.get("pending") or []:
                 groups.setdefault((d.get("day"), x.get("order_id"), x.get("item_ref")), []).append((p.get("worker"), None))
-    for members in groups.values():
+    return groups.values()
+
+
+def mark_co_workers(people: list[dict[str, Any]]) -> None:
+    """품목 줄마다 같은 날 · 주문 · 품목을 같이 맡은 다른 분 ``co_workers: [{worker, override_entry_id}]`` 를 붙인다.
+
+    고치기 창이 '같이 시공한 분 줄도 똑같이 바뀝니다'(아무도 안 고침) · '똑같이 / 이 사람만' 고르기(누가 고침)를 가른다.
+    거르기 전 달 전체로 센다. 자수를 못 읽은 분(``pending``)도 같이 맡은 사람으로 센다(고침 없음)."""
+    for members in _item_groups(people):
         for _name, ln in members:
             if ln is not None:
                 ln["co_workers"] = [{"worker": n, "override_entry_id": (x or {}).get("override_entry_id")}
                                     for n, x in members if x is not ln]
+        _mark_shared_units(members)
 
 
 # --------------------------------------------------------------------------- #
@@ -254,6 +286,10 @@ def fill_snapshot(db: Any, people: list[dict[str, Any]], settings: Mapping[str, 
                 d = _with_totals(d)
             days.append(d)
         p["days"] = days
+    for members in _item_groups(people):   # 모두 사본에 있을 때만 — 빠진 분이 있으면 합이 틀린다
+        if all(ln is not None and "shared_units" not in ln and len(ln.get("co_workers") or []) + 1 == len(members)
+               for _name, ln in members):
+            _mark_shared_units(members)
 
 
 def _kept_day(d: Mapping[str, Any], lines: list[Mapping[str, Any]]) -> dict[str, Any]:

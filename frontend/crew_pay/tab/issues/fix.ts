@@ -107,7 +107,7 @@ const FIXES: Readonly<Record<string, (cell: Cell) => void>> = {
   NOT_INSTALL: fixLine,
   FILL_HELD: fixDay('FILL'),
   FREIGHT_HELD: fixDay('FREIGHT'),
-  // 지역 운임표에 없는 곳도 그날 운임을 직접 넣어 푼다.
+  // 주소가 없어 지역을 모르는 날도 그날 운임을 직접 넣어 푼다.
   NO_REGION: fixDay('FREIGHT'),
 };
 

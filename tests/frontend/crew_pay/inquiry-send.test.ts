@@ -12,7 +12,7 @@ import { person } from './table-support';
 
 fixToday();
 
-const DONE = inquiry(1, { status: 'ANSWERED', answer: '고쳤습니다', answered_by_name: '회계 담당', answered_at: '2026-12-20 09:59' });
+const DONE = inquiry(1, { status: 'DONE' });
 const saves = (seen: Seen) => seen.requests.filter(({ method }) => method === 'PUT');
 const saved: Record<string, Reply> = { [PUT]: () => good({ id: 1 }) };
 
@@ -27,7 +27,7 @@ describe('답 보내기', () => {
     expect(textOfScreen(seen)).toContain('답을 적어 주세요.');
     expect(textOfScreen(seen)).toContain('초점 TEXTAREA');
   });
-  it('보내면 목록을 다시 받아 답한 모습으로 바꾼다', async () => {
+  it('보내면 목록을 다시 받아 그 문의를 치운다', async () => {
     const seen = await seenSame(drawing, setupOf([inquiry(1), inquiry(2)], { replies: saved }), async ({ type, press, answer }) => {
       await settled();
       type(ANSWER, '  고쳤습니다 ');
@@ -36,7 +36,8 @@ describe('답 보내기', () => {
     });
     expect(saves(seen)[0]?.body).toEqual({ answer: '고쳤습니다' });
     expect(textOfScreen(seen)).toContain('기사님 폰으로 답을 보냈습니다.');
-    expect(textOfScreen(seen)).toContain('답한 사람 회계 담당 · 오늘 09:59');
+    expect(textOfScreen(seen)).toContain('답을 기다리는 문의 1건');
+    expect(textOfScreen(seen)).not.toContain('data-inquiry=1');
   });
   it('보내는 동안 단추를 잠가 두 번 보내지 않는다', async () => {
     let late = delayed();
@@ -67,14 +68,14 @@ describe('답 보내기', () => {
     expect(textOfScreen(seen)).toContain('s-ipq-say is-bad');
     expect(textOfScreen(seen)).toContain('value:확인했습니다');
   });
-  it('다른 사람이 먼저 답했으면 그 답을 보인다', async () => {
+  it('다른 사람이 먼저 답했으면 그 문의를 치운다', async () => {
     const seen = await seenSame(drawing, setupOf([inquiry(1)], { replies: { [PUT]: () => bad(409, '이미 답한 문의입니다.') } }), async ({ type, press, answer }) => {
       await settled();
       type(ANSWER, '늦은 답');
       answer(LIST, listOf(DONE));
       await press(SEND);
     });
-    expect(textOfScreen(seen)).toMatch(/s-ipq-anstx.*\n *"고쳤습니다"/);
+    expect(textOfScreen(seen)).not.toContain('s-ipq');
   });
   it('먼저 온 답을 다시 받지 못해도 글은 남는다', () =>
     drawnSame(drawing, setupOf([inquiry(1)], { replies: { [PUT]: () => bad(409, '이미 답한 문의입니다.') } }), async ({ type, press, answer }) => {

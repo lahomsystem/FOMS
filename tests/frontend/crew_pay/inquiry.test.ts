@@ -57,17 +57,18 @@ describe('무엇을 물었는지', () => {
 });
 
 describe('상자의 글', () => {
-  const done = { status: 'ANSWERED', answer: '고쳤습니다', answered_by_name: '회계 담당', answered_at: '2026-12-20 09:30' };
+  const done = { status: 'DONE' };
   const cases: [string, object][] = [
-    ['답함', done], ['답한 사람 모름', { ...done, answered_by_name: null, answered_at: null }], ['답 글 없음', { ...done, answer: null }],
     ['오늘 보냄', { created_at: '2026-12-20 08:01' }], ['어제 보냄', { created_at: '2026-12-19 23:59' }],
     ['때 없음', { created_at: null }], ['때가 이상함', { created_at: '어제' }], ['까닭과 글 없음', { reason_label: null, message: '' }],
     ['꺾쇠가 든 글', { message: '<b>굵게</b> & "따옴표"' }],
   ];
   it.each(cases)('%s', (_name, extra) => drawnSame(drawing, setupOf([inquiry(1, extra)])));
-  it('답한 것만 있으면 기다리는 문의가 없다고 적는다', async () => {
-    const seen = await seenSame(drawing, setupOf([inquiry(1, done)]));
-    expect(textOfScreen(seen)).toContain('답을 기다리는 문의가 없습니다.');
+  it('답한 문의는 보이지 않는다', async () => {
+    const both = await seenSame(drawing, setupOf([inquiry(1, done), inquiry(2)]));
+    expect(textOfScreen(both)).toContain('답을 기다리는 문의 1건');
+    expect(textOfScreen(both)).not.toContain('data-inquiry=1');
+    expect(textOfScreen(await seenSame(drawing, setupOf([inquiry(1, done)])))).not.toContain('s-ipq');
   });
   it('남의 문의만 있거나 하나도 없으면 아무것도 그리지 않는다', async () => {
     const seen = await seenSame(drawing, setupOf([inquiry(1, { worker_key: 'key-나루' })]));
@@ -96,8 +97,8 @@ describe('받아 오기', () => {
       await settled();
     });
     expect(reads(seen)).toBe(2);
-    expect(textOfScreen(seen, '받는 중')).toContain('기사님 문의 1건');
-    expect(textOfScreen(seen)).toContain('기사님 문의 2건');
+    expect(textOfScreen(seen, '받는 중')).toContain('답을 기다리는 문의 1건');
+    expect(textOfScreen(seen)).toContain('답을 기다리는 문의 2건');
   });
   it.each([['끊김', cut], ['오류 화면', page(500)], ['거절', bad(403, '볼 수 없습니다.')]])('못 받으면 창을 그대로 둔다: %s', (_name, answer) =>
     drawnSame(drawing, setupOf([], { replies: { [LIST]: () => answer } })));
@@ -113,7 +114,7 @@ describe('받아 오기', () => {
       look('나루');
     });
     expect(reads(seen)).toBe(1);
-    expect(textOfScreen(seen, '나루')).toContain('기사님 문의 1건');
+    expect(textOfScreen(seen, '나루')).toContain('답을 기다리는 문의 1건');
     expect(textOfScreen(seen, '나루')).not.toContain('data-inquiry=1');
   });
   it('앞서 연 기사님의 늦은 답은 새로 연 기사님의 달과 알림을 건드리지 않는다', async () => {
@@ -135,7 +136,7 @@ describe('받아 오기', () => {
       await settled();
       expect(state.askId).toBe(2);
     });
-    expect(textOfScreen(seen)).toContain('기사님 문의 1건');
+    expect(textOfScreen(seen)).toContain('답을 기다리는 문의 1건');
     expect(textOfScreen(seen)).toContain('is-ask');
   });
   it('받는 사이 창을 닫거나 그 기사님이 자료에서 빠지면 그리지 않는다', async () => {
@@ -187,13 +188,13 @@ describe('알림에서 온 문의', () => {
   beforeEach(() => {
     scrolled.length = 0;
     vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(function record(this: Element, how) {
-      scrolled.push(`${this.getAttribute('data-inquiry')} ${JSON.stringify(how)}`);
+      scrolled.push(`${this.getAttribute('data-inquiry') ?? this.querySelector('b')?.textContent} ${JSON.stringify(how)}`);
     });
     return () => { vi.restoreAllMocks(); };
   });
   const wait = () => new Promise((resolve) => { setTimeout(resolve, 5); });
 
-  it('그 상자를 눈에 띄게 하고 한 번만 내려간다', async () => {
+  it('그 줄과 상자를 눈에 띄게 하고 한 번만 내려간다', async () => {
     const seen = await seenSame(drawing, setupOf([inquiry(1), inquiry(2)], { state: { askId: 2 } }), async ({ draw }) => {
       await settled();
       await wait();
@@ -201,9 +202,9 @@ describe('알림에서 온 문의', () => {
       await wait();
     });
     expect(textOfScreen(seen)).toContain('s-ipq is-ask');
-    expect(scrolled).toEqual(['2 {"block":"center"}', '2 {"block":"center"}']); // 옛것 한 번, 새것 한 번
+    expect(scrolled).toEqual(['11/05 {"block":"center"}', '11/05 {"block":"center"}']); // 옛것 한 번, 새것 한 번
   });
-  it('내려가기 전에 다시 그리면 새 상자로 내려간다', async () => {
+  it('내려가기 전에 다시 그리면 새 줄로 내려간다', async () => {
     await drawnSame(drawing, setupOf([inquiry(1)], { state: { askId: 1 }, body: TABLE }), async ({ draw, look }) => {
       await settled();
       draw();
@@ -228,5 +229,16 @@ describe('알림에서 온 문의', () => {
     expect(asked).toEqual([null, null, 77, null, null, 77]);
     expect(scrolled).toEqual([]);
   });
+  it('줄을 못 찾은 문의면 상자로 내려간다', async () => {
+    await drawnSame(drawing, setupOf([inquiry(1, { line_ref: { day: '2026-11-30' } })], { state: { askId: 1 } }), async () => {
+      await settled();
+      await wait();
+    });
+    expect(scrolled).toEqual(['1 {"block":"center"}', '1 {"block":"center"}']);
+  });
+  it('그사이 누가 답했으면 이미 답한 문의라고 알린다', async () => {
+    const seen = await seenSame(drawing, setupOf([inquiry(1, { status: 'DONE' })], { state: { askId: 1 } }));
+    expect(textOfScreen(seen)).toContain('이미 답한 문의입니다.');
+    expect(scrolled).toEqual([]);
+  });
 });
-

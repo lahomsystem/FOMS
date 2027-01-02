@@ -304,6 +304,7 @@ _CODE = {
         "foms.areas.crew_pay.service.month_view:_people_rows",
     ),
     "month_view": ("foms.services.installer_pay.month_view", "foms.areas.crew_pay.service.month_view"),
+    "day_closing": ("foms.services.installer_pay.day_closing", "foms.areas.crew_pay.service.day_closing"),
     # names
     "names_for_item": (
         "foms.services.installer_pay.names:names_for_item",

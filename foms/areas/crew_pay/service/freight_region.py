@@ -6,8 +6,11 @@ from typing import Any, Iterable, Mapping, Optional
 
 from foms.areas.crew_pay.schemas.worker_key import norm_name
 
-__all__ = ["REASON_NO_REGION", "compact", "region_freight", "region_table"]
-REASON_NO_REGION = "지역 운임표에 없는 곳"
+__all__ = ["OUTSIDE_REGION", "REASON_NO_REGION", "compact", "region_freight", "region_table"]
+REASON_NO_REGION = "주소가 없어 지역 운임을 못 정함"
+
+#: 그날 간 곳이 모두 표에 없을 때 지역 이름 자리에 적는 글. 운임은 0원이다.
+OUTSIDE_REGION = "지정한 지역 밖"
 
 #: ``(공백 뺀 지역 이름, 지역 이름, 금액)`` — 긴 이름이 먼저 맞도록 길이 내림차순으로 둔다.
 RegionTable = list[tuple[str, str, int]]
@@ -44,19 +47,26 @@ def region_table(config: Optional[Mapping[str, Any]], worker_key: str) -> Region
 
 
 def _site_address(value: Any) -> str:
-    """``addresses`` 값은 주소 글이거나 ``{"address": 글}`` 사전이다."""
-    return str(value.get("address") or "") if isinstance(value, Mapping) else str(value or "")
+    """공백을 뺀 현장 주소. ``addresses`` 값은 주소 글이거나 ``{"address": 글}`` 사전이다.
+
+    새 주문은 주소를 모르면 '-' 로 채워 두므로, 글자가 하나도 없거나 '미정'이면 빈 주소로 본다.
+    """
+    address = compact(value.get("address") if isinstance(value, Mapping) else value)
+    return address if address != "미정" and any(c.isalnum() for c in address) else ""
 
 
 def region_freight(sites: Iterable[int], addresses: Optional[Mapping[int, Any]], table: RegionTable
                    ) -> Optional[tuple[str, int]]:
-    """그날 현장들의 표 운임 → ``(맞은 지역 이름, 금액)``(가장 큰 금액의 것). 한 곳이라도 표에 없으면 None."""
+    """그날 현장들의 표 운임 → ``(맞은 지역 이름, 금액)``(가장 큰 금액의 것).
+
+    표에 없는 곳은 0원이다. 그날 간 곳이 모두 표에 없으면 ``(OUTSIDE_REGION, 0)``, 주소가 빈 곳이 있으면 None.
+    """
     best: Optional[tuple[str, int]] = None
     for order_id in sites:
-        address = compact(_site_address((addresses or {}).get(order_id)))
-        found = next(((label, amount) for key, label, amount in table if key in address), None)
-        if found is None:
+        address = _site_address((addresses or {}).get(order_id))
+        if not address:
             return None
-        if best is None or found[1] > best[1]:
+        found = next(((label, amount) for key, label, amount in table if key in address), None)
+        if found is not None and (best is None or found[1] > best[1]):
             best = found
-    return best
+    return best or (OUTSIDE_REGION, 0)

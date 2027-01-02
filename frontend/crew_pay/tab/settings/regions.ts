@@ -5,7 +5,7 @@ import { numberInput, textInput } from '../fields';
 import type { RegionFreight, WorkerSetting } from '../types';
 import { actions, button, cell, marked, markedRow, moneyOf, settingTable, valueOf } from './kit';
 
-const LEAD = "현장 주소에 이 지역 이름이 들어 있으면 거리 대신 이 운임을 씁니다. 표에 없는 곳은 '확인 필요'에서 직접 넣습니다.";
+const LEAD = "현장 주소에 이 지역 이름이 들어 있으면 거리 대신 이 운임을 씁니다. 표에 없는 곳은 0원입니다.";
 
 function regionLine({ region, amount }: Partial<RegionFreight>, worker: string): HTMLTableRowElement {
   return add(

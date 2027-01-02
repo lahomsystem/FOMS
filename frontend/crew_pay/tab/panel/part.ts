@@ -1,5 +1,6 @@
 /** 표에서 기사님을 누르면 열리는 오른쪽 내역 창. */
 
+import { onNotification } from '../../../shell/live';
 import { syncAddress } from '../address';
 import { drawBranch } from '../branch/panel';
 import { add, chip, make } from '../dom';
@@ -9,14 +10,17 @@ import type { Tab } from '../state';
 import type { Person } from '../types';
 import { adjustBox, panelNotices } from './adjust';
 import { drawAdvances } from './advance';
+import { askWithoutPanel } from './alone';
 import { dayTable } from './day-table';
 import { CLOSE, panelHead, STEP } from './head';
-import { drawInquiries } from './inquiry';
+import { drawInquiries, followInquiries } from './inquiry';
 import { drawManualLines } from './manual';
 import { keepPlace, placeTop } from './place';
 import { gatherButtons, listenToMenus } from './row-menu';
 import { addTickColumn } from './ticks';
 
+/** 기사님이 시공비를 물었다는 알림의 종류. */
+const NEW_INQUIRY = 'INSTALLER_PAY_INQUIRY';
 /** 여기를 누르면 창을 닫지 않는다. 그 밖의 빈 곳을 누르면 닫는다. */
 const KEEP_OPEN = '[data-settlement-ip-panel], [data-settlement-ip-dbackdrop], tr[data-settlement-ip-row], '
   + 'button, a, input, select, textarea, label, option';
@@ -136,10 +140,15 @@ export function detailPart(tab: Tab): Parts['detail'] {
   listenToMenus(tab);
   listen(tab);
   keepPlace(tab);
+  tab.stops.push(onNotification(({ notification_type: type }) => {
+    if (type === NEW_INQUIRY && tab.state.loaded) followInquiries(tab);
+  }));
   return {
     open: (workerKey) => open(tab, workerKey),
     draw: () => draw(tab),
     close: () => close(tab),
+    followInquiries: () => followInquiries(tab),
+    askWithoutPanel: () => askWithoutPanel(tab),
     placeTop: () => placeTop(tab),
   };
 }

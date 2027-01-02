@@ -25,6 +25,8 @@ export interface Parts {
   filters: {
     /** 거르기 줄의 칸들을 지금 상태에 맞춘다. */
     sync(): void;
+    /** 그 달을 달 보기로 연다. 자료를 다 받아 그린 뒤에 끝난다. */
+    showMonth(month: string): Promise<void>;
   };
   totals: { draw(): void };
   table: {
@@ -40,6 +42,10 @@ export interface Parts {
     open(workerKey: string): void;
     draw(): void;
     close(): void;
+    /** 기사님 문의를 새로 받아 표 위 띠와 열린 창에 보인다. */
+    followInquiries(): void;
+    /** 고른 문의의 기사님이 그 달 표에 없으면 표 위에 답 적는 상자를 보인다. */
+    askWithoutPanel(): void;
     /** 내역 창과 표 머리를 화면 위쪽 줄 바로 밑에 맞춘다. */
     placeTop(): void;
   };
@@ -60,12 +66,12 @@ const nothing = (): void => undefined;
 
 export function emptyParts(): Parts {
   return {
-    filters: { sync: nothing },
+    filters: { sync: nothing, showMonth: () => Promise.resolve() },
     totals: { draw: nothing },
     table: { drawMonth: nothing, drawYear: nothing, markOpen: nothing },
     closing: { draw: nothing },
     charts: { draw: nothing },
-    detail: { open: nothing, draw: nothing, close: nothing, placeTop: nothing },
+    detail: { open: nothing, draw: nothing, close: nothing, followInquiries: nothing, askWithoutPanel: nothing, placeTop: nothing },
     issues: { show: nothing, load: nothing, hide: nothing, confirmVisit: nothing },
     settings: { open: nothing },
   };

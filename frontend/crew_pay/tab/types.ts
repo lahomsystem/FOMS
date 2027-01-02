@@ -195,7 +195,9 @@ export interface Closing {
 /** 기사님이 보낸 문의. */
 export interface Inquiry {
   id: number;
+  month: string;
   worker_key: string;
+  worker_name: string;
   status: string;
   created_at?: string | null;
   /** 문의한 날짜와 품목. 달 전체를 물었으면 비어 있다. */
@@ -203,9 +205,6 @@ export interface Inquiry {
   customer_name?: string | null;
   reason_label?: string | null;
   message?: string | null;
-  answer?: string | null;
-  answered_by_name?: string | null;
-  answered_at?: string | null;
 }
 
 export type InquiryTarget = Partial<Pick<DayLine, 'order_id' | 'item_ref' | 'item_name'>> & { day?: string | null; amount?: number | null };

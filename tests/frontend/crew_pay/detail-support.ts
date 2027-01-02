@@ -66,14 +66,14 @@ export const plain = (worker: string, extra: object = {}): object => busy({
   days: [day('2026-11-03', { lines: [line({ order_id: 41, co_workers: [{ worker: '홍길동', worker_key: 'key-홍길동' }] })] })], ...extra,
 });
 
-export const INQUIRY = { id: 95, status: 'OPEN', worker_key: 'key-홍길동', line_ref: { day: '2026-11-05', order_id: 31, item_ref: 'a', item_name: '붙박이장' }, reason_label: '자수', message: '자수가 다른 것 같습니다', created_at: '2026-11-21 08:00' };
+export const INQUIRY = { id: 95, status: 'OPEN', month: '2026-11', worker_key: 'key-홍길동', worker_name: '홍길동', line_ref: { day: '2026-11-05', order_id: 31, item_ref: 'a', item_name: '붙박이장' }, reason_label: '자수', message: '자수가 다른 것 같습니다', created_at: '2026-11-21 08:00' };
 const PRICES = [{ effective_date: '2026-01-01', freight: { free_km: 60 } }, { effective_date: '2026-11-06', freight: { free_km: 90 } }];
 export const settings = (): object => ({ version: 3, settings: { workers: [{ name: '홍길동' }, { name: '김철수' }, { name: '이영희' }], price_versions: PRICES }, workers: [{ name: '홍길동' }, { name: '김철수' }, { name: '이영희' }], price_versions: PRICES });
 
 export const PEOPLE = (): object[] => [busy(), plain('김철수'), plain('이영희', { tax_type: null, tax: null, pay: null, days: undefined })];
 export const replies = (month: object = {}, more: Record<string, Reply> = {}): Record<string, Reply> => ({
   ...monthReply({ people: PEOPLE(), ...month }),
-  [`GET ${INQUIRIES}`]: () => good({ inquiries: [INQUIRY] }),
+  [`GET ${INQUIRIES}`]: () => good({ inquiries: [INQUIRY], waiting: [INQUIRY] }),
   [`GET ${SETTINGS_API}`]: () => good(settings()),
   [`POST ${ENTRIES_API}`]: () => good({}),
   ...more,

@@ -73,7 +73,7 @@ interface Side {
 }
 
 async function oldSide(drawing: Drawing, body: string): Promise<Side> {
-  const { root, shell } = await openOld();
+  const { root, shell } = await openOld({ noInquiries: true });
   const functions = (window as unknown as { FomsSettleInstallerPay: OldFunctions }).FomsSettleInstallerPay;
   const tab = (functions.mounts as unknown as OldTab[])[0] as OldTab;
   const state = tab.state as Partial<State>;

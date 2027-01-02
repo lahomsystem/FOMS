@@ -63,7 +63,7 @@ function leaveMonth({ parts, state }: Tab, month: string): void {
   if (state.panelKey) parts.detail.close();
 }
 
-function setMonth(tab: Tab, month: string): void {
+async function setMonth(tab: Tab, month: string): Promise<void> {
   const { state } = tab;
   if (!isMonth(month)) return;
   leaveMonth(tab, month);
@@ -71,13 +71,13 @@ function setMonth(tab: Tab, month: string): void {
   if (state.mode === 'day') state.day = defaultDay(state);
   fillYearMonth(tab);
   sync(tab);
-  void reload(tab);
+  await reload(tab);
 }
 
-function setQuickMonth(tab: Tab, name: string): void {
+function showMonth(tab: Tab, month: string): Promise<void> {
   tab.state.mode = 'month';
   tab.state.day = '';
-  setMonth(tab, quickMonth(name));
+  return setMonth(tab, month);
 }
 
 function setView(tab: Tab, view: string): void {
@@ -88,7 +88,7 @@ function setView(tab: Tab, view: string): void {
 
 const PRESSED: Readonly<Record<string, (tab: Tab, value: string) => void>> = {
   mode: setMode,
-  quick: setQuickMonth,
+  quick: (tab, name) => { void showMonth(tab, quickMonth(name)); },
   view: setView,
   'settings-open': (tab) => { tab.parts.settings.open(); },
 };
@@ -113,7 +113,7 @@ function listenToBoxes(tab: Tab): void {
       void reload(tab);
     });
   };
-  boxes.month.addEventListener('change', () => { setMonth(tab, boxes.month.value); });
+  boxes.month.addEventListener('change', () => { void setMonth(tab, boxes.month.value); });
   reloadOnChange(boxes.year, (year) => { state.year = year; });
   reloadOnChange(boxes.day, (day) => { state.day = day; });
   reloadOnChange(boxes.status, (status) => { state.status = status as State['status']; });
@@ -129,5 +129,5 @@ export function filtersPart(tab: Tab): Parts['filters'] {
   listenToButtons(tab);
   listenToBoxes(tab);
   listenToWorkers(tab);
-  return { sync: () => { sync(tab); } };
+  return { sync: () => { sync(tab); }, showMonth: (month) => showMonth(tab, month) };
 }

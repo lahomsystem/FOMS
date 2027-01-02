@@ -11,7 +11,8 @@ export const LIST = `GET ${INQUIRIES}`;
 export const PUT = `PUT ${INQUIRIES}/1`;
 export const ANSWER = '[data-inquiry="1"] textarea';
 export const SEND = '[data-inquiry="1"] .s-ipq-btn--p';
-export const FIX = '[data-inquiry="1"] .s-ipq-btn:not(.s-ipq-btn--p)';
+export const GO = '[data-inquiry="1"] .s-ipq-btns button:nth-of-type(2)';
+export const FIX = '[data-inquiry="1"] .s-ipq-btns button:last-of-type';
 
 export const drawing: Drawing = {
   old: (functions, tab, who, panel, body) => { functions.inquiryPanel?.(tab, who, panel, body); },
@@ -20,12 +21,12 @@ export const drawing: Drawing = {
 
 export function inquiry(id: number, extra: object = {}): object {
   return {
-    id, worker_key: 'key-가람', status: 'OPEN', created_at: `2026-12-16 14:0${id}`, reason_label: '자수가 달라요',
+    id, month: '2026-11', worker_key: 'key-가람', worker_name: '가람', status: 'OPEN', created_at: `2026-12-16 14:0${id}`, reason_label: '자수가 달라요',
     message: `문의 ${id}`, line_ref: { day: '2026-11-05', order_id: 11, item_ref: 'a', item_name: '붙박이장' }, ...extra,
   };
 }
 
-export const listOf = (...inquiries: object[]): Reply => () => good({ inquiries: structuredClone(inquiries) });
+export const listOf = (...inquiries: object[]): Reply => () => good({ inquiries: structuredClone(inquiries), waiting: [] });
 
 const line = (order: number | null, ref: string, name: string, amount: number): object => ({
   order_id: order, item_ref: ref, item_name: name, amount, auto_amount: amount, customer_name: '손님한', units: 2,

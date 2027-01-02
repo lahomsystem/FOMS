@@ -23,7 +23,8 @@ _DAY_KEYS = ("day", "units", "units_filled", "units_floor", "min_units", "fill",
              "freight_overridden", "freight_auto", "far_km", "total")
 _LINE_KEYS = {
     "lines": ("order_id", "item_name", "units", "item_units", "amount", "checks", "counts_for_day", "overridden",
-              "units_overridden", "override_entry_id", "auto_amount", "remake_half"),
+              "units_overridden", "override_entry_id", "auto_amount", "remake_half",
+              "shared_units", "shared_people"),
     "as_lines": ("order_id", "worker", "amount", "absent", "checks", "as_content"),
     "remake_lines": ("order_id", "items", "amount", "decided"),
     "manuals": ("order_id", "item_name", "units", "work", "freight"),

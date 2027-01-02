@@ -16,6 +16,9 @@ export interface DayLine {
   item_units?: Amount;
   /** 여럿이 나눈 이 사람 몫의 자수. 직접 고치기 전 값이다. */
   share?: Amount;
+  /** 자수를 고친 품목의 나누기 전 자수와 나눈 사람 수. */
+  shared_units?: number;
+  shared_people?: number;
   /** 이 사람이 한 자수. */
   units?: Amount;
   unit_price?: Amount;

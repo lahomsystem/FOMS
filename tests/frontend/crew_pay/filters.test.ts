@@ -181,7 +181,7 @@ describe('찾기와 보기', () => {
       await press(opened.root, slot('view', 'all'));
       return seen;
     });
-    expect(requests).toHaveLength(1);
+    expect(requests.map(({ path }) => path).sort()).toEqual(['/api/installer-pay/inquiries', MONTH_API]);
   });
 });
 

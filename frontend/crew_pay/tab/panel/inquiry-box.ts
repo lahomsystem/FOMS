@@ -1,6 +1,6 @@
-/** 기사님 문의 하나를 보이는 상자. 답하지 않은 문의에는 답을 적는 칸이 있다. */
+/** 답을 기다리는 기사님 문의 하나를 보이고 답을 적는 상자. */
 
-import { add, chip, make, orderLink } from '../dom';
+import { add, make, orderLink } from '../dom';
 import { openFix } from '../entries/override';
 import { INQUIRIES_URL, refreshInquiries } from '../inquiry-list';
 import { RequestFailed, request } from '../server';
@@ -8,10 +8,13 @@ import { canWrite } from '../state';
 import type { Tab } from '../state';
 import { toast } from '../toast';
 import type { Inquiry, Person } from '../types';
+import { goInquiry } from '../waiting';
 import { shortDay, weekday, won } from '../words';
 import { findLine } from './inquiry-line';
 import { koreanToday, textButton } from './small-table';
 
+/** 답을 보냈다. '내 할 일' 서랍이 이 문의를 바로 뺀다. */
+const ANSWERED = 'foms:pay-inquiry-answered';
 const MAX_ANSWER = 1000;
 const MIN_PHONE_DIGITS = 8;
 
@@ -62,6 +65,7 @@ function lock({ buttons }: ReplyForm, locked: boolean): void {
 async function save(tab: Tab, inquiry: Inquiry, answer: string, redraw: () => void): Promise<void> {
   await request('PUT', `${INQUIRIES_URL}/${encodeURIComponent(inquiry.id)}`, { answer });
   draftsOf(tab).delete(inquiry.id);
+  document.dispatchEvent(new CustomEvent(ANSWERED));
   // 저장한 답에는 답한 사람의 이름이 없어 목록을 다시 받는다.
   await refreshInquiries(tab, tab.state.month);
   redraw();
@@ -127,19 +131,13 @@ function answerBox(tab: Tab, inquiry: Inquiry): HTMLTextAreaElement {
 function addReplyForm(box: HTMLElement, tab: Tab, person: Person, inquiry: Inquiry, redraw: () => void): void {
   const form: ReplyForm = { text: answerBox(tab, inquiry), buttons: [], note: make('div', 's-ipq-say') };
   form.note.hidden = true;
-  form.buttons.push(
-    textButton('s-ipq-btn s-ipq-btn--p', '답 보내기', () => { void send(tab, inquiry, form, redraw); }),
-    fixButton(tab, person, inquiry),
-  );
+  const answer = textButton('s-ipq-btn s-ipq-btn--p', '답 보내기', () => { void send(tab, inquiry, form, redraw); });
+  const fix = fixButton(tab, person, inquiry);
+  form.buttons.push(answer, fix);
+  // 표에 없는 기사님이면 갈 줄이 없다.
+  const go = !!inquiry.line_ref?.day && !!person.days && textButton('s-ipq-btn', '이 시공비로 가기', () => { void goInquiry(tab, inquiry); });
   const phone = phoneOf(person);
-  add(box, form.text, add(make('div', 's-ipq-btns'), ...form.buttons, phone ? phoneLink(phone) : null), form.note);
-}
-
-function answerOf({ answer, answered_at, answered_by_name }: Inquiry): HTMLElement {
-  const when = answered_at ? ` · ${stampText(answered_at)}` : '';
-  return add(make('div', 's-ipq-ans'),
-    make('div', 's-ipq-anstx', answer ?? ''),
-    make('div', 's-ipq-ansby', `답한 사람 ${answered_by_name || '회계팀'}${when}`));
+  add(box, form.text, add(make('div', 's-ipq-btns'), answer, go, fix, phone ? phoneLink(phone) : null), form.note);
 }
 
 /** 물은 날 · 주문 · 고객 · 제품 · 금액. 줄을 고르지 않은 문의는 "12월 전체"처럼 쓴다. */
@@ -155,14 +153,11 @@ function aboutLine(tab: Tab, { line_ref: target, customer_name: customer }: Inqu
 
 /** `redraw` 는 답을 보낸 뒤 창에 있는 문의를 모두 다시 그린다. */
 export function inquiryBox(tab: Tab, person: Person, inquiry: Inquiry, redraw: () => void): HTMLElement {
-  const isOpen = inquiry.status === 'OPEN';
-  const box = make('div', `s-ipq${isOpen ? '' : ' is-done'}${tab.state.askId === inquiry.id ? ' is-ask' : ''}`);
+  const box = make('div', `s-ipq${tab.state.askId === inquiry.id ? ' is-ask' : ''}`);
   box.setAttribute('data-inquiry', String(inquiry.id));
   const who = add(make('span', 's-ipq-who'), icon('far fa-comment-dots'), ` ${person.worker} 기사님 문의 · ${stampText(inquiry.created_at)}`);
-  const reason = inquiry.reason_label ? ` · ${inquiry.reason_label}` : null;
-  add(box, add(make('div', 's-ipq-head'), who, reason, !isOpen && chip('답함', 'ok')), aboutLine(tab, inquiry));
+  add(box, add(make('div', 's-ipq-head'), who, inquiry.reason_label ? ` · ${inquiry.reason_label}` : null), aboutLine(tab, inquiry));
   if (inquiry.message) add(box, make('div', 's-ipq-msg', `"${inquiry.message}"`));
-  if (isOpen) addReplyForm(box, tab, person, inquiry, redraw);
-  else add(box, answerOf(inquiry));
+  addReplyForm(box, tab, person, inquiry, redraw);
   return box;
 }

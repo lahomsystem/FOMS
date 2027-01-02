@@ -46,6 +46,10 @@ export interface State {
   pendingOpen: string;
   /** 알림을 눌러 들어온 기사님 문의 번호. */
   askId: number | null;
+  /** `askId` 의 줄까지 이미 내려가 봤다. */
+  askSeen: boolean;
+  /** 화면의 단추로 `askId` 를 골랐다. 줄을 못 찾으면 알려 준다. */
+  askPressed: boolean;
   /** 지사 내역 창에서 고른 보기. */
   branchView: 'all' | 'measure' | 'install';
   /** 마감 띠 아래의 안내. 내역 창에도 보인다. */
@@ -114,7 +118,7 @@ function firstState(): State {
   return {
     mode: 'month', year: month.slice(0, 4), month, day: '', picked: null, status: 'all', query: '', view: 'all',
     data: null, names: [], workDays: [], order: [], panelKey: null, loadNumber: 0, loaded: false, shown: false,
-    pickedFromAddress: false, pendingOpen: '', askId: null, branchView: 'all', closeMessage: null,
+    pickedFromAddress: false, pendingOpen: '', askId: null, askSeen: false, askPressed: false, branchView: 'all', closeMessage: null,
   };
 }
 

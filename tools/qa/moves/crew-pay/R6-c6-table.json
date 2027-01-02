@@ -13,7 +13,7 @@
       "about": "기사가 보낸 문의를 달마다 받아 두고, 답하지 않은 문의가 있으면 확인 끝을 누를 때 묻는다.",
       "from": [
         "static/js/settlement/installer-pay-inquiry.js:refresh as refreshInquiries",
-        "static/js/settlement/installer-pay-inquiry.js:mine as inquiriesOf",
+        "static/js/settlement/installer-pay-inquiry.js:mine as waitingOf",
         "static/js/settlement/installer-pay-inquiry.js:P.inquiryGuard as askIfUnanswered",
         "static/js/settlement/installer-pay-inquiry.js:apiUrl",
         "static/js/settlement/installer-pay-inquiry.js:monthOf"

@@ -41,6 +41,9 @@ const LINE_VALUES: Record<string, unknown[]> = {
   units: ['1.75', 0, null, 3],
   share: ['1.75', 0, null, undefined],
   item_units: ['3.5', 0, null, undefined],
+  units_overridden: [undefined, undefined, true],
+  shared_units: [undefined, undefined, 17.6],
+  shared_people: [2, 1],
   unit_price: [30000, 0, null],
   price_label: [undefined, '1식', ''],
   amount: [105000, 0, null, -2000],
@@ -147,4 +150,18 @@ it.each([true, false])('설정이 늦게 오면 그때 다시 그린다. 그새 
     return [before, freightText(opened.root), panelNow(opened)];
   });
   expect((seen as string[]).slice(0, 2)).toEqual(['70km · 수원시', isClosed ? '' : '70km · 수원시 · 60km 미만']);
+});
+
+it.each<[string, object, string]>([
+  ['고치지 않은 자수', {}, '15.6자를 2명이 나눔'],
+  ['고친 자수', { units: 8.8, units_overridden: true, shared_units: 17.6, shared_people: 2 }, '17.6자를 2명이 나눔'],
+  ['같이 한 분만 고친 자수', { shared_units: 17.8, shared_people: 2 }, '17.8자를 2명이 나눔'],
+  ['고친 뒤의 합을 모름', { units: 8.8, units_overridden: true }, ''],
+])('나누기 전 자수: %s', async (_name, change, text) => {
+  const one = line({ units: 7.8, item_units: 15.6, share: 7.8, ...change });
+  const { seen } = await expectSame(() => ({ replies: replies({ people: [busy({ days: [day('2026-11-10', { lines: [one] })] })] }) }), async (opened) => {
+    await openPerson(opened);
+    return opened.root.querySelector(`${PANEL} .s-ipp-det .s-ipp-split`)?.textContent ?? '';
+  });
+  expect(seen).toBe(text);
 });

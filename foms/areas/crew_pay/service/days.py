@@ -10,7 +10,7 @@ from typing import Any, Iterable, Mapping, Optional
 from foms.areas.crew_pay.schemas.line_types import Check, LinesResult, NAME_REASONS, REASON_ORPHAN_OVERRIDE
 from foms.areas.crew_pay.service.classify import price_version
 from foms.areas.crew_pay.service.freight import freight_for_km, km_from_meters
-from foms.areas.crew_pay.service.freight_region import REASON_NO_REGION, region_freight, region_table
+from foms.areas.crew_pay.service.freight_region import OUTSIDE_REGION, REASON_NO_REGION, region_freight, region_table
 from foms.areas.crew_pay.service.units import round_won
 from foms.areas.crew_pay.schemas.worker_key import norm_name
 from foms.areas.crew_pay.service.sized import house_fill
@@ -258,7 +258,9 @@ def _apply_freight(res: DayResult, k: tuple[str, str], lines: LinesResult, pline
                 res.far_km = max(kms)  # type: ignore[type-var]
                 res.freight_auto = freight_for_km(res.far_km, price_version(config, res.day).get("freight"))
         if res.freight_auto is not None:
-            res.freight_held = REASON_FREIGHT_HELD if any(site_reasons.values()) else None
+            # 모두 지정한 지역 밖이면 누가 갔든 0원이라 기다리지 않는다.
+            unsure = any(site_reasons.values()) and res.freight_region != OUTSIDE_REGION
+            res.freight_held = REASON_FREIGHT_HELD if unsure else None
             res.freight = None if res.freight_held else res.freight_auto
     ov = overrides.get((k[0], k[1], KIND_FREIGHT))
     if ov is not None and res.sites:   # 간 현장이 없는 날의 운임 고침은 붙을 자리가 없다 → 짝을 잃은 고침
