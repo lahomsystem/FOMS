@@ -201,6 +201,25 @@ def test_accounting_list_open_by_worker_and_worker_filter(world):
     assert mine["open_by_worker"] == {norm_name(ME): 2, norm_name(OTHER): 1}  # 숫자는 거르지 않은 그 달 전체
 
 
+def test_accounting_list_carries_waiting_inquiries_of_every_month(world):
+    """어느 달을 보든 답을 기다리는 문의가 먼저 온 것부터 모두 온다. 답한 것은 빠지고, 답해도 기록은 그 달 목록에 남는다."""
+    first = _ask(_c(world, "me"), month="2031-02", line_ref={}).get_json()["data"]["inquiry"]["id"]
+    second = _ask(_c(world, "other")).get_json()["data"]["inquiry"]["id"]
+    _ask(_c(world, "me"), reason="MATE")
+
+    def read(query=""):
+        return _c(world, "acct").get(f"{URL}/inquiries?month={MONTH}{query}").get_json()["data"]
+
+    waiting = read()["waiting"]
+    assert [(w["id"], w["month"], w["worker_name"]) for w in waiting][:2] == [(first, "2031-02", ME), (second, MONTH, OTHER)]
+    assert len(waiting) == 3 and len(read(f"&worker={OTHER}")["waiting"]) == 3
+    for number in (first, second):
+        assert _c(world, "acct").put(f"{URL}/inquiries/{number}", json={"answer": "고쳤습니다"}).status_code == 200
+    data = read()
+    assert [w["reason"] for w in data["waiting"]] == ["MATE"]
+    assert second in [i["id"] for i in data["inquiries"]] and data["open_by_worker"] == {norm_name(ME): 1}
+
+
 def test_answer_sets_done_and_notifies_after_commit_once(world, notices):
     inq_id = _ask(_c(world, "me")).get_json()["data"]["inquiry"]["id"]
     notices.clear()

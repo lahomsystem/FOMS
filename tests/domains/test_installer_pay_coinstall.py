@@ -12,7 +12,8 @@ from __future__ import annotations
 import pytest
 
 from db import db_session
-from foms.services.installer_pay import month_view as mv
+from foms.services.installer_pay import day_closing, month_view as mv
+from foms.services.installer_pay.phone_view_lines import _day_lines
 from models import InstallerPayEntry, InstallerPayStatement, Order
 from tests.domains.test_auth_finance import _login, _make_user
 
@@ -159,3 +160,83 @@ def test_month_lines_carry_co_workers(ctx):
     assert [c["worker"] for c in lines["가가"]["co_workers"]] == ["나나"]
     assert lines["가가"]["co_workers"][0]["override_entry_id"] == lines["나나"]["override_entry_id"] is not None
     assert lines["나나"]["co_workers"] == [{"worker": "가가", "override_entry_id": None}]
+
+
+def _rate_fix(oid, units, **kw):
+    body = _fix(oid, override_mode="RATE_UNITS", override_units=units, override_rate=800, **kw)
+    body.pop("amount")
+    return body
+
+
+def _people(ctx, **params):
+    res = ctx.get(f"{URL}/month", query_string={"month": DAY[:7], **params})
+    assert res.status_code == 200, res.get_json()
+    return {p["worker"]: p for p in res.get_json()["data"]["people"]}
+
+
+def _shared(people):
+    return {n: (ln.get("shared_units"), ln.get("shared_people")) for n, p in people.items() for d in p["days"] for ln in d["lines"]}
+
+
+def test_fixed_units_change_the_before_split_total_but_not_the_money(ctx):
+    """자수를 고치면 '몇 자를 몇 명이 나눔'도 고친 자수다(2027-01-01 사장님). 금액과 주문 자수는 그대로다."""
+    oid = _order()
+    before = _people(ctx)
+    assert _shared(before) == {"가가": (None, None), "나나": (None, None)}   # 안 고친 줄은 지금 그대로
+    assert ctx.post(f"{URL}/entries", json=_rate_fix(oid, "8.8", together="FIRST")).status_code == 201
+    after = _people(ctx)
+    assert _shared(after) == {"가가": (17.6, 2), "나나": (17.6, 2)}
+    for name, person in after.items():
+        line = person["days"][0]["lines"][0]
+        assert (line["units"], line["amount"]) == (8.8, 7_040)
+        assert line["item_units"] == before[name]["days"][0]["lines"][0]["item_units"]
+    assert _shared(_people(ctx, worker="가가")) == {"가가": (17.6, 2)}   # 한 분만 골라 봐도 두 분 것을 더한다
+
+
+def test_before_split_total_with_three_people_or_different_units(ctx):
+    oid = _order(("가가", "나나", "다다"))
+    assert ctx.post(f"{URL}/entries", json=_rate_fix(oid, "5.83", together="FIRST")).status_code == 201
+    assert set(_shared(_people(ctx)).values()) == {(17.5, 3)}   # 17.5 ÷ 3 = 5.83. 더하면 17.49 지만 고칠 때 넣은 수로 보인다
+
+
+def test_before_split_total_when_one_person_has_other_units(ctx):
+    oid = _order()
+    mine = _people(ctx)["나나"]["days"][0]["lines"][0]["units"]
+    assert ctx.post(f"{URL}/entries", json=_rate_fix(oid, "10", worker="가가")).status_code == 201
+    assert set(_shared(_people(ctx)).values()) == {(10 + mine, 2)}
+
+
+@pytest.mark.parametrize("shared,split,meta", [
+    ((17.6, 2), {"before": "17.6자", "n": 2}, "나누기 전 17.6자 ÷ 2명 → 내 몫 8.8자"),
+    ((18.8, 2), None, "8.8자"),     # 두 분 자수가 다르면 나눈 셈을 적지 않는다
+    ((None, None), None, "8.8자"),  # 고친 뒤의 합을 모르면 주문 자수를 대신 적지 않는다
+])
+def test_phone_line_shows_the_fixed_total(shared, split, meta):
+    line = {"order_id": 7, "item_ref": "idx:0", "item_name": "붙박이장", "item_units": 15.6, "units": 8.8, "amount": 7_040,
+            "units_overridden": True, "co_workers": [{"worker": "나나", "override_entry_id": None}],
+            "shared_units": shared[0], "shared_people": shared[1]}
+    [row] = _day_lines({"day": DAY, "lines": [line]}, True)
+    assert row.get("split") == split and row["meta"] == f"주문 7 · {meta}"
+
+
+def test_closed_month_snapshot_gets_the_fixed_total_when_everyone_is_in_it(ctx):
+    """예전에 마감한 사본에는 고친 합이 없다. 같이 시공한 분이 모두 사본에 있을 때만 더해서 채운다."""
+    def person(name, mates):
+        line = {"order_id": 7, "item_ref": "idx:0", "units": 8.8, "item_units": 15.6, "units_overridden": True,
+                "co_workers": [{"worker": m, "override_entry_id": None} for m in mates]}
+        return {"worker": name, "days": [{"day": DAY, "lines": [line]}]}
+
+    whole = [person("가가", ["나나"]), person("나나", ["가가"])]
+    mv.fill_snapshot(db_session, whole, {})
+    assert _shared({p["worker"]: p for p in whole}) == {"가가": (17.6, 2), "나나": (17.6, 2)}
+    missing = [person("가가", ["나나", "다다"]), person("나나", ["가가", "다다"])]
+    mv.fill_snapshot(db_session, missing, {})
+    assert set(_shared({p["worker"]: p for p in missing}).values()) == {(None, None)}
+
+
+def test_closed_day_keeps_the_fixed_total_for_the_phone(ctx):
+    """폰은 일 마감할 때 굳힌 내역을 보인다. 굳힌 뒤에도 고친 자수로 나눈 글이 남아야 한다."""
+    oid = _order()
+    assert ctx.post(f"{URL}/entries", json=_rate_fix(oid, "8.8", together="FIRST")).status_code == 201
+    frozen = day_closing._frozen_day(_people(ctx)["가가"]["days"][0])
+    assert _day_lines(frozen, True)[0]["split"] == {"before": "17.6자", "n": 2}
