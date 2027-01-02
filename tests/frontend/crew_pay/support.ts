@@ -93,7 +93,15 @@ export interface Setup {
   replies?: Record<string, Reply>;
 }
 
+/** 소켓이 없으면 옛 화면과 새 화면이 시계를 걸고 기다린다. 시험이 끝난 뒤 그 시계가 울리지 않게 조용한 소켓을 둔다. */
+function quietSocket(): void {
+  if (Reflect.has(window, '__appSocket')) return;
+  Reflect.set(window, '__appSocket', { on: () => undefined, off: () => undefined });
+  onTestFinished(() => { Reflect.deleteProperty(window, '__appSocket'); });
+}
+
 function openScreen({ search = '', tab = 'installer-pay', isAdmin = false, watchParts = false, replies = {} }: Setup): Opened {
+  quietSocket();
   window.history.replaceState({ kept: 1 }, '', START_PATH + search);
   const server = startServer();
   server.on(`GET ${MONTH_API}`, () => good(monthData()));
@@ -122,6 +130,7 @@ const forgetOld = (): void => {
 export function loadOld(): OldNames {
   forgetOld();
   onTestFinished(forgetOld);
+  quietSocket();
   for (const script of OLD_SCRIPTS) new Function(script)();
   return oldNames();
 }
