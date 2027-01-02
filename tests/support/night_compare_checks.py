@@ -65,7 +65,7 @@ def check(url: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capfd: pyte
     assert "저장하려다 거절됨: /api/orders/completion?save=…\n" in same
     # 두 쪽이 여는 동안 한 번에 하나씩: 이름 찾기 · 다른 프로그램 띄우기.
     assert "밖으로 나가려다 막힘: 4번\n" in same
-    assert "미리 견주기 모음: 비교 4 · 같음 1(completion) · 다름 0() · 다 못 봄 0() · 견주지 못함 0()\n" in same
+    assert "미리 견주기 모음: 비교 4 · 같음 1(completion) · 본 만큼 같음 0() · 다름 0() · 다 못 봄 0() · 견주지 못함 0()\n" in same
 
     broken = run(url, tmp_path, monkeypatch, capfd, wrong="1")
     assert re.search(r"비교 4 · 다름 3 · .* 저장하려 함 1\n", broken)

@@ -22,7 +22,7 @@ SLEEPER = """
 import json, pathlib, sys, time
 place, side = pathlib.Path(sys.argv[1], sys.argv[3]), sys.argv[2]
 if side == "old":
-    (place / "plan.json").write_text(json.dumps({"visits": [["관리자", "/a"], ["관리자", "/b"]]}), encoding="utf-8")
+    (place / "plan.json").write_text(json.dumps({"whole": True, "visits": [["관리자", "/a"], ["관리자", "/b"]]}), encoding="utf-8")
 (place / f"{side}_0.json").write_text(json.dumps({"code": 200, "body": "", "to": "", "wrote": False}), encoding="utf-8")
 time.sleep(600)
 """
@@ -30,7 +30,7 @@ time.sleep(600)
 DIES = """
 import json, pathlib, sys
 first, side = pathlib.Path(sys.argv[1], sys.argv[3].split(",")[0]), sys.argv[2]
-(first / "plan.json").write_text(json.dumps({"visits": [["관리자", "/a"]]}), encoding="utf-8")
+(first / "plan.json").write_text(json.dumps({"whole": True, "visits": [["관리자", "/a"]]}), encoding="utf-8")
 (first / f"{side}_0.json").write_text(json.dumps({"code": 200, "body": "", "to": "", "wrote": False}), encoding="utf-8")
 (first / f"{side}.done.json").write_text("0")
 raise SystemExit(7)
@@ -77,9 +77,10 @@ def test_does_nothing_without_areas(monkeypatch, capsys, child) -> None:
 
 @pytest.mark.parametrize(
     ("asked", "chosen"),
-    [("records, settlement records", ["records", "settlement"]), ("all", ["completion", "settlement"]), ("records,all", ["completion", "settlement"])],
+    [("records, settlement records", (["records", "settlement"], [])), ("all", ([], ["completion", "settlement"])),
+     ("settlement,all", (["settlement"], ["completion"]))],
 )
-def test_all_means_every_area_with_a_list(monkeypatch, asked, chosen) -> None:
+def test_all_adds_every_other_area_with_a_list(monkeypatch, asked, chosen) -> None:
     monkeypatch.setattr(compare_areas, "area_names", lambda: ["completion", "settlement"])
     monkeypatch.setenv(compare_areas.AREAS_ENV, asked)
     assert compare_areas.chosen_areas() == chosen
@@ -102,8 +103,9 @@ raise SystemExit(1)""")
     before = dict(os.environ)
     assert compare_areas.main() == 1
     assert capsys.readouterr().out == (
-        "웹 서버의 기능 스위치 2개를 함께 씀\n미리 견주기 completion: 견주지 못함 (['web', '1', []])\n"
-        "미리 견주기 모음: 비교 0 · 같음 0() · 다름 0() · 다 못 봄 0() · 견주지 못함 1(completion)\n")
+        "웹 서버의 기능 스위치 2개를 함께 씀\n모두 볼 구역 1개 · 하룻밤에 40번씩 나눠 볼 구역 0개\n"
+        "미리 견주기 completion: 견주지 못함 (['web', '1', []])\n"
+        "미리 견주기 모음: 비교 0 · 같음 0() · 본 만큼 같음 0() · 다름 0() · 다 못 봄 0() · 견주지 못함 1(completion)\n")
     assert dict(os.environ) == before
 
     given = []
@@ -136,7 +138,7 @@ def test_says_when_no_switch_came(monkeypatch, capsys, child) -> None:
     monkeypatch.setenv("WEB__DATABASE_URL", "x")
     compare_areas.main()
     said = capsys.readouterr().out
-    assert said.startswith("웹 서버의 기능 스위치를 받지 못해, 꺼진 화면끼리 견줌\n미리 견주기 completion: ")
+    assert said.startswith("웹 서버의 기능 스위치를 받지 못해, 꺼진 화면끼리 견줌\n") and "\n미리 견주기 completion: " in said
     assert "\n미리 견주기 모음(스위치 없이): " in said
 
 
@@ -165,12 +167,21 @@ def test_what_was_seen_before_a_child_died_still_counts(monkeypatch, capsys, chi
 def test_every_area_is_looked_at_once_and_the_time_is_shared(monkeypatch, capsys) -> None:
     areas, given = [f"area_{number}" for number in range(40)], []
     monkeypatch.setenv(compare_areas.AREAS_ENV, ",".join(areas))
-    monkeypatch.setattr(compare_areas, "compare", lambda some, seconds: given.append((some, seconds)) or {area: compare_areas.Tally() for area in some})
+    monkeypatch.setattr(compare_areas, "compare", lambda some, _, seconds: given.append((some, seconds)) or {area: compare_areas.Tally() for area in some})
     assert compare_areas.main(budget=4000.0) == 0
     assert sorted(area for some, _ in given for area in some) == sorted(areas)
     assert all(len(some) <= compare_areas.BUNDLE for some, _ in given)
     assert [round(seconds, -1) for _, seconds in given] == [1000, 1330, 2000, 4000]  # 가짜는 시간을 쓰지 않아 남은 것을 다음이 받는다
     assert "같음 40(" in capsys.readouterr().out
+
+
+def test_a_named_area_comes_first_and_is_seen_whole(monkeypatch) -> None:
+    given = []
+    monkeypatch.setattr(compare_areas, "area_names", lambda: ["board", "completion", "records"])
+    monkeypatch.setenv(compare_areas.AREAS_ENV, "completion,all")
+    monkeypatch.setattr(compare_areas, "compare", lambda *asked: given.append(asked) or {area: compare_areas.Tally() for area in asked[0]})
+    assert compare_areas.main(budget=600.0) == 0
+    assert [(some, most, round(seconds)) for some, most, seconds in given] == [(["completion"], 0, 600), (["board", "records"], compare_areas.A_NIGHT, 600)]
 
 
 def test_only_the_database_name_can_be_looked_up() -> None:
@@ -209,11 +220,11 @@ def pages(tmp_path, monkeypatch):
                 return {"code": 200, "body": answer(side, path), "to": "", "wrote": False}
 
             monkeypatch.setattr(compare_areas_child.Browser, "ask", ask)
-            compare_areas_child.visit_all(tmp_path, side, areas, until, now=clock if side == "old" else lambda: 0.0)
+            compare_areas_child.visit_all(tmp_path, side, areas, 0, until, now=clock if side == "old" else lambda: 0.0)
         return opened
 
-    monkeypatch.setattr(compare_areas_child, "make_plan", lambda _app, area: {
-        "switches": {}, "people": {}, "visits": [["관리자", f"/{area}/{n}"] for n in range(5)]})
+    monkeypatch.setattr(compare_areas_child, "make_plan", lambda _app, area, _most: {
+        "switches": {}, "people": {}, "whole": True, "visits": [["관리자", f"/{area}/{n}"] for n in range(5)]})
     return run
 
 
@@ -234,7 +245,7 @@ def test_opens_the_old_side_again_only_where_the_answers_differ(tmp_path, pages)
 
 def test_one_broken_area_does_not_stop_the_next(tmp_path, monkeypatch, pages) -> None:
     plan = compare_areas_child.make_plan
-    monkeypatch.setattr(compare_areas_child, "make_plan", lambda app, area: {}["없음"] if area == "records" else plan(app, area))
+    monkeypatch.setattr(compare_areas_child, "make_plan", lambda *asked: {}["없음"] if asked[1] == "records" else plan(*asked))
     pages(lambda *_: "", ["records", "completion"])
     with pytest.raises(compare_areas.Broken, match="KeyError"):
         compare_areas.collect(tmp_path / "records")
@@ -295,10 +306,32 @@ def test_only_the_night_comparison_pretends() -> None:
 def test_every_address_comes_first_within_four_nights() -> None:
     paths, nights = [f"/{n}" for n in range(10)], []
     for day in range(4):
-        visits = compare_areas_child.in_turn(paths, ["관리자", "매니저"], day)
+        visits = compare_areas_child.in_turn(paths, ["관리자", "매니저"], day, 0)
         assert len(set(visits)) == 20
         nights.append(set(visits[:5]))
-    assert set.union(*nights) == set(compare_areas_child.in_turn(paths, ["관리자", "매니저"], 0))
+    assert set.union(*nights) == set(compare_areas_child.in_turn(paths, ["관리자", "매니저"], 0, 0))
+
+
+def test_every_role_opens_every_address_once_when_the_nights_come_round() -> None:
+    paths, roles = [f"/{n}" for n in range(10)], ["관리자", "매니저", "영업팀", "뷰어"]
+    nights = [compare_areas_child.in_turn(paths, roles, day, 12) for day in range(700, 704)]
+    assert sorted(visit for visits in nights for visit in visits) == sorted((role, path) for role in roles for path in paths)
+    assert all(len(visits) == 10 and len({role for role, _ in visits}) == 4 for visits in nights)
+    assert compare_areas_child.in_turn([], roles, 700, 12) == []
+
+
+@pytest.mark.parametrize(("found", "kind"), [
+    (compare_areas.Tally(), "같음"), (compare_areas.Tally(whole=False), "본 만큼 같음"), (compare_areas.Tally(missed=1), "다 못 봄"),
+    (compare_areas.Tally(whole=False, wrong=1, missed=1), "다름"),
+])
+def test_an_area_seen_in_part_is_not_called_the_same(found, kind) -> None:
+    assert found.kind == kind
+
+
+def test_lines_that_only_changed_places_are_a_difference(tmp_path, pages, capsys) -> None:
+    pages(lambda side, _: "가\n나" if side != "new" else "나\n가", ["completion"])
+    compare_areas.tell("completion", tmp_path / "completion", "")
+    assert "다름 관리자 200 -> 200 · 줄 차례 · /completion/0\n" in capsys.readouterr().out
 
 
 def test_other_orders_come_first_each_night() -> None:

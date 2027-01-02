@@ -1,6 +1,6 @@
 """여러 구역의 읽기 주소를 옛 코드나 새 코드 한쪽으로만 열어 답을 파일에 둔다. `compare_areas.py` 가 셋을 함께 띄운다.
 
-    python tools/cron/compare_areas_child.py <임시 폴더> <old|new|again> <구역,구역,…> <멈출 때(유닉스 초)>
+    python tools/cron/compare_areas_child.py <임시 폴더> <old|new|again> <구역,구역,…> <멈출 때(유닉스 초)> <한 구역이 여는 수, 0 이면 모두>
 
 `old` 가 앞서 가고 `new` 가 바로 뒤따라 같은 주소를 연다. 둘의 답이 다르면 `again` 이 옛 코드로 한 번 더 열어, 그사이 자료가
 바뀐 것인지 가린다. 셋은 서로 기다리는 일 말고는 주고받지 않는다.
@@ -41,6 +41,8 @@ AHEAD = {"new": "old", "again": "new"}
 #: 앞선 쪽의 답을 기다리며 쉬는 시간(초).
 PAUSE = 0.02
 
+#: 주소를 고르며 이미 연 답. 구역마다 같은 주문 목록을 보므로 다시 열지 않는다.
+_answers: dict[str, tuple[int, str]] = {}
 _refused: list[str] = []
 _stopped: Counter[str] = Counter()
 
@@ -132,10 +134,14 @@ def turned(body: str, by: int) -> str:
                        for key, value in found.items()}, ensure_ascii=False)
 
 
-def in_turn(paths: list[str], roles: list[str], day: int) -> list[tuple[str, str]]:
-    """(역할, 주소)의 차례. 밤마다 4분의 1씩 앞에서 시작해, 어젯밤 끝에서 못 본 것을 오늘 먼저 본다."""
-    visits = [(role, path) for path in paths for role in roles]
-    start = -day % 4 * len(visits) // 4
+def in_turn(paths: list[str], roles: list[str], day: int, most: int) -> list[tuple[str, str]]:
+    """오늘 밤 볼 (역할, 주소)의 차례. `most` 가 있으면 그만큼씩 여러 밤에 나눈다. 다 돌면 모든 역할이 모든 주소를 한 번씩 연 것이다.
+
+    한 바퀴를 돌 때마다 4분의 1씩 앞에서 시작해, 지난번 끝에서 못 본 것을 먼저 본다.
+    """
+    nights = max(1, -(-len(paths) * len(roles) // most)) if most else 1
+    visits = [(role, path) for row, path in enumerate(paths) for place, role in enumerate(roles) if (row + place + day) % nights == 0]
+    start = -(day // nights) % 4 * len(visits) // 4
     return visits[start:] + visits[:start]
 
 
@@ -180,7 +186,7 @@ class Browser:
                 "to": clean(heads.get("Location", ""), BASE), "wrote": bool(_refused)}
 
 
-def make_plan(app: Any, area: str) -> dict[str, Any]:
+def make_plan(app: Any, area: str, most: int) -> dict[str, Any]:
     """세 번이 똑같이 쓸 것: 다른 구역의 스위치 값, 사람, 열 주소의 차례."""
     from foms.platform import area_switch
     from foms.services.datetime_kst import get_today_kst
@@ -194,11 +200,14 @@ def make_plan(app: Any, area: str) -> dict[str, Any]:
     day, profile, browser = get_today_kst().toordinal(), profile_of(area), Browser(app, people)
 
     def get(path: str) -> tuple[int, str]:
-        code, body, _ = browser.raw("관리자", path)
-        return code, turned(body, day * ORDERS_A_NIGHT)
+        if path not in _answers:
+            code, body, _ = browser.raw("관리자", path)
+            _answers[path] = code, turned(body, day * ORDERS_A_NIGHT)
+        return _answers[path]
 
-    paths = profile.stage_addresses(get) if profile.stage_addresses else listed(profile)
-    return {"switches": switches, "people": people, "visits": in_turn(list(dict.fromkeys(paths)), list(people), day)}
+    paths = list(dict.fromkeys(profile.stage_addresses(get) if profile.stage_addresses else listed(profile)))
+    visits = in_turn(paths, list(people), day, most)
+    return {"switches": switches, "people": people, "visits": visits, "whole": len(visits) == len(paths) * len(people)}
 
 
 def save(path: Path, value: Any) -> None:
@@ -245,13 +254,13 @@ def came(wanted: Path, ended: Path, until: float, now: Callable[[], float]) -> b
     return True
 
 
-def visit(app: Any, place: Path, side: str, until: float, now: Callable[[], float]) -> None:
+def visit(app: Any, place: Path, side: str, most: int, until: float, now: Callable[[], float]) -> None:
     """한 구역의 주소를 차례대로 열어 답을 `place` 에 둔다. 때가 되면 남은 것을 두고 멈춘다."""
     from tools.qa.area_profiles import profile_of
 
     area, ahead, plan_file = place.name, AHEAD.get(side), place / "plan.json"
     if not ahead:
-        save(plan_file, make_plan(app, area))
+        save(plan_file, make_plan(app, area, most))
     elif not came(plan_file, place / "old.done.json", until, now):
         return
     plan = json.loads(plan_file.read_text(encoding="utf-8"))
@@ -266,14 +275,14 @@ def visit(app: Any, place: Path, side: str, until: float, now: Callable[[], floa
         save(place / f"{side}_{number}.json", browser.ask(role, path))
 
 
-def visit_all(folder: Path, side: str, areas: list[str], until: float, now: Callable[[], float] = time.time) -> None:
+def visit_all(folder: Path, side: str, areas: list[str], most: int, until: float, now: Callable[[], float] = time.time) -> None:
     """구역을 차례로 본다. 앞서 가는 쪽은 남은 시간을 남은 구역에 고루 나눈다. 한 구역이 고장 나도 다음 구역으로 간다."""
     app = ready_app()
     for left, area in zip(range(len(areas), 0, -1), areas, strict=True):
         place, stopped = folder / area, sum(_stopped.values())
         ends = until if side in AHEAD else now() + (until - now()) / left
         try:
-            visit(app, place, side, ends, now)
+            visit(app, place, side, most, ends, now)
         except Exception as error:  # noqa: BLE001 — 오류 글에 손님 자료가 섞일 수 있어, 종류와 자리만 남기고 다음 구역으로 간다
             (place / f"{side}.error").write_text(reasons(error), encoding="utf-8")
         save(place / f"{side}.done.json", sum(_stopped.values()) - stopped)
@@ -290,9 +299,9 @@ def reasons(error: BaseException | None) -> str:
 
 
 def main(argv: list[str]) -> int:
-    folder, side, areas, until = Path(argv[0]), argv[1], argv[2].split(","), float(argv[3])
+    folder, side, areas, until, most = Path(argv[0]), argv[1], argv[2].split(","), float(argv[3]), int(argv[4])
     try:
-        visit_all(folder, side, areas, until)
+        visit_all(folder, side, areas, most, until)
     except Exception as error:  # noqa: BLE001 — 오류 글에 손님 자료가 섞일 수 있어, 종류와 자리만 남기고 끝낸다
         (folder / f"{side}.error").write_text(reasons(error), encoding="utf-8")
         return 1

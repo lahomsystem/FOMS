@@ -32,8 +32,10 @@ from tools.cron.compare_areas_text import changed_lines, masked, shape, words_of
 from tools.qa.area_profiles import area_names  # noqa: E402
 
 AREAS_ENV = "FOMS_NIGHT_COMPARE"
-#: 구역 이름 대신 이것을 적으면 견줄 목록이 있는 구역을 모두 본다. 구역이 늘어도 환경값을 고치지 않는다.
+#: 이것을 적으면 이름을 적지 않은 구역도 모두 본다. 구역이 늘어도 환경값을 고치지 않는다.
 EVERY_AREA = "all"
+#: 이름을 적지 않은 구역이 하룻밤에 여는 (역할, 주소) 수. 나머지는 다음 밤에 이어서 본다. 일흔몇 구역을 밤마다 다 열면 날이 샌다.
+A_NIGHT = 40
 #: 모든 구역을 더해 쓰는 시간(초). 밤 작업의 이 단계는 두 시간에 끊긴다(`nightly.py`).
 BUDGET = 6000.0
 #: 멈출 때가 지나도 안 끝나는 프로세스를 이만큼 더 기다렸다가 끊는다(초).
@@ -79,6 +81,7 @@ class Seen(NamedTuple):
 class Tally:
     """한 구역을 견준 결과. 답에는 손님 자료가 들어 있어, 로그에 모양을 적을 몇 개만 남긴다."""
 
+    whole: bool = True
     seen: int = 0
     missed: int = 0
     moved: int = 0
@@ -101,6 +104,13 @@ class Tally:
         elif one.old != one.new:
             self.moved += 1
 
+    @property
+    def kind(self) -> str:
+        """맨 끝의 모음에서 쓰는 말."""
+        if self.wrong or self.missed:
+            return "다름" if self.wrong else "다 못 봄"
+        return "같음" if self.whole else "본 만큼 같음"
+
 
 def web_switches() -> dict[str, str]:
     """웹 서버의 기능 스위치. 이어 둔 곳이 틀리면 빈 값이 오므로, 빈 값은 받지 못한 것으로 친다."""
@@ -116,15 +126,15 @@ def child_env() -> dict[str, str]:
             "FOMS_SKIP_TEMPLATE_WARM": "1", "PYTHONUTF8": "1"}
 
 
-def open_sides(folder: Path, areas: list[str], seconds: float, env: dict[str, str]) -> str:
+def open_sides(folder: Path, areas: list[str], most: int, seconds: float, env: dict[str, str]) -> str:
     """세 쪽을 함께 띄우고 기다린다. 하나가 오류로 끝나면 나머지도 바로 끊고 그 까닭을 준다.
 
     시간을 넘겨 끊긴 것은 고장이 아니다. 그때까지 둔 답을 쓴다.
     """
     ends = time.time() + seconds
     # 자식이 찍는 글에는 손님 자료가 섞일 수 있어 모두 버린다.
-    running = [subprocess.Popen([sys.executable, str(CHILD), str(folder), side, ",".join(areas), str(ends)], cwd=ROOT, env=env,
-                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) for side in SIDES]
+    running = [subprocess.Popen([sys.executable, str(CHILD), str(folder), side, ",".join(areas), str(ends), str(most)], cwd=ROOT,
+                                env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) for side in SIDES]
     try:
         while None in (codes := [child.poll() for child in running]) and not any(codes) and time.time() < ends + GRACE:
             time.sleep(0.1)
@@ -154,11 +164,11 @@ def collect(place: Path, why: str = "") -> Tally:
             raise Broken(error.read_text(encoding="utf-8"))
     if why and not (place / f"{SIDES[-1]}.done.json").exists():
         raise Broken(why)
-    visits = (_read(place / "plan.json") or {}).get("visits")
-    if not visits:
+    plan = _read(place / "plan.json")
+    if not plan or not plan["visits"]:
         raise Broken("열 주소를 고르지 못함")
-    tally = Tally()
-    for number, (role, path) in enumerate(visits):
+    tally = Tally(whole=plan["whole"])
+    for number, (role, path) in enumerate(plan["visits"]):
         old, new, again = (_read(place / f"{side}_{number}.json") for side in SIDES)
         if new is None or new != old and again is None:
             tally.missed += 1
@@ -173,7 +183,8 @@ def tell_differences(area: str, wrong: list[Seen]) -> None:
     for one in wrong:
         rows = changed_lines(one.old["body"], one.new["body"])
         saving = " · 한쪽만 저장하려 함" if one.old["wrote"] != one.new["wrote"] else ""
-        print(f"  다름 {one.role} {one.old['code']} -> {one.new['code']} · {len(rows)}줄{saving} · {masked(one.path)}", flush=True)
+        changed = f"{len(rows)}줄" if rows or one.old["body"] == one.new["body"] else "줄 차례"
+        print(f"  다름 {one.role} {one.old['code']} -> {one.new['code']} · {changed}{saving} · {masked(one.path)}", flush=True)
         for row in rows[:MOST_LINES]:
             print(f"      {shape(row, known)}", flush=True)
 
@@ -206,14 +217,14 @@ def tell_switches() -> None:
           else "웹 서버의 기능 스위치를 받지 못해, 꺼진 화면끼리 견줌", flush=True)
 
 
-def compare(areas: list[str], seconds: float) -> dict[str, Tally | None]:
+def compare(areas: list[str], most: int, seconds: float) -> dict[str, Tally | None]:
     """구역 몇 개를 이어서 견주고 결과를 적는다. 견주지 못한 구역은 None. 어떻게 끝나든 받은 답을 지운다."""
     told: dict[str, Tally | None] = {}
     with tempfile.TemporaryDirectory(prefix="foms-night-", ignore_cleanup_errors=True) as name:
         folder = Path(name)
         for area in areas:
             (folder / area).mkdir()
-        why = open_sides(folder, areas, max(1.0, seconds), child_env())
+        why = open_sides(folder, areas, most, max(1.0, seconds), child_env())
         for area in areas:
             try:
                 told[area] = tell(area, folder / area, why)
@@ -228,30 +239,40 @@ def tell_all(told: dict[str, Tally | None]) -> None:
 
     웹 서버의 기능 스위치를 받지 못한 밤은 꺼진 화면끼리 견준 것이라, 세지 않게 다른 말로 적는다.
     """
-    kinds: dict[str, list[str]] = {"같음": [], "다름": [], "다 못 봄": [], "견주지 못함": []}
+    kinds: dict[str, list[str]] = {"같음": [], "본 만큼 같음": [], "다름": [], "다 못 봄": [], "견주지 못함": []}
     for area, found in told.items():
-        kinds["견주지 못함" if not found else "다름" if found.wrong else "다 못 봄" if found.missed else "같음"].append(area)
+        kinds[found.kind if found else "견주지 못함"].append(area)
     counted = sum(found.seen for found in told.values() if found)
     rows = " · ".join(f"{kind} {len(areas)}({','.join(areas)})" for kind, areas in kinds.items())
     print(f"미리 견주기 {'모음' if web_switches() else '모음(스위치 없이)'}: 비교 {counted} · {rows}", flush=True)
 
 
-def chosen_areas() -> list[str]:
-    """환경값에 적힌 구역을 적힌 차례로. `all` 이 있으면 견줄 목록이 있는 구역 모두."""
+def chosen_areas() -> tuple[list[str], list[str]]:
+    """환경값에 이름이 적힌 구역과, `all` 이 있을 때 함께 볼 나머지 구역."""
     named = list(dict.fromkeys(filter(None, re.split(r"[,\s]+", os.environ.get(AREAS_ENV, "")))))
-    return area_names() if EVERY_AREA in named else named
+    rest = [area for area in area_names() if area not in named] if EVERY_AREA in named else []
+    return [area for area in named if area != EVERY_AREA], rest
+
+
+def bundled(areas: list[str]) -> list[list[str]]:
+    """앱을 한 번 띄워 이어서 볼 묶음들. 이웃한 구역은 자료가 비슷해 무겁기도 비슷하므로 섞어 담는다."""
+    count = -(-len(areas) // BUNDLE)
+    return [areas[first::count] for first in range(count)]
 
 
 def main(budget: float = BUDGET) -> int:
-    areas = chosen_areas()
-    if not areas:
+    named, rest = chosen_areas()
+    if not named and not rest:
         print(f"미리 견주기: {AREAS_ENV} 가 비어 있어 아무것도 하지 않음", flush=True)
         return 0
     tell_switches()
+    print(f"모두 볼 구역 {len(named)}개 · 하룻밤에 {A_NIGHT}번씩 나눠 볼 구역 {len(rest)}개", flush=True)
     ends, told = time.monotonic() + budget, {}
-    count = -(-len(areas) // BUNDLE)
-    for bundle in (areas[first::count] for first in range(count)):  # 이웃한 구역은 자료가 비슷해 무겁기도 비슷하다. 섞어 담는다
-        told |= compare(bundle, (ends - time.monotonic()) * len(bundle) / (len(areas) - len(told)))
+    for areas, most in ((named, 0), (rest, A_NIGHT)):  # 이름을 적은 구역이 먼저 시간을 다 쓸 수 있다
+        left = len(areas)
+        for bundle in bundled(areas):
+            told |= compare(bundle, most, (ends - time.monotonic()) * len(bundle) / left)
+            left -= len(bundle)
     tell_all(told)
     return int(None in told.values())
 
