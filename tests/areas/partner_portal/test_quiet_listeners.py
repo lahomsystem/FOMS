@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -84,6 +85,23 @@ def test_listener(app, world, monkeypatch, case):
     sides = (_run(old_listeners, monkeypatch, reader), _run(new_listeners, monkeypatch, reader))
     seen = twin.same(sides, DB, remove)
     assert sum(count for _key, count in seen.result) == ROWS.get(case, 0)
+
+
+def test_nothing_to_read_with(monkeypatch):
+    """읽는 함수가 아직 없으면 오류 없이 그냥 돌아온다."""
+    _set_reader(monkeypatch, None)
+    for module in (old_listeners, new_listeners):
+        assert module._apply_pending(db_session()) is None
+
+
+def test_reads_after_flush(monkeypatch):
+    """방금 바뀐 시공일까지 보려면 먼저 DB 에 내려보내고 읽어야 한다."""
+    for module in (old_listeners, new_listeners):
+        did: list[str] = []
+        session = SimpleNamespace(flush=lambda did=did: did.append("내려보냄"), info={})
+        _set_reader(monkeypatch, lambda _session, did=did: did.append("읽음"))
+        module._apply_pending(session)
+        assert did == ["내려보냄", "읽음"]
 
 
 class _Events:

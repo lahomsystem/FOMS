@@ -72,6 +72,15 @@ def test_same_day_measure_hooks(monkeypatch):
     assert any("커밋 뒤 발송 실패(id=5)" in line[2] and line[3] for line in seen["logs"])
 
 
+@pytest.mark.parametrize("module", [old_day, measure_same_day], ids=["옛 코드", "새 코드"])
+def test_same_day_orders_are_gathered_before_commit(monkeypatch, module):
+    asked: list[object] = []
+    monkeypatch.setattr(module, "_collect_pending", asked.append)
+    session = object()
+    _wired(monkeypatch, module, "register_measure_same_day_listener")["before_commit"](session)
+    assert asked == [session]
+
+
 def _shipment_story(monkeypatch, module):
     steps = ("remember_item_dates", "_apply_pending_alerts", "forget_item_dates", "_finalize_pending_alerts",
              "send_date_changes", "forget_date_changes")

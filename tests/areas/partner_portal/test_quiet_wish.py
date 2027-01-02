@@ -1,8 +1,9 @@
-"""시공을 마칠 때 협력사 희망일을 시공일로 적는 함수가 옛 코드와 새 코드에서 같게 적는지 본다."""
+"""협력사 희망일을 시공일로 적고, 그렇게 적은 날인지 알아보는 함수가 옛 코드와 새 코드에서 같은지 본다."""
 
 from __future__ import annotations
 
 import copy
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -36,3 +37,24 @@ def test_set_construction_from_wish(case):
     before, after = copy.deepcopy(CASES[case]), copy.deepcopy(CASES[case])
     assert new.set_construction_from_wish(after) == old.set_construction_from_wish(before)
     assert after == before
+
+
+def _filled(day: str) -> dict[str, Any]:
+    return {"schedule": {"construction": {new.FROM_WISH_KEY: day}}}
+
+
+DOCS: list[Any] = [None, "글", {}, {"schedule": "x"}, {"schedule": {"construction": "x"}},
+                   _filled("2026-10-01"), _filled("2026-10-09"), _wish(), _wish("2026-10-09"), _wish("다음 주")]
+CHANGES = [("", ""), ("", "2026-10-01"), ("", "2026-10-02"), ("2026-10-01", ""), ("2026-10-01", "2026-10-02")]
+
+
+@pytest.mark.parametrize("stage, kept", [(None, 1), ("PRODUCTION", 1), ("completed", 2), ("COMPLETED", 2)])
+def test_wish_kept_after_finish(stage, kept):
+    said = []
+    for doc in DOCS:
+        for before, after in CHANGES:
+            order = SimpleNamespace(structured_data=copy.deepcopy(doc), erp_stage_code=stage)
+            change = {"from": before, "to": after}
+            said.append(new.wish_kept_after_finish(order, change))
+            assert said[-1] == old.wish_kept_after_finish(order, change), (doc, change)
+    assert said.count(True) == kept

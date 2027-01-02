@@ -115,7 +115,9 @@ def test_edit_refused_by_headquarters(app, world, case):
 UPLOADS = {"ok": ([("file", "a.jpg", b"x")], "3", 200), "bad_sort": ([("file", "a.jpg", b"x")], "x", 200),
            "no_file": ([], "0", 400), "extension": ([("file", "a.exe", b"x")], "0", 400),
            "storage": ([("file", "a.jpg", b"x")], "0", 502), "row": ([("file", "a.jpg", b"x")], "0", 500),
-           "full": ([("file", "a.jpg", b"x")], "0", 400)}
+           "full": ([("file", "a.jpg", b"x")], "0", 400),
+           "heic": ([("file", "a.heic", b"not a picture")], "0", 400),
+           "too_big": ([("file", "a.jpg", b"x" * 20)], "0", 400)}
 
 
 @pytest.mark.parametrize("case", sorted(UPLOADS))
@@ -127,6 +129,8 @@ def test_upload_file(app, world, case):
         outside.storage.upload_answer = {"success": False}
     if case == "row":
         outside.twin.swap("foms.api.files.order_routes:emit_attachment_event", boom(RuntimeError("DB 끊김")))
+    if case == "too_big":
+        outside.twin.swap("foms.api.files.common:get_erp_media_max_size", lambda _name: 10)
     if case == "full":
         db_session.add_all([OrderAttachment(order_id=order_id, filename=f"{n}.jpg", file_type="image", category="as",
                                             as_log_id=log_id, file_size=1, storage_key=f"k/{n}") for n in range(20)])

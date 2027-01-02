@@ -8,9 +8,11 @@ from typing import Any
 import pytest
 
 from db import db_session
+from foms.areas.partner_portal.service import drawing_confirm as new_confirm
 from foms.areas.partner_portal.service import drawing_request as new_request
 from foms.areas.partner_portal.service import notify as new_notify
 from foms.areas.partner_portal.service import quest_approval as new_quest
+from foms.services.partners import drawing_confirm as old_confirm
 from foms.services.partners import drawing_request as old_request
 from foms.services.partners import notify as old_notify
 from models import Order, User
@@ -93,3 +95,22 @@ def test_approve_stage_quest(app, world, stage_code):
 
     same_answer((answers[0], answers[1]), {"quests": []}, datetime.datetime(2026, 9, 1, 12, 0))
     assert new_request.approve_stage_quest is new_quest.approve_stage_quest
+
+
+@pytest.mark.parametrize("found", [False, True], ids=["틀이 없음", "틀로 만듦"])
+def test_confirm_when_the_step_is_missing(app, world, found):
+    """주문에 도면 확인 할 일이 없으면 틀로 만들고, 틀도 없으면 확인했다고 하지 않는다."""
+    order = _order(app, world, "confirm")
+    _with_doc(order, quests=[])
+    twin = Twin(db_session, app)
+    if not found:
+        twin.swap("foms.services.erp_policy:create_quest_from_template", lambda *_a, **_k: None)
+
+    def approve(module: Any) -> Any:
+        def run(db: Any, order_id: int) -> Any:
+            user = db.get(User, world["partner_a"])
+            return module.approve_partner_drawing(db, user, order_id).id
+        return run
+
+    twin.same((approve(old_confirm), approve(new_confirm)), DB, order.id,
+              error=None if found else "PartnerConfirmError")

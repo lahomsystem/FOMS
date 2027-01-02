@@ -26,6 +26,7 @@ from tests.areas.partner_portal.routes_kit import (
 from tests.security.partner_fixtures import world  # noqa: F401
 
 UPLOAD = (old_api.upload_file, new_api.upload_file)
+ONE_MB = 1024 * 1024
 UPLOADS = {
     "no_kind": ([], [("file", "a.jpg", b"x")], 400),
     "no_file": ([("kind", "photo")], [], 400),
@@ -33,7 +34,7 @@ UPLOADS = {
     "heic": ([("kind", "photo")], [("file", "a.heic", b"not a picture")], 400),
     "extension": ([("kind", "photo")], [("file", "a.exe", b"x")], 400),
     "no_extension": ([("kind", "draft")], [("file", "abc", b"x")], 400),
-    "too_big": ([("kind", "photo")], [("file", "a.jpg", b"x" * 20)], 400),
+    "too_big": ([("kind", "photo")], [("file", "a.jpg", b"x" * (ONE_MB + 1))], 400),
     "ok": ([("kind", "photo"), ("item_index", "0")], [("file", "a.jpg", b"x")], 200),
     "ok_draft": ([("kind", "draft")], [("file", "a.pdf", b"x")], 200),
 }
@@ -45,9 +46,11 @@ def test_upload(app, world, case):
     order_id = order_of(app, world)
     outside = outside_for(app)
     if case == "too_big":
-        outside.twin.swap("foms.api.files.common:get_erp_media_max_size", lambda _name: 10)
+        outside.twin.swap("foms.api.files.common:get_erp_media_max_size", lambda _name: ONE_MB)
     seen, _events = outside.same(UPLOAD, order_id, request=form_request(fields, files), user_id=world["partner_a"])
     assert status_of(seen) == status
+    if case == "too_big":
+        assert "최대 1MB" in seen.result.get_json()["error"]
 
 
 @pytest.mark.parametrize("state, who, status", [("new", "partner_b", 404), ("sent", "partner_a", 409)])
