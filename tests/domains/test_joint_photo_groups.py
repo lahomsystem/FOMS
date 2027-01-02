@@ -61,15 +61,52 @@ def test_함께_맡은_제품은_누가_올려도_두_사람_이름의_칸에_�
     helper = {30: Uploader("도움기사", "help", True), 10: Uploader("우기사", "woo", True)}
     rows = [(g["name"], g["people"], g["note"], g["photo_ids"]) for g in group_photos(doc, [(1, 30), (2, 30)], helper)]
     assert rows == [("민기사", ["민기사"], "거실장", []), ("송기사 · 우기사", ["송기사", "우기사"], "안방장 · 신발장", [1, 2])]
-    # 제품을 고르지 않고 올린 사진이 있으면 그 사람 칸도 나온다. 빈 두 사람 칸은 '사진 없음'이 되지 않게 숨긴다.
+    # 제품을 고르지 않고 올렸어도, 함께 맡은 제품만 있는 사람의 사진은 두 사람 칸에 넣는다. 먼저 있던 사진과는 올린 차례로 섞는다.
     loose = group_photos({**doc, "construction": {}}, [(3, 10)], helper)
-    assert [(g["name"], g["photo_ids"]) for g in loose] == [("우기사", [3]), ("민기사", [])]
-    assert ("우기사", [3]) in [(g["name"], g["photo_ids"]) for g in group_photos(doc, [(3, 10)], helper)]
+    assert [(g["name"], g["note"], g["photo_ids"]) for g in loose] == [
+        ("민기사", "거실장", []), ("송기사 · 우기사", "안방장 · 신발장 · 우기사 님이 올림", [3])]
+    mixed = group_photos(doc, [(3, 10), (1, 30)], helper)
+    assert [(g["name"], g["note"], g["photo_ids"]) for g in mixed][1] == ("송기사 · 우기사", "안방장 · 신발장", [3, 1])
 
 
-def test_제품을_나누지_않은_공동_시공은_올린_사람으로만_묶는다():
-    groups = group_photos(_doc(item_workers={}), [(1, 10)], {10: Uploader("송기사", "song", True)})
-    assert [(g["name"], g["note"], g["photo_ids"]) for g in groups] == [("송기사", "", [1]), ("우기사", "", [])]
+def test_함께_맡은_묶음이_둘이면_제품을_모르는_사진은_올린_사람_칸에_둔다():
+    doc = _doc(item_workers={A: ["송기사", "우기사"], B: ["우기사", "민기사"], C: ["송기사", "우기사"]})
+    groups = group_photos(doc, [(1, 10)], CREW)
+    assert [(g["name"], g["photo_ids"]) for g in groups] == [("우기사", [1])]
+
+
+CREW = {10: Uploader("우기사", "woo", True), 20: Uploader("송기사", "song", True), 30: Uploader("고사무", "go", False)}
+
+
+@pytest.mark.parametrize("workers, photos, expected", [
+    # 한 명만 올림: 칸 하나에 모두의 이름, 누가 올렸는지는 옆에
+    (["송기사", "우기사"], [(1, 10), (2, 10)], [("송기사 · 우기사", "우기사 님이 올림", [1, 2])]),
+    # 모두 올림: 사람마다
+    (["송기사", "우기사"], [(1, 10), (2, 20), (3, 10)], [("송기사", "", [2]), ("우기사", "", [1, 3])]),
+    # 아무도 안 올림: '사진 없음' 칸도 하나
+    (["송기사", "우기사"], [], [("송기사 · 우기사", "", [])]),
+    # 사무실만 올림
+    (["송기사", "우기사"], [(1, 30)], [("송기사 · 우기사", "", []), ("사무실", "고사무 님이 올림", [1])]),
+    # 셋 가운데 둘만 올림: 사진은 올린 차례 그대로
+    (["송기사", "우기사", "민기사"], [(1, 10), (2, 20), (3, 10)],
+     [("송기사 · 우기사 · 민기사", "송기사 · 우기사 님이 올림", [1, 2, 3])]),
+])
+def test_제품을_나누지_않은_공동_시공은_안_올린_사람이_있으면_이름을_함께_적는다(workers, photos, expected):
+    groups = group_photos(_doc(construction_workers=workers, item_workers={}), photos, CREW)
+    assert [(g["name"], g["note"], g["photo_ids"]) for g in groups] == expected
+    assert groups[0]["people"] == expected[0][0].split(" · ")
+
+
+def test_나눈_것을_합친_집에서는_여러_제품_사진도_올린_사람의_것이다():
+    doc = {**_doc(item_workers={}), "construction": {"photo_items": {"1": "shared", "2": A}}}
+    groups = group_photos(doc, [(1, 10), (2, 10)], CREW)
+    assert [(g["name"], g["photo_ids"]) for g in groups] == [("송기사 · 우기사", [1, 2])]
+
+
+def test_혼자_맡은_제품의_사진이_없으면_그_사람_칸은_그대로_둔다():
+    doc = _doc(item_workers={A: ["송기사"], B: ["우기사"], C: ["우기사"]})
+    groups = group_photos(doc, [(1, 10)], CREW)
+    assert [(g["name"], g["note"], g["photo_ids"]) for g in groups] == [("송기사", "안방장", []), ("우기사", "신발장 · 거실장", [1])]
 
 
 def test_혼자_시공한_집은_묶지_않는다():
