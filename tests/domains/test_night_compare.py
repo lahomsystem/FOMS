@@ -326,3 +326,11 @@ def test_text_changed_on_purpose_is_left_out_on_both_sides():
     assert left_after(old, ("메뉴 .*",)) == left_after(new, ("메뉴 .*",)) == new
     assert left_after(new, ("주문",)) == new, "통째로 맞는 줄만 지운다"
     assert left_after(old, ()) == old
+
+
+def test_a_cell_that_changes_every_time_is_left_out_of_a_json_answer():
+    ticking = (r'\s*"age_seconds": \d+,?',)
+    was, now, other = (compare_areas_text.left_after(json.dumps({"success": True, "rows": [{"name": name, "age_seconds": age}]}), ticking)
+                       for name, age in (("일꾼", 3), ("일꾼", 70), ("딴 일꾼", 3)))
+    assert compare_areas_text.changed_lines(was, now) == []
+    assert compare_areas_text.changed_lines(was, other) == ['-   "name": "일꾼",', '+   "name": "딴 일꾼",']

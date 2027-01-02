@@ -56,11 +56,11 @@ def seen_text(html: str) -> str:
 
 
 def left_after(body: str, without: tuple[str, ...]) -> str:
-    """새 화면에서 일부러 빼거나 바꾼 글(`without` 의 정규식과 통째로 맞는 줄)을 지운 나머지."""
+    """일부러 바꾼 글과 부를 때마다 달라지는 칸(`without` 의 정규식과 통째로 맞는 줄)을 지운 나머지. JSON 은 칸마다 한 줄로 편다."""
     if not without:
         return body
     known = re.compile("|".join(f"(?:{one})" for one in without))
-    return "\n".join(line for line in body.splitlines() if not known.fullmatch(line))
+    return "\n".join(line for line in _lines(body) if not known.fullmatch(line))
 
 
 def masked(path: str) -> str:
